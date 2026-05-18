@@ -1,5 +1,8 @@
 package infrastructure
 
+import "github.com/raiesbo/lift-log/internal/usecases"
+
 type Application struct {
-	Cfg Config
+	Cfg          Config
+	ExercisesSrv *usecases.ExercisesService
 }

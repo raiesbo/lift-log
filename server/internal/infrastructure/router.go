@@ -3,5 +3,9 @@ package infrastructure
 import "net/http"
 
 func (app *Application) Router() http.Handler {
-	return nil
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /v1/exercices", app.GetExercises)
+
+	return mux
 }
