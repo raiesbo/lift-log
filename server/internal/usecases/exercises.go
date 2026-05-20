@@ -7,9 +7,9 @@ import (
 )
 
 type ExercisesRepository interface {
-	GetAllExercises() []*domain.Exercise
-	GetExercise(id string) *domain.Exercise
-	SaveExercise(n string, userId int) *domain.Exercise
+	CreateExercise() error
+	GetExercise(id int) (*domain.Exercise, error)
+	GetAllExercises() ([]*domain.Exercise, error)
 }
 
 type ExercisesService struct {
@@ -22,25 +22,32 @@ func NewExerciseService(repo ExercisesRepository) *ExercisesService {
 	}
 }
 
-func (es ExercisesService) CreateExercise(n string, userId int) (error, *domain.Exercise) {
-	// Validation
+// CreateExercise service implementation
+func (es ExercisesService) CreateExercise(n string, userId int) error {
 	if n == "" {
-		return fmt.Errorf(""), nil
+		return fmt.Errorf("")
 	}
 
 	if userId == 0 {
-		return fmt.Errorf(""), nil
+		return fmt.Errorf("")
 	}
 
-	exercise := es.exercisesRepository.SaveExercise(n, userId)
-	return nil, exercise
+	return es.exercisesRepository.CreateExercise()
 }
 
-func (es ExercisesService) GetAllExercises() (error, []*domain.Exercise) {
-	exercises := es.exercisesRepository.GetAllExercises()
-	return nil, exercises
+// GetExercise service function implementation
+func (es ExercisesService) GetExercise(id int) (*domain.Exercise, error) {
+	if id == 0 {
+		return nil, fmt.Errorf("")
+	}
+
+	return es.exercisesRepository.GetExercise(id)
 }
 
-func (es ExercisesService) GetTodayExercises() (error, *domain.Exercise) {
+func (es ExercisesService) GetAllExercises() ([]*domain.Exercise, error) {
+	return es.exercisesRepository.GetAllExercises()
+}
+
+func (es ExercisesService) GetTodayExercises() (*domain.Exercise, error) {
 	return nil, nil
 }

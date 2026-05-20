@@ -1,15 +1,25 @@
 package domain
 
-type Set struct {
-	Id     int `json:"id"`
-	Num    int
-	Weight int
+import "time"
+
+type Exercise struct {
+	Id        int          `json:"id"`
+	UserId    int          `json:"userId"`
+	Type      ExerciseType `json:"exerciseType"`
+	Sets      []*Set       `json:"sets"`
+	CreatedAt time.Time    `json:"createdAt"`
 }
 
-// NewSet create a new Repetition struct.
-func NewSet(n, w int) *Set {
-	return &Set{
-		Num:    n,
-		Weight: w,
+// NewExercise creates a new workout exercise.
+func NewExercise(t ExerciseType) *Exercise {
+	return &Exercise{
+		Type:      t,
+		Sets:      []*Set{},
+		CreatedAt: time.Time{},
 	}
+}
+
+// AddSet introduces a new repetition entry to the corresponding Set.
+func (e *Exercise) AddSet(n int, w int) {
+	e.Sets = append(e.Sets, NewSet(n, w))
 }
