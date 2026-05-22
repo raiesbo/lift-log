@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 )
 
 func (app *Application) HealthcheckHandler(w http.ResponseWriter, r *http.Request) {
@@ -14,19 +15,19 @@ func (app *Application) HealthcheckHandler(w http.ResponseWriter, r *http.Reques
 }
 
 func (app *Application) GetExercise(w http.ResponseWriter, r *http.Request) {
-	// Parse the id from the URL
-	params := r.Context().Value("id")
-
-	fmt.Println("params", params)
-
-	exercise, err := app.ExercisesSrv.GetExercise(0)
+	exerciseId, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		return
+		panic(err)
+	}
+
+	exercise, err := app.ExercisesSrv.GetExercise(exerciseId)
+	if err != nil {
+		panic(err)
 	}
 
 	js, err := json.Marshal(exercise)
 	if err != nil {
-		return
+		panic(err)
 	}
 
 	js = append(js, '\n')
@@ -39,7 +40,7 @@ func (app *Application) GetExercise(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Application) CreateExercise(w http.ResponseWriter, r *http.Request) {
-	err := app.ExercisesSrv.CreateExercise("", 0)
+	err := app.ExercisesSrv.CreateExercise("1", 1)
 	if err != nil {
 		return
 	}

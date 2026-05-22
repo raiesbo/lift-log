@@ -2,6 +2,7 @@ package persistence
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 
 	"github.com/raiesbo/lift-log/internal/domain"
@@ -31,10 +32,9 @@ VALUES (NOW())
 RETURNING id, created_at
 `
 
-	args := []any{}
-
-	rows, err := er.db.Query(query, args)
+	rows, err := er.db.Query(query)
 	if err != nil {
+		fmt.Println(err)
 		return err
 	}
 
@@ -49,21 +49,52 @@ RETURNING id, created_at
 }
 
 func (er ExerciseRepo) GetExercise(id int) (*domain.Exercise, error) {
-	var exercise *domain.Exercise
+	exercise := domain.Exercise{}
 
 	query := "SELECT id, created_at FROM exercises WHERE id = $1"
 	args := []any{id}
 
-	err := er.db.QueryRow(query, args).Scan(exercise.Id, exercise.CreatedAt)
+	err := er.db.QueryRow(query, args...).Scan(&exercise.Id, &exercise.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
 
-	return exercise, nil
+	return &exercise, nil
 }
 
 func (er ExerciseRepo) GetAllExercises() ([]*domain.Exercise, error) {
-	return nil, nil
+	var exercises []*domain.Exercise
+
+	query := `
+SELECT id, created_at FROM exercises
+`
+
+	rows, err := er.db.Query(query)
+	if err != nil {
+		panic(err)
+	}
+
+	defer func() {
+		err = rows.Close()
+		if err != nil {
+			panic(err)
+		}
+	}()
+
+	for rows.Next() {
+		var exercise domain.Exercise
+		err = rows.Scan(
+			&exercise.Id,
+			&exercise.CreatedAt,
+		)
+		if err != nil {
+			fmt.Println("error scanning exercise: ", err)
+		} else {
+			exercises = append(exercises, &exercise)
+		}
+	}
+
+	return exercises, nil
 }
 
 func (er ExerciseRepo) CreateSet(n string, userId int) *domain.Exercise {
