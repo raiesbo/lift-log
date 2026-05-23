@@ -40,9 +40,20 @@ func (app *Application) GetExercise(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Application) CreateExercise(w http.ResponseWriter, r *http.Request) {
-	err := app.ExercisesSrv.CreateExercise("1", 1)
+	type createExerciseBody struct {
+		ExerciseTypeId int `json:"typeId"`
+	}
+
+	var body createExerciseBody
+
+	err := json.NewDecoder(r.Body).Decode(&body)
 	if err != nil {
-		return
+		panic(err)
+	}
+
+	err = app.ExercisesSrv.CreateExercise(body.ExerciseTypeId)
+	if err != nil {
+		panic(err)
 	}
 
 	w.WriteHeader(http.StatusCreated)

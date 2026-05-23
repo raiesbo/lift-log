@@ -25,14 +25,14 @@ func NewExerciseRepo() *ExerciseRepo {
 	}
 }
 
-func (er ExerciseRepo) CreateExercise() error {
+func (er ExerciseRepo) CreateExercise(typeId int) error {
 	query := `
-INSERT INTO exercises (created_at)
-VALUES (NOW())
-RETURNING id, created_at
+INSERT INTO exercises (exercise_type_id, created_at)
+VALUES ($1, NOW())
+RETURNING id
 `
 
-	rows, err := er.db.Query(query)
+	rows, err := er.db.Query(query, typeId)
 	if err != nil {
 		fmt.Println(err)
 		return err
@@ -64,9 +64,22 @@ func (er ExerciseRepo) GetExercise(id int) (*domain.Exercise, error) {
 
 func (er ExerciseRepo) GetAllExercises() ([]*domain.Exercise, error) {
 	var exercises []*domain.Exercise
+	exercisesMap := make(map[int]*domain.Exercise)
 
 	query := `
-SELECT id, created_at FROM exercises
+SELECT
+    e.id AS exercise_id,
+    e.created_at AS exercise_created_at,
+    et.id AS exercise_type_id,
+    et.name AS exercise_type_name,
+    et.picture AS exercise_type_picture,
+    et.group_id AS exercise_type_group_name,
+    s.id AS set_id,
+    s.num AS set_num,
+    s.weight As set_weigh
+FROM exercises e
+FULL JOIN sets s ON e.id = s.exercise_id
+JOIN exercise_types et ON et.id = e.exercise_type_id
 `
 
 	rows, err := er.db.Query(query)
@@ -83,15 +96,34 @@ SELECT id, created_at FROM exercises
 
 	for rows.Next() {
 		var exercise domain.Exercise
+		var exerciseType domain.ExerciseType
+		var setId *int
+		var setNum *int
+		var setWeight *int
+
 		err = rows.Scan(
 			&exercise.Id,
 			&exercise.CreatedAt,
+			&exerciseType.Id,
+			&exerciseType.Name,
+			&exerciseType.Picture,
+			&exerciseType.Group,
+			&setId,
+			&setNum,
+			&setWeight,
 		)
+
 		if err != nil {
 			fmt.Println("error scanning exercise: ", err)
-		} else {
+		}
+
+		if _, ok := exercisesMap[exercise.Id]; !ok {
+			exercise.Type = &exerciseType
+			exercisesMap[exercise.Id] = &exercise
 			exercises = append(exercises, &exercise)
 		}
+
+		//	exercises[exercise.Id].Sets = append(exercises[exercise.Id].Sets, &set)
 	}
 
 	return exercises, nil

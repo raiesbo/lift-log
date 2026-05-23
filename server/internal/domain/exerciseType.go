@@ -3,7 +3,7 @@ package domain
 type ExerciseType struct {
 	Id      int           `json:"id"`
 	Name    string        `json:"name"`
-	Picture string        `json:"picture"`
+	Picture *string       `json:"picture"`
 	Group   ExerciseGroup `json:"group"`
 }
 

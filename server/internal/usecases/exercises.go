@@ -7,7 +7,7 @@ import (
 )
 
 type ExercisesRepository interface {
-	CreateExercise() error
+	CreateExercise(typeId int) error
 	GetExercise(id int) (*domain.Exercise, error)
 	GetAllExercises() ([]*domain.Exercise, error)
 }
@@ -23,16 +23,12 @@ func NewExerciseService(repo ExercisesRepository) *ExercisesService {
 }
 
 // CreateExercise service implementation
-func (es ExercisesService) CreateExercise(n string, userId int) error {
-	if n == "" {
-		return fmt.Errorf("")
+func (es ExercisesService) CreateExercise(typeId int) error {
+	if typeId < 0 {
+		return fmt.Errorf("invalid exercise type id")
 	}
 
-	if userId == 0 {
-		return fmt.Errorf("")
-	}
-
-	return es.exercisesRepository.CreateExercise()
+	return es.exercisesRepository.CreateExercise(typeId)
 }
 
 // GetExercise service function implementation
