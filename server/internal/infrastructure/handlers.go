@@ -78,3 +78,27 @@ func (app *Application) GetExercises(w http.ResponseWriter, r *http.Request) {
 
 	return
 }
+
+func (app *Application) CreateSet(w http.ResponseWriter, r *http.Request) {
+	exerciseId, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		panic(err)
+	}
+
+	type createSetBody struct {
+		Num    int `json:"num"`
+		Weight int `json:"weight"`
+	}
+
+	var body createSetBody
+
+	if err = json.NewDecoder(r.Body).Decode(&body); err != nil {
+		panic(err)
+	}
+
+	if err = app.ExercisesSrv.CreateSet(exerciseId, body.Num, body.Weight); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+	} else {
+		w.WriteHeader(http.StatusCreated)
+	}
+}

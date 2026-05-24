@@ -10,6 +10,7 @@ type ExercisesRepository interface {
 	CreateExercise(typeId int) error
 	GetExercise(id int) (*domain.Exercise, error)
 	GetAllExercises() ([]*domain.Exercise, error)
+	CreateSet(exerciseId, num, weight int) error
 }
 
 type ExercisesService struct {
@@ -33,8 +34,8 @@ func (es ExercisesService) CreateExercise(typeId int) error {
 
 // GetExercise service function implementation
 func (es ExercisesService) GetExercise(id int) (*domain.Exercise, error) {
-	if id == 0 {
-		return nil, fmt.Errorf("")
+	if id <= 0 {
+		return nil, fmt.Errorf("invalid exercise id: %d", id)
 	}
 
 	return es.exercisesRepository.GetExercise(id)
@@ -44,6 +45,18 @@ func (es ExercisesService) GetAllExercises() ([]*domain.Exercise, error) {
 	return es.exercisesRepository.GetAllExercises()
 }
 
-func (es ExercisesService) GetTodayExercises() (*domain.Exercise, error) {
-	return nil, nil
+func (es ExercisesService) CreateSet(exerciseId, num, weight int) error {
+	if exerciseId <= 0 {
+		return fmt.Errorf("invalid exercise id: %d", exerciseId)
+	}
+
+	if num <= 0 {
+		return fmt.Errorf("invalid number of repetitions: %d", num)
+	}
+
+	if weight <= 0 {
+		return fmt.Errorf("invalid set weight: %d", weight)
+	}
+
+	return es.exercisesRepository.CreateSet(exerciseId, num, weight)
 }

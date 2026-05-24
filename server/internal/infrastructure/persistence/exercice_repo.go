@@ -2,7 +2,6 @@ package persistence
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 
 	"github.com/raiesbo/lift-log/internal/domain"
@@ -34,7 +33,6 @@ RETURNING id
 
 	rows, err := er.db.Query(query, typeId)
 	if err != nil {
-		fmt.Println(err)
 		return err
 	}
 
@@ -80,11 +78,12 @@ SELECT
 FROM exercises e
 FULL JOIN sets s ON e.id = s.exercise_id
 JOIN exercise_types et ON et.id = e.exercise_type_id
+ORDER BY e.id ASC
 `
 
 	rows, err := er.db.Query(query)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
 	defer func() {
@@ -114,7 +113,7 @@ JOIN exercise_types et ON et.id = e.exercise_type_id
 		)
 
 		if err != nil {
-			fmt.Println("error scanning exercise: ", err)
+			return nil, err
 		}
 
 		if _, ok := exercisesMap[exercise.Id]; !ok {
@@ -123,12 +122,28 @@ JOIN exercise_types et ON et.id = e.exercise_type_id
 			exercises = append(exercises, &exercise)
 		}
 
-		//	exercises[exercise.Id].Sets = append(exercises[exercise.Id].Sets, &set)
+		if setId != nil {
+			exercisesMap[exercise.Id].Sets = append(exercisesMap[exercise.Id].Sets, &domain.Set{
+				Id:     *setId,
+				Num:    *setNum,
+				Weight: *setWeight,
+			})
+		}
 	}
 
 	return exercises, nil
 }
 
-func (er ExerciseRepo) CreateSet(n string, userId int) *domain.Exercise {
+func (er ExerciseRepo) CreateSet(exerciseId, num, weight int) error {
+	query := `
+INSERT INTO sets(exercise_id, num, weight)
+values ($1, $2, $3)
+`
+
+	_, err := er.db.Exec(query, exerciseId, num, weight)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
