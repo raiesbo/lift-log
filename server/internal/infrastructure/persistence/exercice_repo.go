@@ -31,17 +31,9 @@ VALUES ($1, NOW())
 RETURNING id
 `
 
-	rows, err := er.db.Query(query, typeId)
-	if err != nil {
+	if _, err := er.db.Exec(query, typeId); err != nil {
 		return err
 	}
-
-	defer func() {
-		err = rows.Close()
-		if err != nil {
-			panic(err)
-		}
-	}()
 
 	return nil
 }
@@ -50,14 +42,22 @@ func (er ExerciseRepo) GetExercise(id int) (*domain.Exercise, error) {
 	exercise := domain.Exercise{}
 
 	query := "SELECT id, created_at FROM exercises WHERE id = $1"
-	args := []any{id}
 
-	err := er.db.QueryRow(query, args...).Scan(&exercise.Id, &exercise.CreatedAt)
-	if err != nil {
+	if err := er.db.QueryRow(query, id).Scan(&exercise.Id, &exercise.CreatedAt); err != nil {
 		return nil, err
 	}
 
 	return &exercise, nil
+}
+
+func (er ExerciseRepo) DeleteExercise(exerciseId int) error {
+	query := `DELETE FROM exercises WHERE id = $1`
+
+	if _, err := er.db.Exec(query, exerciseId); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (er ExerciseRepo) GetAllExercises() ([]*domain.Exercise, error) {
@@ -87,8 +87,7 @@ ORDER BY e.id ASC
 	}
 
 	defer func() {
-		err = rows.Close()
-		if err != nil {
+		if err = rows.Close(); err != nil {
 			panic(err)
 		}
 	}()
@@ -100,7 +99,7 @@ ORDER BY e.id ASC
 		var setNum *int
 		var setWeight *int
 
-		err = rows.Scan(
+		if err = rows.Scan(
 			&exercise.Id,
 			&exercise.CreatedAt,
 			&exerciseType.Id,
@@ -110,9 +109,7 @@ ORDER BY e.id ASC
 			&setId,
 			&setNum,
 			&setWeight,
-		)
-
-		if err != nil {
+		); err != nil {
 			return nil, err
 		}
 
@@ -136,12 +133,21 @@ ORDER BY e.id ASC
 
 func (er ExerciseRepo) CreateSet(exerciseId, num, weight int) error {
 	query := `
-INSERT INTO sets(exercise_id, num, weight)
+INSERT INTO sets (exercise_id, num, weight)
 values ($1, $2, $3)
 `
 
-	_, err := er.db.Exec(query, exerciseId, num, weight)
-	if err != nil {
+	if _, err := er.db.Exec(query, exerciseId, num, weight); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (er ExerciseRepo) DeleteSet(exerciseId, setId int) error {
+	query := `DELETE FROM sets WHERE exercise_id = $1 AND id = $2`
+
+	if _, err := er.db.Exec(query, exerciseId, setId); err != nil {
 		return err
 	}
 

@@ -14,8 +14,9 @@ func (app *Application) HealthcheckHandler(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// GetExercise handler
 func (app *Application) GetExercise(w http.ResponseWriter, r *http.Request) {
-	exerciseId, err := strconv.Atoi(r.PathValue("id"))
+	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
 	if err != nil {
 		panic(err)
 	}
@@ -34,11 +35,12 @@ func (app *Application) GetExercise(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Add("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write(js)
-
-	return
+	if _, err = w.Write(js); err != nil {
+		panic(err)
+	}
 }
 
+// CreateExercise handler
 func (app *Application) CreateExercise(w http.ResponseWriter, r *http.Request) {
 	type createExerciseBody struct {
 		ExerciseTypeId int `json:"typeId"`
@@ -59,14 +61,33 @@ func (app *Application) CreateExercise(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
+// DeleteExercise handler
+func (app *Application) DeleteExercise(w http.ResponseWriter, r *http.Request) {
+	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	if err = app.ExercisesSrv.DeleteExercise(exerciseId); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}
+
+// GetExercises serves as GetAllExercises handler
 func (app *Application) GetExercises(w http.ResponseWriter, r *http.Request) {
 	exercises, err := app.ExercisesSrv.GetAllExercises()
 	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
 	js, err := json.Marshal(exercises)
 	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
@@ -74,15 +95,19 @@ func (app *Application) GetExercises(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Add("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write(js)
-
-	return
+	if _, err = w.Write(js); err != nil {
+		panic(err)
+	}
 }
 
 func (app *Application) CreateSet(w http.ResponseWriter, r *http.Request) {
-	exerciseId, err := strconv.Atoi(r.PathValue("id"))
+	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
 	if err != nil {
-		panic(err)
+		w.WriteHeader(http.StatusBadRequest)
+		if _, err = fmt.Fprintf(w, "error while parsing the exercise id: %v\n", err); err != nil {
+			panic(err)
+		}
+		return
 	}
 
 	type createSetBody struct {
@@ -93,10 +118,33 @@ func (app *Application) CreateSet(w http.ResponseWriter, r *http.Request) {
 	var body createSetBody
 
 	if err = json.NewDecoder(r.Body).Decode(&body); err != nil {
-		panic(err)
+		w.WriteHeader(http.StatusBadRequest)
+		if _, err = fmt.Fprintf(w, "error while decoding the body: %v\n", err); err != nil {
+			panic(err)
+		}
+		return
 	}
 
 	if err = app.ExercisesSrv.CreateSet(exerciseId, body.Num, body.Weight); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+	} else {
+		w.WriteHeader(http.StatusCreated)
+	}
+}
+
+// DeleteSet handler
+func (app *Application) DeleteSet(w http.ResponseWriter, r *http.Request) {
+	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
+	if err != nil {
+		panic(err)
+	}
+
+	setId, err := strconv.Atoi(r.PathValue("setId"))
+	if err != nil {
+		panic(err)
+	}
+
+	if err = app.ExercisesSrv.DeleteSet(exerciseId, setId); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 	} else {
 		w.WriteHeader(http.StatusCreated)
