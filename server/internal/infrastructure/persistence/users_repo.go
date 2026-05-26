@@ -48,5 +48,15 @@ WHERE id = $1
 		return nil, err
 	}
 
-	return &user, nil
+	return &user, err
+}
+
+func (ur UsersRepo) Delete(id int) error {
+	query := `
+DELETE FROM users
+WHERE id = $1
+`
+
+	_, err := ur.db.Exec(query, id)
+	return err
 }

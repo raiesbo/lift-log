@@ -201,3 +201,18 @@ func (app *Application) FindUser(w http.ResponseWriter, r *http.Request) {
 		panic(err)
 	}
 }
+
+// DeleteUser handler
+func (app *Application) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	userId, err := strconv.Atoi(r.PathValue("userId"))
+	if err != nil {
+		panic(err)
+	}
+
+	if err = app.UsersSrv.Delete(userId); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}

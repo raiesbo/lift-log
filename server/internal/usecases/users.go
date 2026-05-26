@@ -9,7 +9,7 @@ import (
 type UserRepository interface {
 	Create(name, email, password string) error
 	FindById(id int) (*domain.User, error)
-	//Update(id int, name, email, password *string) (*domain.User, error)
+	Delete(id int) error
 }
 
 type UsersService struct {
@@ -41,4 +41,8 @@ func (us *UsersService) CreateUser(name, email, password string) error {
 
 func (us *UsersService) FindById(id int) (*domain.User, error) {
 	return us.userRepo.FindById(id)
+}
+
+func (us *UsersService) Delete(id int) error {
+	return us.userRepo.Delete(id)
 }

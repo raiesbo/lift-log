@@ -11,6 +11,7 @@ func (app *Application) Router() http.Handler {
 	// Users
 	mux.HandleFunc("POST /v1/users", app.CreateUser)
 	mux.HandleFunc("GET /v1/users/{userId}", app.FindUser)
+	mux.HandleFunc("DELETE /v1/users/{userId}", app.DeleteUser)
 
 	// Exercises
 	mux.HandleFunc("GET /v1/exercises", app.GetExercises)
