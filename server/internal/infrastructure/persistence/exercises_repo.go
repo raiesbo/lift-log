@@ -7,11 +7,11 @@ import (
 	"github.com/raiesbo/lift-log/internal/domain"
 )
 
-type ExerciseRepo struct {
+type ExercisesRepo struct {
 	db *sql.DB
 }
 
-func NewExerciseRepo() *ExerciseRepo {
+func NewExerciseRepo() *ExercisesRepo {
 	dbConnectionString := "postgres://postgres:postgres@localhost/postgres?sslmode=disable"
 
 	db, err := sql.Open("postgres", dbConnectionString)
@@ -19,12 +19,12 @@ func NewExerciseRepo() *ExerciseRepo {
 		log.Fatalf("failed to open DB connection: %v", err)
 	}
 
-	return &ExerciseRepo{
+	return &ExercisesRepo{
 		db: db,
 	}
 }
 
-func (er ExerciseRepo) CreateExercise(typeId int) error {
+func (er ExercisesRepo) CreateExercise(typeId int) error {
 	query := `
 INSERT INTO exercises (exercise_type_id, created_at)
 VALUES ($1, NOW())
@@ -38,7 +38,7 @@ RETURNING id
 	return nil
 }
 
-func (er ExerciseRepo) GetExercise(id int) (*domain.Exercise, error) {
+func (er ExercisesRepo) GetExercise(id int) (*domain.Exercise, error) {
 	exercise := domain.Exercise{}
 
 	query := "SELECT id, created_at FROM exercises WHERE id = $1"
@@ -50,7 +50,7 @@ func (er ExerciseRepo) GetExercise(id int) (*domain.Exercise, error) {
 	return &exercise, nil
 }
 
-func (er ExerciseRepo) DeleteExercise(exerciseId int) error {
+func (er ExercisesRepo) DeleteExercise(exerciseId int) error {
 	query := `DELETE FROM exercises WHERE id = $1`
 
 	if _, err := er.db.Exec(query, exerciseId); err != nil {
@@ -60,7 +60,7 @@ func (er ExerciseRepo) DeleteExercise(exerciseId int) error {
 	return nil
 }
 
-func (er ExerciseRepo) GetAllExercises() ([]*domain.Exercise, error) {
+func (er ExercisesRepo) GetAllExercises() ([]*domain.Exercise, error) {
 	var exercises []*domain.Exercise
 	exercisesMap := make(map[int]*domain.Exercise)
 
@@ -131,7 +131,7 @@ ORDER BY e.id ASC
 	return exercises, nil
 }
 
-func (er ExerciseRepo) CreateSet(exerciseId, num, weight int) error {
+func (er ExercisesRepo) CreateSet(exerciseId, num, weight int) error {
 	query := `
 INSERT INTO sets (exercise_id, num, weight)
 values ($1, $2, $3)
@@ -144,7 +144,7 @@ values ($1, $2, $3)
 	return nil
 }
 
-func (er ExerciseRepo) DeleteSet(exerciseId, setId int) error {
+func (er ExercisesRepo) DeleteSet(exerciseId, setId int) error {
 	query := `DELETE FROM sets WHERE exercise_id = $1 AND id = $2`
 
 	if _, err := er.db.Exec(query, exerciseId, setId); err != nil {

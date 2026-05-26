@@ -20,11 +20,14 @@ func main() {
 
 	flag.Parse()
 
-	db := persistence.NewExerciseRepo()
-	exercisesSrv := usecases.NewExerciseService(db)
+	exercisesRepo := persistence.NewExerciseRepo()
+	usersRepo := persistence.NewUsersRepo()
+	exercisesSrv := usecases.NewExerciseService(exercisesRepo)
+	usersSrv := usecases.NewUsersService(usersRepo)
 	app := infrastructure.Application{
 		Cfg:          cfg,
 		ExercisesSrv: exercisesSrv,
+		UsersSrv:     usersSrv,
 	}
 
 	if err := http.ListenAndServe(fmt.Sprintf(":%d", cfg.Port), app.Router()); err != nil {

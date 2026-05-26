@@ -150,3 +150,54 @@ func (app *Application) DeleteSet(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusCreated)
 	}
 }
+
+// CreateUser handler
+func (app *Application) CreateUser(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Content-Type") != "application/json" {
+		http.Error(w, "Content-Type must be application/json", http.StatusUnsupportedMediaType)
+		return
+	}
+
+	var body struct {
+		Name     string `json:"name"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		panic(err)
+	}
+
+	if err := app.UsersSrv.CreateUser(body.Name, body.Email, body.Password); err != nil {
+		panic(err)
+	}
+
+	w.WriteHeader(http.StatusCreated)
+}
+
+// FindUser handler
+func (app *Application) FindUser(w http.ResponseWriter, r *http.Request) {
+	userId, err := strconv.Atoi(r.PathValue("userId"))
+	if err != nil {
+		panic(err)
+	}
+
+	user, err := app.UsersSrv.FindById(userId)
+	if err != nil {
+		panic(err)
+	}
+
+	js, err := json.Marshal(user)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+
+	js = append(js, '\n')
+
+	w.WriteHeader(http.StatusOK)
+	w.Header().Set("Content-Type", "application/json")
+	if _, err = w.Write(js); err != nil {
+		panic(err)
+	}
+}
