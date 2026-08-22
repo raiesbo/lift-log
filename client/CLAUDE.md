@@ -10,11 +10,13 @@ soon as the project is scaffolded.
 
 ## Stack
 
-- **Vite + React**, with `vite-plugin-pwa` for manifest + service worker generation — the app must be installable
-  and work fully offline.
+- **Vite + React + TypeScript**, with `vite-plugin-pwa` for manifest + service worker generation — the app must be
+  installable and work fully offline.
 - **Zustand** for application state, with a persistence layer that syncs store state to/from Dexie.
 - **Dexie.js** (IndexedDB wrapper) as the durable, on-device source of truth for domain data — exercises, sets,
-  workouts, etc. Chosen over plain localStorage/localForage because the data is structured/relational.
+  workouts, etc. Chosen over plain localStorage/localForage because the data is structured/relational. Define
+  Dexie table schemas with typed entity interfaces (Dexie's TypeScript support) so domain types stay in sync with
+  what's actually persisted.
 - **Mobile-first, responsive** design — build layouts for small screens first, then progressively enhance for
   larger viewports.
 
@@ -31,11 +33,11 @@ soon as the project is scaffolded.
 
 ## Commands
 
-Once scaffolded with the standard Vite React template, expect the usual Vite scripts:
+Once scaffolded with the standard Vite React + TypeScript template, expect the usual Vite scripts:
 
 ```bash
 npm run dev       # local dev server
-npm run build     # production build
+npm run build     # type-check (tsc) + production build
 npm run preview   # preview the production build
 npm run lint       # lint (once configured)
 npm run test        # tests (once a test runner is chosen)

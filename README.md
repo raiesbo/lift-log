@@ -16,7 +16,7 @@ discussions to explore the best ways to implement certain features and tradeoffs
 ## Tech Stack
 
 ### Client
-- React (Vite)
+- React (Vite) + TypeScript
 - vite-plugin-pwa (installable, offline-capable PWA — manifest + service worker)
 - Zustand (application state)
 - Dexie.js (IndexedDB wrapper — on-device source of truth for exercises, sets, workouts)
