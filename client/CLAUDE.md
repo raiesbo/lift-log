@@ -4,21 +4,30 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Not yet scaffolded — `client/` is currently empty. This file documents the stack and conventions decided for the
-build, so implementation stays consistent from the first commit. Update the Commands section with real scripts as
-soon as the project is scaffolded.
+Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing and a
+placeholder home page are in place; state management (Zustand) and local persistence (Dexie) are not wired up yet.
 
 ## Stack
 
-- **Vite + React + TypeScript**, with `vite-plugin-pwa` for manifest + service worker generation — the app must be
-  installable and work fully offline.
-- **Zustand** for application state, with a persistence layer that syncs store state to/from Dexie.
+- **Vite + React + TypeScript**, package manager is **bun** (use `bun install` / `bun add`, not npm/yarn). Add
+  `vite-plugin-pwa` before shipping — the app must be installable and work fully offline (not yet configured).
+- **react-router** (v8, unified `react-router` package — no separate `react-router-dom`) for client-side routing,
+  via `createBrowserRouter` in `src/router.tsx`. Chosen over TanStack Router to keep routing low-ceremony (no route
+  tree codegen) since nothing else in the stack needs its typed-search-params/loader machinery.
+- **Zustand** for application state, with a persistence layer that syncs store state to/from Dexie. (Not yet added.)
 - **Dexie.js** (IndexedDB wrapper) as the durable, on-device source of truth for domain data — exercises, sets,
   workouts, etc. Chosen over plain localStorage/localForage because the data is structured/relational. Define
   Dexie table schemas with typed entity interfaces (Dexie's TypeScript support) so domain types stay in sync with
-  what's actually persisted.
+  what's actually persisted. (Not yet added.)
 - **Mobile-first, responsive** design — build layouts for small screens first, then progressively enhance for
   larger viewports.
+
+## Structure
+
+- `src/router.tsx` — route table (`createBrowserRouter`). Add new routes here.
+- `src/pages/` — one component per route (e.g. `Home.tsx`), each with its own co-located CSS file.
+- `src/App.tsx` — thin shell that just renders `<RouterProvider router={router} />`.
+- `src/index.css` — global reset and theme tokens (light/dark via `prefers-color-scheme`) shared by all pages.
 
 ## Architecture direction
 
@@ -33,12 +42,11 @@ soon as the project is scaffolded.
 
 ## Commands
 
-Once scaffolded with the standard Vite React + TypeScript template, expect the usual Vite scripts:
-
 ```bash
-npm run dev       # local dev server
-npm run build     # type-check (tsc) + production build
-npm run preview   # preview the production build
-npm run lint       # lint (once configured)
-npm run test        # tests (once a test runner is chosen)
+bun install      # install dependencies
+bun run dev      # local dev server
+bun run build    # type-check (tsc -b) + production build
+bun run preview  # preview the production build
+bun run lint     # eslint .
+bun test         # tests (once a test runner is chosen)
 ```

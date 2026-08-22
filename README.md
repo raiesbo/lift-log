@@ -16,7 +16,8 @@ discussions to explore the best ways to implement certain features and tradeoffs
 ## Tech Stack
 
 ### Client
-- React (Vite) + TypeScript
+- React (Vite) + TypeScript, package-managed with bun
+- react-router (client-side routing)
 - vite-plugin-pwa (installable, offline-capable PWA — manifest + service worker)
 - Zustand (application state)
 - Dexie.js (IndexedDB wrapper — on-device source of truth for exercises, sets, workouts)
