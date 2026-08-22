@@ -34,3 +34,11 @@ syncs with a backend.
 ### Infrastructure
 - Docker
 - Kubernetes
+
+Run the client in a production-like container from the repo root with:
+
+```bash
+docker compose up --build client
+```
+
+This serves the built PWA via nginx at http://localhost:8080.

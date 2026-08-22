@@ -47,6 +47,18 @@ local persistence (Dexie) are not wired up yet.
 - Manifest fields (name, theme/background color, icons) live inline in the `VitePWA({ manifest: {...} })` call in
   `vite.config.ts` — update them there, not in a separate manifest file.
 
+## Docker
+
+- `Dockerfile` is a two-stage build: `oven/bun:1-alpine` installs deps (`bun install --frozen-lockfile`) and runs
+  `bun run build`, then the static `dist/` output is copied into an `nginx:alpine` runtime stage — the runtime
+  image ships no Node/Bun toolchain, just nginx + the built assets.
+- `nginx.conf` matters for PWA correctness, not just routing: `/assets/*` (Vite's fingerprinted files) get
+  far-future immutable caching, but everything else — `index.html`, `sw.js`, `manifest.webmanifest` — is served
+  `Cache-Control: no-cache`. Those three gate service-worker updates; caching them long-term would strand clients
+  on a stale build. `location /` also does `try_files ... /index.html` for react-router's client-side routes.
+- Built and run from the repo root via `docker-compose.yml` (`docker compose up --build client`), not from
+  `client/` directly — the compose file's `build.context` is `./client`.
+
 ## Architecture direction
 
 - All data lives on-device (IndexedDB via Dexie); the app must function with zero network connectivity. Don't

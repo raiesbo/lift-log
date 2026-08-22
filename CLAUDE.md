@@ -15,4 +15,6 @@ This is a personal, intentionally-overengineered learning project (see README.md
 - Client work → see `client/CLAUDE.md`
 - Server work → see `server/CLAUDE.md`
 
-`client/` and `server/` are independent projects with their own toolchains; there is no root-level build.
+`client/` and `server/` are independent projects with their own toolchains — day-to-day development commands live
+in each directory's CLAUDE.md. The root `docker-compose.yml` builds/runs the client's `Dockerfile`
+(`docker compose up --build client`); the server isn't wired into it yet since it's paused.

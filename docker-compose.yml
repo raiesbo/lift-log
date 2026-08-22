@@ -1,0 +1,10 @@
+services:
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+# The server/ backend is paused (see CLAUDE.md) and isn't wired up here yet.
