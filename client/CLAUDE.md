@@ -4,13 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing and a
-placeholder home page are in place; state management (Zustand) and local persistence (Dexie) are not wired up yet.
+Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing, a
+placeholder home page, and the PWA setup (installable + offline) are in place; state management (Zustand) and
+local persistence (Dexie) are not wired up yet.
 
 ## Stack
 
-- **Vite + React + TypeScript**, package manager is **bun** (use `bun install` / `bun add`, not npm/yarn). Add
-  `vite-plugin-pwa` before shipping — the app must be installable and work fully offline (not yet configured).
+- **Vite + React + TypeScript**, package manager is **bun** (use `bun install` / `bun add`, not npm/yarn).
+- **vite-plugin-pwa** (`generateSW` strategy) makes the production build installable and fully offline — see the
+  PWA section below.
 - **react-router** (v8, unified `react-router` package — no separate `react-router-dom`) for client-side routing,
   via `createBrowserRouter` in `src/router.tsx`. Chosen over TanStack Router to keep routing low-ceremony (no route
   tree codegen) since nothing else in the stack needs its typed-search-params/loader machinery.
@@ -29,6 +31,22 @@ placeholder home page are in place; state management (Zustand) and local persist
 - `src/App.tsx` — thin shell that just renders `<RouterProvider router={router} />`.
 - `src/index.css` — global reset and theme tokens (light/dark via `prefers-color-scheme`) shared by all pages.
 
+## PWA
+
+- Configured via the `VitePWA` plugin in `vite.config.ts` (`registerType: 'autoUpdate'`, `generateSW` strategy —
+  precaches the whole build output, so the app works offline with zero extra config as new routes/assets are added).
+- The service worker is registered manually in `src/main.tsx` via `registerSW()` from `virtual:pwa-register`
+  (`injectRegister: false` in the plugin config, so there's exactly one registration path — don't re-enable
+  `injectRegister` without removing the manual call, or it'll register twice).
+- Icons are generated, not hand-drawn: `public/logo.svg` is the single source image; run
+  `bun run generate-pwa-assets` (wraps `pwa-assets-generator`, config in `pwa-assets.config.ts`) after changing the
+  logo to regenerate `favicon.ico` and the `pwa-*`/`maskable-icon-*`/`apple-touch-icon-*` PNGs in `public/`. Don't
+  hand-edit the generated PNGs/ico directly — edit `logo.svg` and regenerate.
+- `devOptions.enabled: true` makes the service worker active in `bun run dev` too, so offline behavior can be
+  checked without a full build. `dev-dist/` (the dev-mode SW output) is gitignored.
+- Manifest fields (name, theme/background color, icons) live inline in the `VitePWA({ manifest: {...} })` call in
+  `vite.config.ts` — update them there, not in a separate manifest file.
+
 ## Architecture direction
 
 - All data lives on-device (IndexedDB via Dexie); the app must function with zero network connectivity. Don't
@@ -43,10 +61,11 @@ placeholder home page are in place; state management (Zustand) and local persist
 ## Commands
 
 ```bash
-bun install      # install dependencies
-bun run dev      # local dev server
-bun run build    # type-check (tsc -b) + production build
-bun run preview  # preview the production build
-bun run lint     # eslint .
-bun test         # tests (once a test runner is chosen)
+bun install                  # install dependencies
+bun run dev                  # local dev server (PWA/service worker active too)
+bun run build                # type-check (tsc -b) + production build (emits sw.js, manifest.webmanifest)
+bun run preview              # preview the production build
+bun run lint                 # eslint .
+bun run generate-pwa-assets  # regenerate icons/favicon from public/logo.svg
+bun test                     # tests (once a test runner is chosen)
 ```
