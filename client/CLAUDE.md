@@ -92,6 +92,30 @@ file should ever contain a literal color, spacing, radius, or font-size value �
   accent ever changes again, regenerate icons with `bun run generate-pwa-assets` and update `theme_color` in both
   `vite.config.ts` (manifest) and `index.html` (`<meta name="theme-color">`, both light and dark variants).
 
+## UX principles
+
+This is a personal app, but the bar for any feature is "would I actually enjoy reaching for this mid-set at the
+gym" — not just "does the data flow work." Keep this in mind for every change, not only ones explicitly framed as
+UI work:
+
+- **Reduce friction for repeat actions.** Users log the same handful of exercises far more often than they browse
+  the full catalog — favor surfacing recency/frequency over making every entry point start from a flat,
+  alphabetically-grouped list. (A quick-pick chip row backed by recency was tried and removed — the affordance
+  needs a visible label and clearer value before it's worth the extra UI, not just the shortcut itself.)
+- **Give immediate, in-place feedback.** Every mutation (adding or removing a set) should be visibly reflected in
+  the UI within the same interaction — no silent state changes, no separate refresh step. Prefer a small
+  animation/highlight over a toast for this kind of frequent, low-stakes confirmation.
+- **Support correcting mistakes.** If a user can create a record (a set, eventually a workout), they need an
+  obvious, low-friction way to undo/delete it inline — don't ship one-way data entry. Skip confirmation dialogs for
+  low-stakes, easily-repeated actions like removing a single set.
+- **Design empty and loading states deliberately** — they're not afterthoughts. A blank "no data" screen is often
+  the first thing a new user sees; give it an icon and a next action, not just a status sentence.
+- **Mobile-first ergonomics.** Tap targets sized for thumbs (44px+, i.e. `--space-10`/`--space-12` scale, never
+  smaller than `--space-8`), and no hover-only affordances for actions that matter on mobile (delete, expand,
+  etc.) — hover can enhance an affordance but must never gate it on a touch device.
+- Reuse the existing token system (see "Design system" above) for any new UI — polish comes from consistent
+  spacing/color/motion applied everywhere, not one-off values in a single component.
+
 ## PWA
 
 - Configured via the `VitePWA` plugin in `vite.config.ts` (`registerType: 'autoUpdate'`, `generateSW` strategy —

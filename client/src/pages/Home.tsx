@@ -25,27 +25,65 @@ function groupExercisesByMuscle() {
   return groups
 }
 
+function formatSessionDate(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+function todayLabel(): string {
+  return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
+function RemoveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  )
+}
+
+function EmptyStateIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.5 6.5l11 11M4 9l3-3 2 2-3 3-2-2zM15 20l3-3-2-2-3 3 2 2zM17.5 6.5l-1.6 1.6M6.5 17.5l1.6-1.6" />
+    </svg>
+  )
+}
+
 function Home() {
-  const { todaySets, loadToday, addSet } = useWorkoutStore()
+  const { todaySets, lastSessionSets, lastSessionDate, loadToday, addSet, removeSet, loadLastSession } =
+    useWorkoutStore()
   const catalogGroups = useMemo(() => groupExercisesByMuscle(), [])
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
+  const [justAddedId, setJustAddedId] = useState<string | null>(null)
 
   useEffect(() => {
     loadToday()
   }, [loadToday])
 
-  function handleSubmit(event: React.FormEvent) {
+  useEffect(() => {
+    loadLastSession(exerciseTypeId)
+  }, [exerciseTypeId, loadLastSession])
+
+  useEffect(() => {
+    if (!justAddedId) return
+    const timeout = setTimeout(() => setJustAddedId(null), 1200)
+    return () => clearTimeout(timeout)
+  }, [justAddedId])
+
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
 
     const weightValue = Number(weight)
     const repsValue = Number(reps)
     if (!exerciseTypeId || !(weightValue >= 0) || !(repsValue > 0)) return
 
-    addSet(exerciseTypeId, weightValue, repsValue)
+    await addSet(exerciseTypeId, weightValue, repsValue)
+    setJustAddedId(exerciseTypeId)
     setWeight('')
     setReps('')
   }
@@ -74,6 +112,19 @@ function Home() {
               ))}
             </select>
           </label>
+
+          {lastSessionSets.length > 0 && lastSessionDate && (
+            <div className="last-session">
+              <span className="last-session-label">Last time ({formatSessionDate(lastSessionDate)})</span>
+              <ul className="last-session-sets">
+                {lastSessionSets.map((workoutSet) => (
+                  <li key={workoutSet.id}>
+                    {workoutSet.weight}kg × {workoutSet.reps}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="log-form-row">
             <label>
@@ -108,10 +159,15 @@ function Home() {
       </section>
 
       <section className="card workout-card">
-        <h2>Today&apos;s workout</h2>
+        <h2>
+          Today&apos;s workout <span className="workout-card-date">· {todayLabel()}</span>
+        </h2>
 
         {exerciseGroups.length === 0 ? (
-          <p className="empty">No exercises logged yet.</p>
+          <div className="empty">
+            <EmptyStateIcon />
+            <p>Nothing logged yet — pick an exercise above and add your first set.</p>
+          </div>
         ) : (
           <div className="exercise-groups">
             {exerciseGroups.map((group) => (
@@ -119,11 +175,19 @@ function Home() {
                 <h3>{exerciseName(group.exerciseTypeId)}</h3>
                 <ul className="set-list">
                   {group.sets.map((workoutSet, index) => (
-                    <li key={workoutSet.id}>
-                      <span className="set-index">Set {index + 1}</span>
+                    <li key={workoutSet.id} className={workoutSet.id === justAddedId ? 'is-new' : ''}>
+                      <span className="set-badge">{index + 1}</span>
                       <span className="set-value">
                         {workoutSet.weight}kg × {workoutSet.reps}
                       </span>
+                      <button
+                        type="button"
+                        className="set-remove"
+                        onClick={() => removeSet(workoutSet.id)}
+                        aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
+                      >
+                        <RemoveIcon />
+                      </button>
                     </li>
                   ))}
                 </ul>
