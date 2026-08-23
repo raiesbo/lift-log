@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import SessionSets from '../components/SessionSets'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { useWorkoutStore } from '../store/workoutStore'
@@ -32,14 +33,6 @@ function formatSessionDate(date: string): string {
 
 function todayLabel(): string {
   return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
-}
-
-function RemoveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
 }
 
 function EmptyStateIcon() {
@@ -86,10 +79,6 @@ function Home() {
     setJustAddedId(exerciseTypeId)
     setWeight('')
     setReps('')
-  }
-
-  function exerciseName(id: string) {
-    return EXERCISE_CATALOG.find((exercise) => exercise.id === id)?.name ?? 'Unknown exercise'
   }
 
   return (
@@ -169,31 +158,7 @@ function Home() {
             <p>Nothing logged yet — pick an exercise above and add your first set.</p>
           </div>
         ) : (
-          <div className="exercise-groups">
-            {exerciseGroups.map((group) => (
-              <article key={group.exerciseTypeId} className="exercise-group">
-                <h3>{exerciseName(group.exerciseTypeId)}</h3>
-                <ul className="set-list">
-                  {group.sets.map((workoutSet, index) => (
-                    <li key={workoutSet.id} className={workoutSet.id === justAddedId ? 'is-new' : ''}>
-                      <span className="set-badge">{index + 1}</span>
-                      <span className="set-value">
-                        {workoutSet.weight}kg × {workoutSet.reps}
-                      </span>
-                      <button
-                        type="button"
-                        className="set-remove"
-                        onClick={() => removeSet(workoutSet.id)}
-                        aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
-                      >
-                        <RemoveIcon />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
+          <SessionSets exerciseGroups={exerciseGroups} onRemoveSet={removeSet} highlightId={justAddedId} />
         )}
       </section>
     </main>
