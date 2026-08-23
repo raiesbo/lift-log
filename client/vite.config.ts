@@ -11,15 +11,12 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,
-      devOptions: {
-        enabled: true,
-      },
       includeAssets: ["logo.svg"],
       manifest: {
         name: "Lift Log",
         short_name: "Lift Log",
         description: "Track your lifts, fully offline.",
-        theme_color: "#aa3bff",
+        theme_color: "#0070f3",
         background_color: "#ffffff",
         display: "standalone",
         start_url: "/",

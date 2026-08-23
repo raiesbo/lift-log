@@ -4,9 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing, a
-placeholder home page, and the PWA setup (installable + offline) are in place; state management (Zustand) and
-local persistence (Dexie) are not wired up yet.
+Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing, the PWA
+setup (installable + offline), a first working feature, and a themed design system are in place: the home page logs
+sets (exercise + weight + reps) against a Dexie-backed, Zustand-fronted store, grouped by exercise, with an explicit
+light/dark toggle. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
+system" before adding UI that hardcodes colors, spacing, or font sizes.
 
 ## Stack
 
@@ -16,20 +18,79 @@ local persistence (Dexie) are not wired up yet.
 - **react-router** (v8, unified `react-router` package — no separate `react-router-dom`) for client-side routing,
   via `createBrowserRouter` in `src/router.tsx`. Chosen over TanStack Router to keep routing low-ceremony (no route
   tree codegen) since nothing else in the stack needs its typed-search-params/loader machinery.
-- **Zustand** for application state, with a persistence layer that syncs store state to/from Dexie. (Not yet added.)
-- **Dexie.js** (IndexedDB wrapper) as the durable, on-device source of truth for domain data — exercises, sets,
-  workouts, etc. Chosen over plain localStorage/localForage because the data is structured/relational. Define
-  Dexie table schemas with typed entity interfaces (Dexie's TypeScript support) so domain types stay in sync with
-  what's actually persisted. (Not yet added.)
+- **Zustand** (`src/store/`) for application state, reading through to/from Dexie — see "Data model".
+- **Dexie.js** (`src/db.ts`) as the durable, on-device source of truth for domain data — exercises, sets, workouts.
+  Chosen over plain localStorage/localForage because the data is structured/relational.
 - **Mobile-first, responsive** design — build layouts for small screens first, then progressively enhance for
   larger viewports.
 
 ## Structure
 
-- `src/router.tsx` — route table (`createBrowserRouter`). Add new routes here.
+- `src/router.tsx` — route table (`createBrowserRouter`). Routes nest under `AppLayout`; add new pages as children
+  of its route so they get the header for free.
+- `src/layout/AppLayout.tsx` — renders `<Header />` + `<Outlet />`. The shared shell for every route.
 - `src/pages/` — one component per route (e.g. `Home.tsx`), each with its own co-located CSS file.
+- `src/components/` — shared UI (`Header`, `ThemeToggle`), each with its own co-located CSS file.
 - `src/App.tsx` — thin shell that just renders `<RouterProvider router={router} />`.
-- `src/index.css` — global reset and theme tokens (light/dark via `prefers-color-scheme`) shared by all pages.
+- `src/index.css` — global reset and the design-system tokens (see "Design system") shared by all pages.
+- `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`).
+- `src/data/exercises.ts` — `EXERCISE_CATALOG`, the predefined exercise list.
+- `src/db.ts` — the Dexie database (`workouts` and `sets` tables).
+- `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
+- `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`) or `localStorage`
+  (`themeStore`).
+
+## Data model
+
+- Three concepts: `ExerciseType` (a catalog entry — e.g. "Squat", `barbell`/chest), `Workout` (one per calendar
+  day, keyed by `date`), and `WorkoutSet` (one logged set: `workoutId` + `exerciseTypeId` + `weight` + `reps`).
+  There's no separate "exercise performed in this workout" entity — grouping a workout's sets by `exerciseTypeId`
+  is a derived view (`groupSetsByExercise` in `src/lib/groupSets.ts`), not stored data, since that grouping carries
+  no fields of its own. The home page's "log more exercises" flow is just: pick any `exerciseTypeId` from the
+  dropdown and add a set — a new exercise group appears automatically the first time that id shows up today.
+- `EXERCISE_CATALOG` in `src/data/exercises.ts` is a static, hardcoded array — not a Dexie table. It's reference
+  data the app ships with, not something a user creates, so it doesn't need to be queried or persisted like
+  `Workout`/`WorkoutSet` do. Extend it by appending entries (stable, human-readable `id`s — e.g. `'leg-press'` —
+  not generated ones, since these ids are hardcoded elsewhere as `<option value>`s and are meant to stay stable
+  across catalog edits).
+- `getOrCreateTodayWorkout()` in `src/store/workoutStore.ts` is the only place that should create a `Workout` —
+  route new "log a set for day X" features through it (or a similar day-keyed lookup) rather than creating
+  `Workout` rows ad hoc, or you'll end up with duplicate workouts for the same day.
+
+## Design system
+
+`src/index.css` defines a small two-layer token system — primitives, then semantic aliases that remap per theme —
+in the spirit of Apple HIG (systemBlue-style accent, tight heading tracking, native `-apple-system` font stack) and
+Vercel's Geist (neutral gray ramp + semantic light/dark mapping, restrained shadows). The goal: no component CSS
+file should ever contain a literal color, spacing, radius, or font-size value — only tokens.
+
+- **Primitives** — raw values with no theme awareness: `--gray-0`…`--gray-950` (a single neutral ramp, reused in
+  both themes — see below), `--blue-400`…`--blue-700` (the accent ramp), `--space-1`…`--space-12` (4px base unit),
+  `--radius-sm`/`-md`/`-lg`/`-full`, `--text-xs`…`--text-xl`, `--tracking-tight`.
+- **Semantic tokens** — what components actually use: `--bg`, `--surface`, `--surface-hover`, `--border`, `--text`,
+  `--text-h`, `--accent`, `--accent-hover`, `--accent-ring`, `--shadow`. These are the only theme-aware tokens.
+- **The gray ramp is reused, not duplicated, across themes**: light mode maps `--bg`/`--surface` to the light end
+  of `--gray-*` and `--text`/`--text-h` to the dark end; dark mode flips it — `--bg` to the dark end, `--text` to
+  the light end. If you add a primitive, add it to the ramp once; don't invent theme-specific primitives.
+- Light/dark is an explicit two-state toggle (`src/store/themeStore.ts`), not a tri-state system/light/dark picker
+  — it initializes from `prefers-color-scheme` on first visit, then remembers whatever the user picks in
+  `localStorage` (`lift-log:theme`) from then on.
+- The theme is applied by setting `data-theme="light"|"dark"` on `<html>`, done twice deliberately: synchronously
+  in `main.tsx` (before React renders, so there's no flash of the wrong theme on load) and again via
+  `applyTheme()`/`toggleTheme()` in the store when the user clicks the toggle. `applyTheme()` also updates the two
+  `<meta name="theme-color" media="...">` tags in `index.html` directly — the media-query attributes alone only
+  track OS preference, not the user's explicit in-app override, so JS has to keep the browser status-bar color in
+  sync by hand.
+- The semantic tokens are defined three times in `index.css` (bare `:root` for light, `@media
+  (prefers-color-scheme: dark)` guarded with `:not([data-theme='light'])`, and `:root[data-theme='dark']`) so the
+  pre-JS fallback and the explicit override both work — keep all three in sync if you change the palette.
+- `--surface` (card backgrounds) is intentionally distinct from `--bg` (page background) in both themes, so cards
+  read as elevated. `.card` in `Home.css` is the shared card style — reuse it rather than redefining borders/
+  radius/shadow per component.
+- The accent is blue (`--blue-500`/`--blue-600`, close to Apple's systemBlue / Vercel's brand blue), not the
+  purple used earlier in the project — `public/logo.svg` and the generated PWA icons were updated to match; if the
+  accent ever changes again, regenerate icons with `bun run generate-pwa-assets` and update `theme_color` in both
+  `vite.config.ts` (manifest) and `index.html` (`<meta name="theme-color">`, both light and dark variants).
 
 ## PWA
 
@@ -42,8 +103,12 @@ local persistence (Dexie) are not wired up yet.
   `bun run generate-pwa-assets` (wraps `pwa-assets-generator`, config in `pwa-assets.config.ts`) after changing the
   logo to regenerate `favicon.ico` and the `pwa-*`/`maskable-icon-*`/`apple-touch-icon-*` PNGs in `public/`. Don't
   hand-edit the generated PNGs/ico directly — edit `logo.svg` and regenerate.
-- `devOptions.enabled: true` makes the service worker active in `bun run dev` too, so offline behavior can be
-  checked without a full build. `dev-dist/` (the dev-mode SW output) is gitignored.
+- No service worker in `bun run dev` — `devOptions.enabled` is deliberately left off. It generates a dev-mode SW
+  by globbing `dev-dist` for precache entries at the exact moment it's about to create that directory, so the glob
+  always comes up empty and logs a "doesn't match any files" warning on every dev-server start; it also mangled
+  the dual light/dark `<meta name="theme-color">` tags under HMR (see "Design system") in a way that didn't
+  reproduce in a real build. Neither affects the production build. **Test PWA/offline/installability behavior with
+  `bun run build && bun run preview`, not `bun run dev`.**
 - Manifest fields (name, theme/background color, icons) live inline in the `VitePWA({ manifest: {...} })` call in
   `vite.config.ts` — update them there, not in a separate manifest file.
 
