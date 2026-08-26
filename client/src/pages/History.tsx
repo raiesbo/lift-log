@@ -38,6 +38,8 @@ function History() {
   )
   const [viewed, setViewed] = useState(currentMonth)
 
+  // Volume is derived from the bodyweight setting, but that's only editable on /settings —
+  // navigating back here remounts and refetches, so no subscription is needed.
   useEffect(() => {
     loadRecentActivity()
   }, [loadRecentActivity])

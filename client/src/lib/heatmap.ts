@@ -4,8 +4,13 @@ import { formatMonthLabel } from './formatDate'
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 
+/**
+ * Level 0 means "nothing logged that day" — a day with sets always lands on 1-4, even when its
+ * volume is zero (bodyweight-only sessions with no bodyweight configured), so a logged workout
+ * is never rendered as a rest day.
+ */
 export function levelForVolume(volume: number, maxVolumeInRange: number): HeatLevel {
-  if (volume <= 0 || maxVolumeInRange <= 0) return 0
+  if (maxVolumeInRange <= 0 || volume <= 0) return 1
   const level = Math.ceil((volume / maxVolumeInRange) * 4)
   return Math.min(4, Math.max(1, level)) as HeatLevel
 }

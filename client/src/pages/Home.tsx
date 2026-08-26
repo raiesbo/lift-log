@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import SessionSets from '../components/SessionSets'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import { groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
+import { groupExercisesByMuscle, isBodyweightExercise, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
+import { formatLoad } from '../lib/load'
 import { useWorkoutStore } from '../store/workoutStore'
 import './Home.css'
 
@@ -33,6 +34,7 @@ function Home() {
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
+  const isBodyweight = isBodyweightExercise(exerciseTypeId)
 
   useEffect(() => {
     loadToday()
@@ -51,9 +53,12 @@ function Home() {
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
 
-    const weightValue = Number(weight)
+    // Blank weight is only meaningful for bodyweight exercises, where it means "no added weight".
+    if (!isBodyweight && weight === '') return
+
+    const weightValue = weight === '' ? 0 : Number(weight)
     const repsValue = Number(reps)
-    if (!exerciseTypeId || !(weightValue >= 0) || !(repsValue > 0)) return
+    if (!exerciseTypeId || !Number.isFinite(weightValue) || weightValue < 0 || !(repsValue > 0)) return
 
     await addSet(exerciseTypeId, weightValue, repsValue)
     setJustAddedId(exerciseTypeId)
@@ -69,7 +74,16 @@ function Home() {
         <form className="log-form" onSubmit={handleSubmit}>
           <label>
             Exercise
-            <select value={exerciseTypeId} onChange={(event) => setExerciseTypeId(event.target.value)}>
+            <select
+              value={exerciseTypeId}
+              onChange={(event) => {
+                const nextId = event.target.value
+                // `weight` means something different either side of this line (total load vs.
+                // added load), so don't carry a typed-but-unsubmitted value across the switch.
+                if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
+                setExerciseTypeId(nextId)
+              }}
+            >
               {[...catalogGroups.entries()].map(([group, exercises]) => (
                 <optgroup key={group} label={MUSCLE_GROUP_LABELS[group]}>
                   {exercises.map((exercise) => (
@@ -88,7 +102,7 @@ function Home() {
               <ul className="last-session-sets">
                 {lastSessionSets.map((workoutSet) => (
                   <li key={workoutSet.id}>
-                    {workoutSet.weight}kg × {workoutSet.reps}
+                    {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight)} × {workoutSet.reps}
                   </li>
                 ))}
               </ul>
@@ -105,7 +119,7 @@ function Home() {
                 step="0.5"
                 value={weight}
                 onChange={(event) => setWeight(event.target.value)}
-                required
+                required={!isBodyweight}
               />
             </label>
 

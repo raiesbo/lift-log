@@ -30,15 +30,29 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   of its route so they get the header for free.
 - `src/layout/AppLayout.tsx` — renders `<Header />` + `<Outlet />`. The shared shell for every route.
 - `src/pages/` — one component per route (e.g. `Home.tsx`), each with its own co-located CSS file.
-- `src/components/` — shared UI (`Header`, `ThemeToggle`), each with its own co-located CSS file.
+- `src/components/` — shared UI (`Header`, `SessionSets`, the `*Setting` components), each with its own
+  co-located CSS file. Theme is switched from the Settings page (`ThemeSetting`), not the header — there's
+  deliberately no toggle in the nav.
 - `src/App.tsx` — thin shell that just renders `<RouterProvider router={router} />`.
 - `src/index.css` — global reset and the design-system tokens (see "Design system") shared by all pages.
 - `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`).
 - `src/data/exercises.ts` — `EXERCISE_CATALOG`, the predefined exercise list.
 - `src/db.ts` — the Dexie database (`workouts` and `sets` tables).
 - `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
-- `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`) or `localStorage`
-  (`themeStore`).
+- `src/lib/load.ts` — what a set's weight *means*: `effectiveLoad` (for analytics) and `formatLoad` (for
+  display). See "Bodyweight exercises" below.
+- `src/lib/trends.ts` — `progressSeries` charts the best set per day by `ProgressMetric` (`'weight'` or
+  `'reps'`). The store picks `'reps'` for bodyweight exercises, since their load is a constant and
+  charting it draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
+- `src/lib/backup.ts` — export/validate/restore/clear over the Dexie tables, behind the Settings page's
+  Data section. The backup also carries the bodyweight setting (optional, so pre-existing backups still
+  parse) — without it a restored bodyweight set silently reads as zero volume.
+- `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`) or
+  `localStorage` (`themeStore`, `settingsStore`).
+- `src/pages/Settings.tsx` — reached via the gear icon in the header (not a nav link). Each option is a
+  small self-contained component (`BodyweightSetting`, `ThemeSetting`, `DataSettings`); the page owns the
+  shared `.setting-row` / `.setting-row-label` / `.setting-hint` classes in `Settings.css` that those
+  components style against.
 
 ## Data model
 
@@ -53,6 +67,17 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `Workout`/`WorkoutSet` do. Extend it by appending entries (stable, human-readable `id`s — e.g. `'leg-press'` —
   not generated ones, since these ids are hardcoded elsewhere as `<option value>`s and are meant to stay stable
   across catalog edits).
+- **Bodyweight exercises**: `WorkoutSet.weight` is always a number, but for exercises with
+  `equipment: 'bodyweight'` it means *added* weight (a plate or vest), and `0` means none. The weight input
+  is optional for those exercises only, and they render as `BW` / `BW+10kg` rather than `0kg`. Route both
+  display and math through `src/lib/load.ts` (`formatLoad` / `effectiveLoad`) rather than reading
+  `set.weight` directly, so the two can't drift. `effectiveLoad` folds in the user's bodyweight from
+  `settingsStore` so these sets contribute real volume; when that setting is `null` they contribute 0.
+  Note this keys strictly off `equipment === 'bodyweight'` — pull-ups, dips and other
+  tagged-by-apparatus exercises are deliberately excluded, since people genuinely load those.
+- The bodyweight setting is a single current value applied retroactively to all history — there's no
+  per-date bodyweight tracking. Analytics read it via `useSettingsStore.getState()` at compute time rather
+  than subscribing, so callers must refetch when it changes.
 - `getOrCreateTodayWorkout()` in `src/store/workoutStore.ts` is the only place that should create a `Workout` —
   route new "log a set for day X" features through it (or a similar day-keyed lookup) rather than creating
   `Workout` rows ad hoc, or you'll end up with duplicate workouts for the same day.
@@ -68,7 +93,9 @@ file should ever contain a literal color, spacing, radius, or font-size value �
   both themes — see below), `--blue-400`…`--blue-700` (the accent ramp), `--space-1`…`--space-12` (4px base unit),
   `--radius-sm`/`-md`/`-lg`/`-full`, `--text-xs`…`--text-xl`, `--tracking-tight`.
 - **Semantic tokens** — what components actually use: `--bg`, `--surface`, `--surface-hover`, `--border`, `--text`,
-  `--text-h`, `--accent`, `--accent-hover`, `--accent-ring`, `--shadow`. These are the only theme-aware tokens.
+  `--text-h`, `--accent`, `--accent-hover`, `--accent-ring`, `--danger`, `--danger-hover`, `--shadow`. These are
+  the only theme-aware tokens. `--danger` (backed by the `--red-*` primitives) is reserved for destructive
+  actions — clearing or replacing data — not for validation errors on ordinary form fields.
 - **The gray ramp is reused, not duplicated, across themes**: light mode maps `--bg`/`--surface` to the light end
   of `--gray-*` and `--text`/`--text-h` to the dark end; dark mode flips it — `--bg` to the dark end, `--text` to
   the light end. If you add a primitive, add it to the ramp once; don't invent theme-specific primitives.

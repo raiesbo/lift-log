@@ -28,16 +28,20 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
 
   const catalogGroups = useMemo(() => groupExercisesByMuscle(), [])
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
-  const { maxWeightTrend, loadMaxWeightTrend } = useHistoryStore(
+  const { progressTrend, progressMetric, loadProgressTrend } = useHistoryStore(
     useShallow((state) => ({
-      maxWeightTrend: state.maxWeightTrend,
-      loadMaxWeightTrend: state.loadMaxWeightTrend,
+      progressTrend: state.progressTrend,
+      progressMetric: state.progressMetric,
+      loadProgressTrend: state.loadProgressTrend,
     })),
   )
 
   useEffect(() => {
-    loadMaxWeightTrend(exerciseTypeId)
-  }, [exerciseTypeId, loadMaxWeightTrend])
+    loadProgressTrend(exerciseTypeId)
+  }, [exerciseTypeId, loadProgressTrend])
+
+  const isReps = progressMetric === 'reps'
+  const progressTitle = isReps ? 'Max reps' : 'Max weight'
 
   return (
     <>
@@ -80,7 +84,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
       </section>
 
       <section className="card trend-card">
-        <h2>Max weight</h2>
+        <h2>{progressTitle}</h2>
         <label className="trend-exercise-select">
           Exercise
           <select value={exerciseTypeId} onChange={(event) => setExerciseTypeId(event.target.value)}>
@@ -96,22 +100,22 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
           </select>
         </label>
 
-        {maxWeightTrend.length === 0 ? (
+        {progressTrend.length === 0 ? (
           <p className="trend-empty">No sets logged for this exercise yet.</p>
         ) : (
           <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={maxWeightTrend}>
+            <LineChart data={progressTrend}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis dataKey="date" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--border)' }} tickLine={false} />
-              <YAxis width={40} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <YAxis width={40} allowDecimals={!isReps} tick={AXIS_TICK} axisLine={false} tickLine={false} />
               <Tooltip
                 contentStyle={TOOLTIP_STYLE}
                 labelStyle={TOOLTIP_LABEL_STYLE}
                 itemStyle={{ color: 'var(--text)' }}
                 labelFormatter={(value) => formatShortDate(String(value))}
-                formatter={(value) => [`${value}kg`, 'Max weight']}
+                formatter={(value) => [isReps ? `${value} reps` : `${value}kg`, progressTitle]}
               />
-              <Line type="monotone" dataKey="maxWeight" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--accent)' }} />
+              <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--accent)' }} />
             </LineChart>
           </ResponsiveContainer>
         )}

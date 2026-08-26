@@ -1,5 +1,6 @@
-import { EXERCISE_CATALOG } from '../data/exercises'
+import { getExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
+import { formatLoad } from '../lib/load'
 import type { Equipment } from '../types/workout'
 import './SessionSets.css'
 
@@ -25,11 +26,11 @@ function RemoveIcon() {
 }
 
 function exerciseName(id: string) {
-  return EXERCISE_CATALOG.find((exercise) => exercise.id === id)?.name ?? 'Unknown exercise'
+  return getExercise(id)?.name ?? 'Unknown exercise'
 }
 
 function equipmentLabel(id: string) {
-  const equipment = EXERCISE_CATALOG.find((exercise) => exercise.id === id)?.equipment
+  const equipment = getExercise(id)?.equipment
   return equipment ? EQUIPMENT_LABELS[equipment] : null
 }
 
@@ -55,7 +56,7 @@ function SessionSets({ exerciseGroups, onRemoveSet, highlightId }: SessionSetsPr
                 <li key={workoutSet.id} className={workoutSet.id === highlightId ? 'is-new' : ''}>
                   <span className="set-badge">{index + 1}</span>
                   <span className="set-value">
-                    {workoutSet.weight}kg × {workoutSet.reps}
+                    {formatLoad(group.exerciseTypeId, workoutSet.weight)} × {workoutSet.reps}
                   </span>
                   {onRemoveSet && (
                     <button

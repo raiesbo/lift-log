@@ -1,6 +1,7 @@
 import type { Workout, WorkoutSet } from '../types/workout'
 import { parseISODate, toISODate } from './date'
 import type { DailyActivity } from './dailyActivity'
+import { effectiveLoad } from './load'
 
 export type Granularity = 'week' | 'month'
 
@@ -34,21 +35,34 @@ export function bucketActivityByPeriod(activities: DailyActivity[], granularity:
   return [...byPeriod.values()].sort((a, b) => a.periodStart.localeCompare(b.periodStart))
 }
 
-export interface MaxWeightPoint {
+/**
+ * What "getting stronger" looks like for an exercise. Bodyweight exercises progress in reps —
+ * their load is a constant, so charting it draws a flat, meaningless line.
+ */
+export type ProgressMetric = 'weight' | 'reps'
+
+export interface ProgressPoint {
   date: string
-  maxWeight: number
+  value: number
 }
 
-export function maxWeightSeries(sets: WorkoutSet[], workoutsById: Map<string, Workout>): MaxWeightPoint[] {
+/** Best set per day, by `metric`. `sets` is expected to be a single exercise's history. */
+export function progressSeries(
+  sets: WorkoutSet[],
+  workoutsById: Map<string, Workout>,
+  metric: ProgressMetric,
+  bodyweight: number | null,
+): ProgressPoint[] {
   const maxByDate = new Map<string, number>()
 
   for (const workoutSet of sets) {
     const workout = workoutsById.get(workoutSet.workoutId)
     if (!workout) continue
-    maxByDate.set(workout.date, Math.max(maxByDate.get(workout.date) ?? 0, workoutSet.weight))
+    const value = metric === 'reps' ? workoutSet.reps : effectiveLoad(workoutSet, bodyweight)
+    maxByDate.set(workout.date, Math.max(maxByDate.get(workout.date) ?? 0, value))
   }
 
   return [...maxByDate.entries()]
-    .map(([date, maxWeight]) => ({ date, maxWeight }))
+    .map(([date, value]) => ({ date, value }))
     .sort((a, b) => a.date.localeCompare(b.date))
 }

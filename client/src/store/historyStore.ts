@@ -3,14 +3,16 @@ import { db } from '../db'
 import { addDays, addMonths, toISODate } from '../lib/date'
 import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
 import { groupSetsByExercise, type ExerciseGroup } from '../lib/groupSets'
-import { maxWeightSeries, type MaxWeightPoint } from '../lib/trends'
+import { isBodyweightExercise } from '../lib/exerciseCatalog'
+import { progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
 import type { Workout } from '../types/workout'
+import { useSettingsStore } from './settingsStore'
 
 const INITIAL_MONTHS = 6
 const LOAD_MORE_MONTHS = 6
 
 let loadMoreInFlight = false
-let maxWeightRequestId = 0
+let progressRequestId = 0
 
 async function fetchActivityRange(start: string, end: string): Promise<DailyActivity[]> {
   const workouts = await db.workouts.where('date').between(start, end, true, true).toArray()
@@ -18,7 +20,7 @@ async function fetchActivityRange(start: string, end: string): Promise<DailyActi
 
   const workoutIds = workouts.map((workout) => workout.id)
   const sets = await db.sets.where('workoutId').anyOf(workoutIds).toArray()
-  return computeDailyActivity(workouts, sets)
+  return computeDailyActivity(workouts, sets, useSettingsStore.getState().bodyweight)
 }
 
 async function hasWorkoutsBefore(date: string): Promise<boolean> {
@@ -36,8 +38,10 @@ interface HistoryState {
   detailExerciseGroups: ExerciseGroup[]
   loadWorkoutDetail: (workoutId: string) => Promise<void>
 
-  maxWeightTrend: MaxWeightPoint[]
-  loadMaxWeightTrend: (exerciseTypeId: string) => Promise<void>
+  progressTrend: ProgressPoint[]
+  /** Which metric `progressTrend` holds — the chart's title and units follow it. */
+  progressMetric: ProgressMetric
+  loadProgressTrend: (exerciseTypeId: string) => Promise<void>
 }
 
 export const useHistoryStore = create<HistoryState>((set, get) => ({
@@ -93,14 +97,16 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     set({ detailWorkout: workout, detailExerciseGroups: groupSetsByExercise(sets) })
   },
 
-  maxWeightTrend: [],
+  progressTrend: [],
+  progressMetric: 'weight',
 
-  loadMaxWeightTrend: async (exerciseTypeId) => {
-    const requestId = ++maxWeightRequestId
+  loadProgressTrend: async (exerciseTypeId) => {
+    const requestId = ++progressRequestId
+    const metric: ProgressMetric = isBodyweightExercise(exerciseTypeId) ? 'reps' : 'weight'
 
     const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).toArray()
     if (sets.length === 0) {
-      if (requestId === maxWeightRequestId) set({ maxWeightTrend: [] })
+      if (requestId === progressRequestId) set({ progressTrend: [], progressMetric: metric })
       return
     }
 
@@ -110,6 +116,11 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       workouts.filter((workout): workout is Workout => !!workout).map((workout) => [workout.id, workout]),
     )
 
-    if (requestId === maxWeightRequestId) set({ maxWeightTrend: maxWeightSeries(sets, workoutsById) })
+    if (requestId === progressRequestId) {
+      set({
+        progressTrend: progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweight),
+        progressMetric: metric,
+      })
+    }
   },
 }))
