@@ -42,34 +42,37 @@ interface SessionSetsProps {
 function SessionSets({ exerciseGroups, onRemoveSet, highlightId }: SessionSetsProps) {
   return (
     <div className="exercise-groups">
-      {exerciseGroups.map((group) => (
-        <article key={group.exerciseTypeId} className="exercise-group">
-          <h3>
-            {exerciseName(group.exerciseTypeId)}
-            <span className="equipment-badge">{equipmentLabel(group.exerciseTypeId)}</span>
-          </h3>
-          <ul className="set-list">
-            {group.sets.map((workoutSet, index) => (
-              <li key={workoutSet.id} className={workoutSet.id === highlightId ? 'is-new' : ''}>
-                <span className="set-badge">{index + 1}</span>
-                <span className="set-value">
-                  {workoutSet.weight}kg × {workoutSet.reps}
-                </span>
-                {onRemoveSet && (
-                  <button
-                    type="button"
-                    className="set-remove"
-                    onClick={() => onRemoveSet(workoutSet.id)}
-                    aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
-                  >
-                    <RemoveIcon />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
+      {exerciseGroups.map((group) => {
+        const equipment = equipmentLabel(group.exerciseTypeId)
+        return (
+          <article key={group.exerciseTypeId} className="exercise-group">
+            <h3>
+              {exerciseName(group.exerciseTypeId)}
+              {equipment && <span className="equipment-badge">{equipment}</span>}
+            </h3>
+            <ul className="set-list">
+              {group.sets.map((workoutSet, index) => (
+                <li key={workoutSet.id} className={workoutSet.id === highlightId ? 'is-new' : ''}>
+                  <span className="set-badge">{index + 1}</span>
+                  <span className="set-value">
+                    {workoutSet.weight}kg × {workoutSet.reps}
+                  </span>
+                  {onRemoveSet && (
+                    <button
+                      type="button"
+                      className="set-remove"
+                      onClick={() => onRemoveSet(workoutSet.id)}
+                      aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
+                    >
+                      <RemoveIcon />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </article>
+        )
+      })}
     </div>
   )
 }

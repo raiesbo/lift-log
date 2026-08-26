@@ -1,16 +1,10 @@
 import { create } from 'zustand'
 import { db } from '../db'
+import { toISODate } from '../lib/date'
 import type { Workout, WorkoutSet } from '../types/workout'
 
-function todayDate(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
-
 async function getOrCreateTodayWorkout(): Promise<Workout> {
-  const date = todayDate()
+  const date = toISODate(new Date())
   return db.transaction('rw', db.workouts, async () => {
     const existing = await db.workouts.where('date').equals(date).first()
     if (existing) return existing

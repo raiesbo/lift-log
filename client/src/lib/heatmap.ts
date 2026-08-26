@@ -1,0 +1,41 @@
+import { toISODate } from './date'
+import type { DailyActivity } from './dailyActivity'
+import { formatMonthLabel } from './formatDate'
+
+export type HeatLevel = 0 | 1 | 2 | 3 | 4
+
+export function levelForVolume(volume: number, maxVolumeInRange: number): HeatLevel {
+  if (volume <= 0 || maxVolumeInRange <= 0) return 0
+  const level = Math.ceil((volume / maxVolumeInRange) * 4)
+  return Math.min(4, Math.max(1, level)) as HeatLevel
+}
+
+export interface DayCell {
+  date: string
+  activity: DailyActivity | null
+}
+
+export interface MonthGrid {
+  year: number
+  month: number
+  label: string
+  weeks: (DayCell | null)[][]
+}
+
+export function buildMonthGrid(activities: DailyActivity[], year: number, month: number): MonthGrid {
+  const activityByDate = new Map(activities.map((activity) => [activity.date, activity]))
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const firstWeekday = new Date(year, month, 1).getDay()
+
+  const cells: (DayCell | null)[] = Array(firstWeekday).fill(null)
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = toISODate(new Date(year, month, day))
+    cells.push({ date, activity: activityByDate.get(date) ?? null })
+  }
+  while (cells.length % 7 !== 0) cells.push(null)
+
+  const weeks: (DayCell | null)[][] = []
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
+
+  return { year, month, label: formatMonthLabel(year, month), weeks }
+}

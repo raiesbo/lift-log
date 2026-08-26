@@ -21,7 +21,6 @@ export interface ExerciseType {
 
 export interface Workout {
   id: string
-  /** ISO date (YYYY-MM-DD) — one workout per day, looked up by this value. */
   date: string
 }
 

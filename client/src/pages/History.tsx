@@ -1,5 +1,9 @@
-import { useEffect } from 'react'
-import SessionSets from '../components/SessionSets'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useShallow } from 'zustand/react/shallow'
+import CalendarHeatmap from '../components/CalendarHeatmap'
+import TrendCharts from '../components/TrendCharts'
+import { parseISODate, toISODate } from '../lib/date'
 import { useHistoryStore } from '../store/historyStore'
 import './History.css'
 
@@ -12,28 +16,60 @@ function EmptyStateIcon() {
   )
 }
 
-function formatWorkoutDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+function currentMonth() {
+  const now = new Date()
+  return { year: now.getFullYear(), month: now.getMonth() }
+}
+
+function monthKey(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, '0')}`
 }
 
 function History() {
-  const { entries, loadHistory } = useHistoryStore()
+  const navigate = useNavigate()
+  const { activityByDate, rangeStart, hasMoreActivity, loadRecentActivity, loadMoreActivity } = useHistoryStore(
+    useShallow((state) => ({
+      activityByDate: state.activityByDate,
+      rangeStart: state.rangeStart,
+      hasMoreActivity: state.hasMoreActivity,
+      loadRecentActivity: state.loadRecentActivity,
+      loadMoreActivity: state.loadMoreActivity,
+    })),
+  )
+  const [viewed, setViewed] = useState(currentMonth)
 
   useEffect(() => {
-    loadHistory()
-  }, [loadHistory])
+    loadRecentActivity()
+  }, [loadRecentActivity])
+
+  const today = currentMonth()
+  const viewedKey = monthKey(viewed.year, viewed.month)
+  const canGoNext = viewedKey < monthKey(today.year, today.month)
+
+  const earliestKey = rangeStart
+    ? monthKey(parseISODate(rangeStart).getFullYear(), parseISODate(rangeStart).getMonth())
+    : null
+  const canGoPrev = hasMoreActivity || !earliestKey || viewedKey > earliestKey
+
+  async function handlePrevMonth() {
+    const prevDate = new Date(viewed.year, viewed.month - 1, 1)
+    if (rangeStart && toISODate(prevDate) < rangeStart && hasMoreActivity) {
+      await loadMoreActivity()
+    }
+    setViewed({ year: prevDate.getFullYear(), month: prevDate.getMonth() })
+  }
+
+  function handleNextMonth() {
+    if (!canGoNext) return
+    const nextDate = new Date(viewed.year, viewed.month + 1, 1)
+    setViewed({ year: nextDate.getFullYear(), month: nextDate.getMonth() })
+  }
 
   return (
     <main className="history">
       <h1>History</h1>
 
-      {entries.length === 0 ? (
+      {activityByDate.size === 0 ? (
         <div className="card">
           <div className="empty">
             <EmptyStateIcon />
@@ -41,15 +77,21 @@ function History() {
           </div>
         </div>
       ) : (
-        <div className="history-list">
-          {entries.map(({ workout, exerciseGroups }) => (
-            <section key={workout.id} className="card history-entry">
-              <h2>{formatWorkoutDate(workout.date)}</h2>
-              <SessionSets exerciseGroups={exerciseGroups} />
-            </section>
-          ))}
-        </div>
+        <section className="card">
+          <CalendarHeatmap
+            activityByDate={activityByDate}
+            year={viewed.year}
+            month={viewed.month}
+            canGoPrev={canGoPrev}
+            canGoNext={canGoNext}
+            onPrevMonth={handlePrevMonth}
+            onNextMonth={handleNextMonth}
+            onSelectDay={(workoutId) => navigate(`/history/${workoutId}`)}
+          />
+        </section>
       )}
+
+      {activityByDate.size > 0 && <TrendCharts activityByDate={activityByDate} />}
     </main>
   )
 }

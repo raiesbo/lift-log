@@ -1,30 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import SessionSets from '../components/SessionSets'
 import { EXERCISE_CATALOG } from '../data/exercises'
+import { groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { useWorkoutStore } from '../store/workoutStore'
-import type { MuscleGroup } from '../types/workout'
 import './Home.css'
-
-const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
-  chest: 'Chest',
-  back: 'Back',
-  legs: 'Legs',
-  shoulders: 'Shoulders',
-  arms: 'Arms',
-  core: 'Core',
-  'full-body': 'Full Body',
-}
-
-function groupExercisesByMuscle() {
-  const groups = new Map<MuscleGroup, typeof EXERCISE_CATALOG>()
-  for (const exercise of EXERCISE_CATALOG) {
-    const group = groups.get(exercise.muscleGroup) ?? []
-    group.push(exercise)
-    groups.set(exercise.muscleGroup, group)
-  }
-  return groups
-}
 
 function formatSessionDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
