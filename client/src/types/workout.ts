@@ -1,6 +1,16 @@
 export type MuscleGroup = 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full-body'
 
-export type Equipment = 'barbell' | 'dumbbell' | 'kettlebell' | 'machine' | 'cable' | 'bodyweight'
+export type Equipment =
+  | 'barbell'
+  | 'dumbbell'
+  | 'kettlebell'
+  | 'machine'
+  | 'cable'
+  | 'bodyweight'
+  | 'pull-up-bar'
+  | 'dip-station'
+  | 'ab-wheel'
+  | 'plyo-box'
 
 export interface ExerciseType {
   id: string

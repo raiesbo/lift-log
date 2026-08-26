@@ -1,6 +1,20 @@
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { ExerciseGroup } from '../lib/groupSets'
+import type { Equipment } from '../types/workout'
 import './SessionSets.css'
+
+const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  kettlebell: 'Kettlebell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  'pull-up-bar': 'Pull-up bar',
+  'dip-station': 'Dip station',
+  'ab-wheel': 'Ab wheel',
+  'plyo-box': 'Plyo box',
+}
 
 function RemoveIcon() {
   return (
@@ -14,6 +28,11 @@ function exerciseName(id: string) {
   return EXERCISE_CATALOG.find((exercise) => exercise.id === id)?.name ?? 'Unknown exercise'
 }
 
+function equipmentLabel(id: string) {
+  const equipment = EXERCISE_CATALOG.find((exercise) => exercise.id === id)?.equipment
+  return equipment ? EQUIPMENT_LABELS[equipment] : null
+}
+
 interface SessionSetsProps {
   exerciseGroups: ExerciseGroup[]
   onRemoveSet?: (id: string) => void
@@ -25,7 +44,10 @@ function SessionSets({ exerciseGroups, onRemoveSet, highlightId }: SessionSetsPr
     <div className="exercise-groups">
       {exerciseGroups.map((group) => (
         <article key={group.exerciseTypeId} className="exercise-group">
-          <h3>{exerciseName(group.exerciseTypeId)}</h3>
+          <h3>
+            {exerciseName(group.exerciseTypeId)}
+            <span className="equipment-badge">{equipmentLabel(group.exerciseTypeId)}</span>
+          </h3>
           <ul className="set-list">
             {group.sets.map((workoutSet, index) => (
               <li key={workoutSet.id} className={workoutSet.id === highlightId ? 'is-new' : ''}>
