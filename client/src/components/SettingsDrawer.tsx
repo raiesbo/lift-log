@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
 import ThemeSetting from './ThemeSetting'
@@ -18,8 +18,14 @@ interface SettingsDrawerProps {
 }
 
 function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
+  const drawerRef = useRef<HTMLElement>(null)
+
   useEffect(() => {
     if (!open) return
+
+    // Move focus into the dialog. `inert` on the shell blurs the gear to <body>, which leaves
+    // screen readers outside the dialog and Tab restarting from the top of the document.
+    drawerRef.current?.focus()
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
@@ -44,6 +50,8 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         aria-hidden="true"
       />
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         className={`settings-drawer${open ? ' is-open' : ''}`}
         role="dialog"
         aria-modal="true"

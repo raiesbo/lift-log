@@ -1,5 +1,5 @@
 import { EXERCISE_CATALOG } from '../data/exercises'
-import type { ExerciseType, MuscleGroup } from '../types/workout'
+import type { Equipment, ExerciseType, MuscleGroup } from '../types/workout'
 
 const EXERCISES_BY_ID = new Map(EXERCISE_CATALOG.map((exercise) => [exercise.id, exercise]))
 
@@ -14,6 +14,24 @@ export function getExercise(id: string): ExerciseType | undefined {
  */
 export function isBodyweightExercise(id: string): boolean {
   return getExercise(id)?.equipment === 'bodyweight'
+}
+
+export const EQUIPMENT_LABELS: Record<Equipment, string> = {
+  barbell: 'Barbell',
+  dumbbell: 'Dumbbell',
+  kettlebell: 'Kettlebell',
+  machine: 'Machine',
+  cable: 'Cable',
+  bodyweight: 'Bodyweight',
+  'pull-up-bar': 'Pull-up bar',
+  'dip-station': 'Dip station',
+  'ab-wheel': 'Ab wheel',
+  'plyo-box': 'Plyo box',
+}
+
+export function equipmentLabel(id: string): string | null {
+  const equipment = getExercise(id)?.equipment
+  return equipment ? EQUIPMENT_LABELS[equipment] : null
 }
 
 export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {

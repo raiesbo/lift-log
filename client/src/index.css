@@ -142,6 +142,15 @@
   box-sizing: border-box;
 }
 
+html {
+  /*
+   * Reserve the scrollbar gutter permanently. The settings drawer locks body scrolling while
+   * it's open; without a stable gutter that removes the scrollbar and shifts the whole centred
+   * app column sideways every time the drawer opens or closes.
+   */
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -196,4 +205,92 @@ p {
 .empty p {
   max-width: 30ch;
   font-size: var(--text-base);
+}
+
+/*
+ * Exercise pickers (Home's "Log a set", History's progress chart). Shared here rather than
+ * duplicated into both component files, since the two selects are styled identically.
+ *
+ * Progressive enhancement, deliberately: `appearance: base-select` opts the control out of
+ * native chrome so the equipment suffix inside each option can be de-emphasised. It ships in
+ * Chromium; Safari (incl. every iOS browser) and Firefox don't support it yet and ignore the
+ * whole @supports block, keeping the native picker and rendering each option's plain text
+ * content — which still reads "Bench Press · Barbell", just without the lighter gray. Don't
+ * move the ` · ` separator out of `.option-equipment`: it's what keeps that fallback string
+ * identical to what the native picker showed before.
+ *
+ * Opting in means owning every part of the widget — the button, the popup, the options, and
+ * the checkmark all lose their default rendering, so each is restyled below.
+ */
+@supports (appearance: base-select) {
+  .exercise-select,
+  .exercise-select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* The button. Border/background/padding still come from the component's own select rule. */
+  .exercise-select {
+    display: flex;
+    align-items: center;
+    text-align: left;
+  }
+
+  .exercise-select::picker-icon {
+    margin-left: var(--space-2);
+    color: var(--text);
+    transition: transform 0.15s;
+  }
+
+  .exercise-select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .exercise-select::picker(select) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow);
+    padding: var(--space-1);
+  }
+
+  .exercise-select optgroup {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    color: var(--text);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+
+  /* var(--space-3) top/bottom keeps the row at a ~44px thumb target. */
+  .exercise-select option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text-h);
+    font-size: var(--text-base);
+  }
+
+  /* Selected state is carried by weight + fill, so the default checkmark is redundant. */
+  .exercise-select option::checkmark {
+    display: none;
+  }
+
+  .exercise-select option:checked {
+    font-weight: 600;
+  }
+
+  .exercise-select option:hover,
+  .exercise-select option:focus {
+    background: var(--surface-hover);
+  }
+
+  /* Also applies inside the closed button, where the selected option's content is cloned. */
+  .exercise-select .option-equipment {
+    margin-left: auto;
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
 }

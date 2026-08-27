@@ -12,6 +12,11 @@ const INITIAL_MONTHS = 6
 const LOAD_MORE_MONTHS = 6
 
 let loadMoreInFlight = false
+// Shared by both activity loaders: they write the same three fields, so a stale one landing
+// after a newer one must not win. Without this, a bodyweight-triggered `loadRecentActivity`
+// resolving after a `loadMoreActivity` would snap `rangeStart` forward again and drop the
+// months that were just paged in.
+let activityRequestId = 0
 let progressRequestId = 0
 
 async function fetchActivityRange(start: string, end: string): Promise<DailyActivity[]> {
@@ -50,12 +55,17 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   hasMoreActivity: false,
 
   loadRecentActivity: async () => {
+    const requestId = ++activityRequestId
     const end = toISODate(new Date())
-    const start = addMonths(end, -INITIAL_MONTHS)
+    // Recompute over whatever range is already loaded, not just the initial window — callers
+    // re-run this when the bodyweight setting changes, and collapsing back to six months would
+    // blank out any older month the user had paged in and is currently looking at.
+    const start = get().rangeStart ?? addMonths(end, -INITIAL_MONTHS)
     const [activities, hasMoreActivity] = await Promise.all([
       fetchActivityRange(start, end),
       hasWorkoutsBefore(start),
     ])
+    if (requestId !== activityRequestId) return
 
     set({
       activityByDate: new Map(activities.map((activity) => [activity.date, activity])),
@@ -66,16 +76,20 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 
   loadMoreActivity: async () => {
     if (loadMoreInFlight) return
-    const { rangeStart, activityByDate, hasMoreActivity } = get()
+    const { rangeStart, hasMoreActivity } = get()
     if (!rangeStart || !hasMoreActivity) return
 
     loadMoreInFlight = true
     try {
+      const requestId = ++activityRequestId
       const end = addDays(rangeStart, -1)
       const start = addMonths(rangeStart, -LOAD_MORE_MONTHS)
       const [activities, hasMore] = await Promise.all([fetchActivityRange(start, end), hasWorkoutsBefore(start)])
+      if (requestId !== activityRequestId) return
 
-      const merged = new Map(activityByDate)
+      // Re-read after the await rather than using the map captured above: a refresh that
+      // resolved in the meantime has already replaced it with fresher numbers.
+      const merged = new Map(get().activityByDate)
       for (const activity of activities) merged.set(activity.date, activity)
 
       set({ activityByDate: merged, rangeStart: start, hasMoreActivity: hasMore })

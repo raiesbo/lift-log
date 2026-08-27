@@ -1,21 +1,7 @@
-import { getExercise } from '../lib/exerciseCatalog'
+import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import type { Equipment } from '../types/workout'
 import './SessionSets.css'
-
-const EQUIPMENT_LABELS: Record<Equipment, string> = {
-  barbell: 'Barbell',
-  dumbbell: 'Dumbbell',
-  kettlebell: 'Kettlebell',
-  machine: 'Machine',
-  cable: 'Cable',
-  bodyweight: 'Bodyweight',
-  'pull-up-bar': 'Pull-up bar',
-  'dip-station': 'Dip station',
-  'ab-wheel': 'Ab wheel',
-  'plyo-box': 'Plyo box',
-}
 
 function RemoveIcon() {
   return (
@@ -27,11 +13,6 @@ function RemoveIcon() {
 
 function exerciseName(id: string) {
   return getExercise(id)?.name ?? 'Unknown exercise'
-}
-
-function equipmentLabel(id: string) {
-  const equipment = getExercise(id)?.equipment
-  return equipment ? EQUIPMENT_LABELS[equipment] : null
 }
 
 interface SessionSetsProps {

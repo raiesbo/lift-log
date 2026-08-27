@@ -71,7 +71,8 @@
   /*
    * Deliberately no min-height: a fixed floor transfers through `aspect-ratio` into a
    * minimum *width*, which is what used to overflow the card on phones. Cells are fully
-   * fluid squares instead; the media query below trims the gutters so they stay thumb-sized.
+   * fluid squares instead, so their size is whatever the container leaves them — the phone
+   * media query in History.css trims the page/card gutters to keep them thumb-sized.
    */
   aspect-ratio: 1;
   min-width: 0;

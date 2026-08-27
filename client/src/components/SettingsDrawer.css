@@ -18,12 +18,17 @@
   position: fixed;
   top: 0;
   bottom: 0;
-  /* Anchor to the app column's right edge, not the screen's, on wide viewports. */
-  right: max(0px, calc((100vw - var(--app-width)) / 2));
+  /*
+   * Anchor to the app column's right edge, not the screen's, on wide viewports. `100%` (the
+   * fixed-position containing block) rather than `100vw` deliberately: 100vw includes the
+   * scrollbar gutter, which `scrollbar-gutter: stable` now makes permanent, so using it would
+   * sit the drawer half a gutter off the column on every classic-scrollbar platform.
+   */
+  right: max(0px, calc((100% - var(--app-width)) / 2));
   z-index: 21;
   display: flex;
   flex-direction: column;
-  width: min(380px, 100vw);
+  width: min(380px, 100%);
   box-sizing: border-box;
   background: var(--bg);
   border-left: 1px solid var(--border);
@@ -31,6 +36,11 @@
   transform: translateX(100%);
   visibility: hidden;
   transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+
+/* Focused programmatically on open purely to seat the reading cursor — no ring for that. */
+.settings-drawer:focus {
+  outline: none;
 }
 
 .settings-drawer.is-open {

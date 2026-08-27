@@ -1,31 +1,41 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Outlet, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import Header from '../components/Header'
 import SettingsDrawer from '../components/SettingsDrawer'
 import './AppLayout.css'
 
 function AppLayout() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const location = useLocation()
+  const navigationType = useNavigationType()
   const navigate = useNavigate()
   const settingsOpen = searchParams.has('settings')
 
+  // Popping is only right when the gear *pushed* an entry for this drawer. A cold deep-link to
+  // /history?settings (POP) or the /settings redirect (REPLACE) has no entry of its own, and
+  // popping there walks the user out of the app entirely.
+  const canPopToClose = useRef(false)
+  // navigate(-1) resolves a task later, so an unguarded close would fire again on a repeated
+  // Escape keydown or a double tap and pop two entries.
+  const closing = useRef(false)
+
   const closeSettings = useCallback(() => {
-    // Opening pushed a history entry, so pop it — that keeps back/forward honest. On a cold
-    // deep-link to /history?settings there's nothing to pop, so strip the param instead.
-    if (location.key !== 'default') navigate(-1)
+    if (closing.current) return
+    closing.current = true
+    if (canPopToClose.current) navigate(-1)
     else setSearchParams({}, { replace: true })
-  }, [location.key, navigate, setSearchParams])
+  }, [navigate, setSearchParams])
 
   // Hand focus back to the gear once the drawer has actually closed — the trigger lives in
   // Header and stays `inert` (so unfocusable) until this render commits.
   const wasOpen = useRef(settingsOpen)
   useEffect(() => {
+    closing.current = false
+    if (settingsOpen) canPopToClose.current = navigationType === 'PUSH'
     if (wasOpen.current && !settingsOpen) {
       document.querySelector<HTMLElement>('[data-settings-trigger]')?.focus()
     }
     wasOpen.current = settingsOpen
-  }, [settingsOpen])
+  }, [settingsOpen, navigationType])
 
   return (
     <>

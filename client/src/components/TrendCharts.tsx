@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useShallow } from 'zustand/react/shallow'
+import ExerciseOptions from './ExerciseOptions'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { DailyActivity } from '../lib/dailyActivity'
-import { groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
 import { formatShortDate } from '../lib/formatDate'
 import { bucketActivityByPeriod } from '../lib/trends'
 import { useHistoryStore } from '../store/historyStore'
-import { useSettingsStore } from '../store/settingsStore'
 import './TrendCharts.css'
 
 const TOOLTIP_STYLE = {
@@ -27,7 +26,6 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
   const activities = useMemo(() => [...activityByDate.values()], [activityByDate])
   const weeklyTrend = useMemo(() => bucketActivityByPeriod(activities, 'week'), [activities])
 
-  const catalogGroups = useMemo(() => groupExercisesByMuscle(), [])
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
   const { progressTrend, progressMetric, loadProgressTrend } = useHistoryStore(
     useShallow((state) => ({
@@ -37,13 +35,12 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
     })),
   )
 
-  // Same reasoning as History: the settings drawer doesn't unmount this, so the max-weight
-  // metric has to refetch when bodyweight changes.
-  const bodyweight = useSettingsStore((state) => state.bodyweight)
-
+  // No bodyweight dep here, unlike History: this series is provably independent of the
+  // setting. Bodyweight exercises use the 'reps' metric, which ignores it, and the 'weight'
+  // metric is only ever chosen for exercises where `effectiveLoad` returns `weight` unchanged.
   useEffect(() => {
     loadProgressTrend(exerciseTypeId)
-  }, [exerciseTypeId, loadProgressTrend, bodyweight])
+  }, [exerciseTypeId, loadProgressTrend])
 
   const isReps = progressMetric === 'reps'
   const progressTitle = isReps ? 'Max reps' : 'Max weight'
@@ -92,16 +89,12 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
         <h2>{progressTitle}</h2>
         <label className="trend-exercise-select">
           Exercise
-          <select value={exerciseTypeId} onChange={(event) => setExerciseTypeId(event.target.value)}>
-            {[...catalogGroups.entries()].map(([group, exercises]) => (
-              <optgroup key={group} label={MUSCLE_GROUP_LABELS[group]}>
-                {exercises.map((exercise) => (
-                  <option key={exercise.id} value={exercise.id}>
-                    {exercise.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+          <select
+            className="exercise-select"
+            value={exerciseTypeId}
+            onChange={(event) => setExerciseTypeId(event.target.value)}
+          >
+            <ExerciseOptions />
           </select>
         </label>
 

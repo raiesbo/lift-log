@@ -56,8 +56,10 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `DataSettings`); the drawer owns the shared `.setting-row` / `.setting-row-label` / `.setting-hint`
   classes in `SettingsDrawer.css` that those components style against.
 - Because the drawer doesn't unmount the page behind it, anything whose data depends on a setting must
-  subscribe to it reactively — `History.tsx` and `TrendCharts.tsx` both watch `settingsStore.bodyweight`
-  and refetch. Don't "simplify" those deps away; a remount is not guaranteed.
+  subscribe to it reactively — `History.tsx` watches `settingsStore.bodyweight` and refetches. Don't
+  "simplify" that dep away; a remount is not guaranteed. `TrendCharts.tsx` deliberately does *not* watch it:
+  its series is independent of bodyweight either way (bodyweight exercises chart reps, and the weight
+  metric is only used where `effectiveLoad` is a no-op), so a dep there would be dead weight.
 - `src/layout/AppLayout.tsx` — puts `inert` on the app shell while the drawer is open, so the browser
   contains focus for us rather than a hand-rolled focus trap, and hands focus back to the gear on close.
 

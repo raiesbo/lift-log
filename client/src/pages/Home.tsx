@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import ExerciseOptions from '../components/ExerciseOptions'
 import SessionSets from '../components/SessionSets'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import { groupExercisesByMuscle, isBodyweightExercise, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
+import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { useWorkoutStore } from '../store/workoutStore'
@@ -27,7 +28,6 @@ function EmptyStateIcon() {
 function Home() {
   const { todaySets, lastSessionSets, lastSessionDate, loadToday, addSet, removeSet, loadLastSession } =
     useWorkoutStore()
-  const catalogGroups = useMemo(() => groupExercisesByMuscle(), [])
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
@@ -75,6 +75,7 @@ function Home() {
           <label>
             Exercise
             <select
+              className="exercise-select"
               value={exerciseTypeId}
               onChange={(event) => {
                 const nextId = event.target.value
@@ -84,15 +85,7 @@ function Home() {
                 setExerciseTypeId(nextId)
               }}
             >
-              {[...catalogGroups.entries()].map(([group, exercises]) => (
-                <optgroup key={group} label={MUSCLE_GROUP_LABELS[group]}>
-                  {exercises.map((exercise) => (
-                    <option key={exercise.id} value={exercise.id}>
-                      {exercise.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
+              <ExerciseOptions />
             </select>
           </label>
 
