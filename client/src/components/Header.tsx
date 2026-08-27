@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import './Header.css'
 
 function GearIcon() {
@@ -10,7 +10,13 @@ function GearIcon() {
   )
 }
 
-function Header() {
+interface HeaderProps {
+  settingsOpen: boolean
+}
+
+function Header({ settingsOpen }: HeaderProps) {
+  const location = useLocation()
+
   return (
     <header className="app-header">
       <div className="app-header-brand">
@@ -25,13 +31,16 @@ function Header() {
           History
         </NavLink>
       </nav>
-      <NavLink
-        to="/settings"
+      {/* Pathname is explicit so the drawer opens over whatever page you're on. */}
+      <Link
+        to={{ pathname: location.pathname, search: '?settings' }}
         aria-label="Settings"
-        className={({ isActive }) => `app-header-icon${isActive ? ' is-active' : ''}`}
+        aria-expanded={settingsOpen}
+        data-settings-trigger
+        className={`app-header-icon${settingsOpen ? ' is-active' : ''}`}
       >
         <GearIcon />
-      </NavLink>
+      </Link>
     </header>
   )
 }

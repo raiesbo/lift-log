@@ -5,6 +5,7 @@ import CalendarHeatmap from '../components/CalendarHeatmap'
 import TrendCharts from '../components/TrendCharts'
 import { parseISODate, toISODate } from '../lib/date'
 import { useHistoryStore } from '../store/historyStore'
+import { useSettingsStore } from '../store/settingsStore'
 import './History.css'
 
 function EmptyStateIcon() {
@@ -36,13 +37,14 @@ function History() {
       loadMoreActivity: state.loadMoreActivity,
     })),
   )
+  const bodyweight = useSettingsStore((state) => state.bodyweight)
   const [viewed, setViewed] = useState(currentMonth)
 
-  // Volume is derived from the bodyweight setting, but that's only editable on /settings —
-  // navigating back here remounts and refetches, so no subscription is needed.
+  // Volume is derived from the bodyweight setting, and the settings drawer opens *over* this
+  // page without unmounting it — so this has to refetch reactively, not on remount.
   useEffect(() => {
     loadRecentActivity()
-  }, [loadRecentActivity])
+  }, [loadRecentActivity, bodyweight])
 
   const today = currentMonth()
   const viewedKey = monthKey(viewed.year, viewed.month)

@@ -1,0 +1,6 @@
+/* Mirrors #root's flex column so pages keep their `flex-grow: 1` behaviour. */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}

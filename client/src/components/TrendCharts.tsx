@@ -7,6 +7,7 @@ import { groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCata
 import { formatShortDate } from '../lib/formatDate'
 import { bucketActivityByPeriod } from '../lib/trends'
 import { useHistoryStore } from '../store/historyStore'
+import { useSettingsStore } from '../store/settingsStore'
 import './TrendCharts.css'
 
 const TOOLTIP_STYLE = {
@@ -36,9 +37,13 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
     })),
   )
 
+  // Same reasoning as History: the settings drawer doesn't unmount this, so the max-weight
+  // metric has to refetch when bodyweight changes.
+  const bodyweight = useSettingsStore((state) => state.bodyweight)
+
   useEffect(() => {
     loadProgressTrend(exerciseTypeId)
-  }, [exerciseTypeId, loadProgressTrend])
+  }, [exerciseTypeId, loadProgressTrend, bodyweight])
 
   const isReps = progressMetric === 'reps'
   const progressTitle = isReps ? 'Max reps' : 'Max weight'

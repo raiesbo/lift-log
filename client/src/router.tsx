@@ -1,8 +1,7 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 import AppLayout from './layout/AppLayout'
 import History from './pages/History'
 import Home from './pages/Home'
-import Settings from './pages/Settings'
 import WorkoutDetail from './pages/WorkoutDetail'
 
 export const router = createBrowserRouter([
@@ -13,7 +12,8 @@ export const router = createBrowserRouter([
       { index: true, element: <Home /> },
       { path: 'history', element: <History /> },
       { path: 'history/:workoutId', element: <WorkoutDetail /> },
-      { path: 'settings', element: <Settings /> },
+      // Settings is a drawer now; keep old links/bookmarks working.
+      { path: 'settings', element: <Navigate to="/?settings" replace /> },
     ],
   },
 ])

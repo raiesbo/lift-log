@@ -49,10 +49,17 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   parse) — without it a restored bodyweight set silently reads as zero volume.
 - `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`) or
   `localStorage` (`themeStore`, `settingsStore`).
-- `src/pages/Settings.tsx` — reached via the gear icon in the header (not a nav link). Each option is a
-  small self-contained component (`BodyweightSetting`, `ThemeSetting`, `DataSettings`); the page owns the
-  shared `.setting-row` / `.setting-row-label` / `.setting-hint` classes in `Settings.css` that those
-  components style against.
+- `src/components/SettingsDrawer.tsx` — settings are a right-side drawer, not a page. It's driven by the
+  `?settings` query param (opened by the header gear, closed by `AppLayout`), so the browser and Android
+  back buttons dismiss it and the underlying route **stays mounted**. `/settings` redirects to `/?settings`
+  for old links. Each option is a small self-contained component (`BodyweightSetting`, `ThemeSetting`,
+  `DataSettings`); the drawer owns the shared `.setting-row` / `.setting-row-label` / `.setting-hint`
+  classes in `SettingsDrawer.css` that those components style against.
+- Because the drawer doesn't unmount the page behind it, anything whose data depends on a setting must
+  subscribe to it reactively — `History.tsx` and `TrendCharts.tsx` both watch `settingsStore.bodyweight`
+  and refetch. Don't "simplify" those deps away; a remount is not guaranteed.
+- `src/layout/AppLayout.tsx` — puts `inert` on the app shell while the drawer is open, so the browser
+  contains focus for us rather than a hand-rolled focus trap, and hands focus back to the gear on close.
 
 ## Data model
 

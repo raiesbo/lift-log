@@ -52,6 +52,9 @@
 
   --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, sans-serif;
 
+  /* Width of the centered app column — also anchors the settings drawer's right edge. */
+  --app-width: 1126px;
+
   /* Semantic — light theme */
   --bg: var(--gray-0);
   --surface: var(--gray-50);
@@ -64,6 +67,7 @@
   --accent-ring: rgba(0, 112, 243, 0.25);
   --danger: var(--red-600);
   --danger-hover: var(--red-500);
+  --backdrop: rgba(9, 9, 11, 0.4);
   --shadow: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px rgba(9, 9, 11, 0.06);
 
   /* Semantic — activity heat scale (light theme) */
@@ -96,6 +100,7 @@
     --accent-ring: rgba(10, 132, 255, 0.3);
     --danger: var(--red-500);
     --danger-hover: var(--red-400);
+    --backdrop: rgba(0, 0, 0, 0.6);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
     --heat-0: var(--surface-hover);
     --heat-1: rgba(10, 132, 255, 0.22);
@@ -117,6 +122,7 @@
   --accent-ring: rgba(10, 132, 255, 0.3);
   --danger: var(--red-500);
   --danger-hover: var(--red-400);
+  --backdrop: rgba(0, 0, 0, 0.6);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
   --heat-0: var(--surface-hover);
   --heat-1: rgba(10, 132, 255, 0.22);
@@ -126,7 +132,7 @@
 }
 
 #root {
-  width: 1126px;
+  width: var(--app-width);
   max-width: 100%;
   margin: 0 auto;
   border-inline: 1px solid var(--border);

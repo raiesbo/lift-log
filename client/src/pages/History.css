@@ -10,3 +10,18 @@
   box-sizing: border-box;
 }
 
+/*
+ * The heatmap is seven columns wide, so every pixel of horizontal gutter comes straight out
+ * of tap-target size. Trimming both gutters on phones keeps its cells around 44px — without
+ * this, a 390px viewport gives ~41px cells.
+ */
+@media (max-width: 430px) {
+  .history {
+    padding-inline: var(--space-3);
+  }
+
+  .history .card {
+    padding-inline: var(--space-3);
+  }
+}
+

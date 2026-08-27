@@ -46,9 +46,14 @@
   cursor: default;
 }
 
+/*
+ * `minmax(0, 1fr)` rather than `1fr` on both grids: the default `minmax(auto, 1fr)` floors
+ * each column at its item's minimum size, which lets a wide cell push the grid out of the
+ * card instead of shrinking. Both grids must stay in sync so the weekday labels line up.
+ */
 .calendar-heatmap-weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
   text-align: center;
   font-size: var(--text-xs);
@@ -58,13 +63,18 @@
 
 .calendar-heatmap-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-1);
 }
 
 .heat-cell {
+  /*
+   * Deliberately no min-height: a fixed floor transfers through `aspect-ratio` into a
+   * minimum *width*, which is what used to overflow the card on phones. Cells are fully
+   * fluid squares instead; the media query below trims the gutters so they stay thumb-sized.
+   */
   aspect-ratio: 1;
-  min-height: var(--space-12);
+  min-width: 0;
   border: none;
   border-radius: var(--radius-sm);
   padding: 0;
