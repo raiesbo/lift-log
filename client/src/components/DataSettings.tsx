@@ -30,7 +30,7 @@ function DataSettings() {
       setTimeout(() => URL.revokeObjectURL(url), 0)
       setStatus({
         kind: 'done',
-        message: `Exported ${backup.workouts.length} workouts and ${backup.sets.length} sets.`,
+        message: `Exported ${backup.workouts.length} workouts, ${backup.sets.length} sets and ${backup.routines.length} routines.`,
       })
     } catch {
       setStatus({ kind: 'error', message: "Couldn't create the export." })
@@ -75,22 +75,23 @@ function DataSettings() {
       />
 
       <div className="data-actions">
-        <button type="button" onClick={handleExport}>
+        <button type="button" className="btn" onClick={handleExport}>
           Export backup
         </button>
 
         {armed === 'import' ? (
           <span className="data-confirm">
-            <button type="button" className="is-danger" onClick={() => fileInput.current?.click()}>
+            <button type="button" className="btn is-danger" onClick={() => fileInput.current?.click()}>
               Choose file &amp; replace
             </button>
-            <button type="button" className="is-quiet" onClick={() => setArmed('none')}>
+            <button type="button" className="btn is-quiet" onClick={() => setArmed('none')}>
               Cancel
             </button>
           </span>
         ) : (
           <button
             type="button"
+            className="btn"
             onClick={() => {
               setStatus({ kind: 'idle' })
               setArmed('import')
@@ -102,17 +103,17 @@ function DataSettings() {
 
         {armed === 'clear' ? (
           <span className="data-confirm">
-            <button type="button" className="is-danger" onClick={handleClear}>
+            <button type="button" className="btn is-danger" onClick={handleClear}>
               Delete everything
             </button>
-            <button type="button" className="is-quiet" onClick={() => setArmed('none')}>
+            <button type="button" className="btn is-quiet" onClick={() => setArmed('none')}>
               Cancel
             </button>
           </span>
         ) : (
           <button
             type="button"
-            className="is-danger-quiet"
+            className="btn is-danger-quiet"
             onClick={() => {
               setStatus({ kind: 'idle' })
               setArmed('clear')

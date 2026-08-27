@@ -16,28 +16,39 @@ const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
  */
 const SUPPORTS_RICH_OPTIONS = typeof CSS !== 'undefined' && CSS.supports('appearance', 'base-select')
 
-function ExerciseOptions() {
+interface ExerciseOptionsProps {
+  /** Ids to leave out — the routine editor uses this to enforce its no-duplicates rule. */
+  exclude?: Set<string>
+}
+
+function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
   return (
     <>
-      {CATALOG_GROUPS.map(([group, exercises]) => (
-        <optgroup key={group} label={MUSCLE_GROUP_LABELS[group]}>
-          {exercises.map((exercise) => {
-            const equipment = ` · ${EQUIPMENT_LABELS[exercise.equipment]}`
-            return (
-              <option key={exercise.id} value={exercise.id}>
-                {SUPPORTS_RICH_OPTIONS ? (
-                  <>
-                    {exercise.name}
-                    <span className="option-equipment">{equipment}</span>
-                  </>
-                ) : (
-                  `${exercise.name}${equipment}`
-                )}
-              </option>
-            )
-          })}
-        </optgroup>
-      ))}
+      {CATALOG_GROUPS.map(([group, exercises]) => {
+        // An emptied optgroup would still render its label.
+        const visible = exclude ? exercises.filter((exercise) => !exclude.has(exercise.id)) : exercises
+        if (visible.length === 0) return null
+
+        return (
+          <optgroup key={group} label={MUSCLE_GROUP_LABELS[group]}>
+            {visible.map((exercise) => {
+              const equipment = ` · ${EQUIPMENT_LABELS[exercise.equipment]}`
+              return (
+                <option key={exercise.id} value={exercise.id}>
+                  {SUPPORTS_RICH_OPTIONS ? (
+                    <>
+                      {exercise.name}
+                      <span className="option-equipment">{equipment}</span>
+                    </>
+                  ) : (
+                    `${exercise.name}${equipment}`
+                  )}
+                </option>
+              )
+            })}
+          </optgroup>
+        )
+      })}
     </>
   )
 }

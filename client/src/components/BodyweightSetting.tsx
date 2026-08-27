@@ -26,6 +26,7 @@ function BodyweightSetting() {
         <span className="setting-row-label">Your bodyweight</span>
         <span className="bodyweight-input">
           <input
+            className="control"
             type="number"
             inputMode="decimal"
             min="1"

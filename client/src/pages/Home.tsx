@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import ExerciseOptions from '../components/ExerciseOptions'
 import SessionSets from '../components/SessionSets'
+import TodayPlan from '../components/TodayPlan'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
+import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
 import './Home.css'
 
@@ -26,19 +28,37 @@ function EmptyStateIcon() {
 }
 
 function Home() {
-  const { todaySets, lastSessionSets, lastSessionDate, loadToday, addSet, removeSet, loadLastSession } =
-    useWorkoutStore()
+  const {
+    todaySets,
+    todayRoutine,
+    lastSessionSets,
+    lastSessionDate,
+    loadToday,
+    addSet,
+    removeSet,
+    loadLastSession,
+    applyRoutineToToday,
+    clearTodayRoutine,
+  } = useWorkoutStore()
+  const routines = usePlanStore((state) => state.routines)
+  const loadPlan = usePlanStore((state) => state.loadPlan)
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
+  const doneIds = useMemo(() => new Set(todaySets.map((workoutSet) => workoutSet.exerciseTypeId)), [todaySets])
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
+  const weightInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     loadToday()
   }, [loadToday])
+
+  useEffect(() => {
+    loadPlan()
+  }, [loadPlan])
 
   useEffect(() => {
     loadLastSession(exerciseTypeId)
@@ -49,6 +69,22 @@ function Home() {
     const timeout = setTimeout(() => setJustAddedId(null), 1200)
     return () => clearTimeout(timeout)
   }, [justAddedId])
+
+  /**
+   * The only way to change the selected exercise. `weight` means total load on one side of the
+   * bodyweight boundary and added load on the other, so an unsubmitted value must not cross it —
+   * every caller goes through here rather than `setExerciseTypeId`.
+   */
+  function selectExercise(nextId: string) {
+    if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
+    setExerciseTypeId(nextId)
+  }
+
+  function selectFromPlan(nextId: string) {
+    selectExercise(nextId)
+    // Inside a tap handler, so iOS treats it as a user gesture and opens the keyboard.
+    weightInput.current?.focus()
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -75,15 +111,9 @@ function Home() {
           <label>
             Exercise
             <select
-              className="exercise-select"
+              className="control exercise-select"
               value={exerciseTypeId}
-              onChange={(event) => {
-                const nextId = event.target.value
-                // `weight` means something different either side of this line (total load vs.
-                // added load), so don't carry a typed-but-unsubmitted value across the switch.
-                if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
-                setExerciseTypeId(nextId)
-              }}
+              onChange={(event) => selectExercise(event.target.value)}
             >
               <ExerciseOptions />
             </select>
@@ -106,6 +136,8 @@ function Home() {
             <label>
               Weight (kg)
               <input
+                ref={weightInput}
+                className="control"
                 type="number"
                 inputMode="decimal"
                 min="0"
@@ -119,6 +151,7 @@ function Home() {
             <label>
               Reps
               <input
+                className="control"
                 type="number"
                 inputMode="numeric"
                 min="1"
@@ -130,9 +163,20 @@ function Home() {
             </label>
           </div>
 
-          <button type="submit">Add set</button>
+          <button type="submit" className="btn is-primary">
+            Add set
+          </button>
         </form>
       </section>
+
+      <TodayPlan
+        routine={todayRoutine}
+        routines={routines}
+        doneIds={doneIds}
+        onSelect={selectFromPlan}
+        onApply={applyRoutineToToday}
+        onClear={clearTodayRoutine}
+      />
 
       <section className="card workout-card">
         <h2>

@@ -1,0 +1,121 @@
+import { Link } from 'react-router'
+import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
+import type { Routine } from '../types/workout'
+import './TodayPlan.css'
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6L9 17l-5-5" />
+    </svg>
+  )
+}
+
+function RemoveIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  )
+}
+
+function exerciseName(id: string) {
+  return getExercise(id)?.name ?? 'Unknown exercise'
+}
+
+interface TodayPlanProps {
+  routine: Routine | null
+  routines: Routine[]
+  doneIds: Set<string>
+  onSelect: (exerciseTypeId: string) => void
+  onApply: (routineId: string) => void
+  onClear: () => void
+}
+
+function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: TodayPlanProps) {
+  if (!routine) {
+    return (
+      <section className="card today-plan">
+        {routines.length === 0 ? (
+          <p className="today-plan-prompt">
+            No plan for today. <Link to="/plan">Build a routine</Link> and you can start from it here.
+          </p>
+        ) : (
+          <label className="today-plan-start">
+            Start from a routine
+            <select
+              className="control exercise-select"
+              value=""
+              onChange={(event) => {
+                if (event.target.value) onApply(event.target.value)
+              }}
+            >
+              <option value="" disabled>
+                Choose a routine…
+              </option>
+              {routines.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </section>
+    )
+  }
+
+  const doneCount = routine.exercises.filter((entry) => doneIds.has(entry.exerciseTypeId)).length
+
+  return (
+    <section className="card today-plan">
+      <div className="today-plan-header">
+        <h2>
+          Today&apos;s plan <span className="today-plan-name">· {routine.name}</span>
+        </h2>
+        <button type="button" className="icon-button" onClick={onClear} aria-label="Clear today's plan">
+          <RemoveIcon />
+        </button>
+      </div>
+
+      {routine.exercises.length === 0 ? (
+        <p className="today-plan-prompt">
+          This routine has no exercises yet. <Link to={`/plan/routines/${routine.id}`}>Add some</Link>.
+        </p>
+      ) : (
+        <>
+          <p className="today-plan-progress">
+            {doneCount} of {routine.exercises.length} done
+          </p>
+
+          <ul className="today-plan-list">
+            {routine.exercises.map((entry) => {
+              const done = doneIds.has(entry.exerciseTypeId)
+              const equipment = equipmentLabel(entry.exerciseTypeId)
+              return (
+                <li key={entry.exerciseTypeId}>
+                  {/* Done rows stay tappable — adding another set to a finished exercise is normal. */}
+                  <button
+                    type="button"
+                    className={`today-plan-row${done ? ' is-done' : ''}`}
+                    onClick={() => onSelect(entry.exerciseTypeId)}
+                  >
+                    <span className="today-plan-check" aria-hidden="true">
+                      {done && <CheckIcon />}
+                    </span>
+                    <span className="today-plan-exercise">
+                      {exerciseName(entry.exerciseTypeId)}
+                      {equipment && <span className="equipment-badge">{equipment}</span>}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default TodayPlan

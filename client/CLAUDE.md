@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing, the PWA
 setup (installable + offline), a first working feature, and a themed design system are in place: the home page logs
 sets (exercise + weight + reps) against a Dexie-backed, Zustand-fronted store, grouped by exercise, with an explicit
-light/dark toggle. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
+light/dark toggle. A Plan page adds reusable routines and lets you assign one to a day, which the home page then
+shows as a done/pending checklist. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
 system" before adding UI that hardcodes colors, spacing, or font sizes.
 
 ## Stack
@@ -35,9 +36,14 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   deliberately no toggle in the nav.
 - `src/App.tsx` — thin shell that just renders `<RouterProvider router={router} />`.
 - `src/index.css` — global reset and the design-system tokens (see "Design system") shared by all pages.
-- `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`).
+- `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`, `Routine`,
+  `RoutineExercise`).
 - `src/data/exercises.ts` — `EXERCISE_CATALOG`, the predefined exercise list.
-- `src/db.ts` — the Dexie database (`workouts` and `sets` tables).
+- `src/db.ts` — the Dexie database (`workouts`, `sets` and `routines` tables).
+- `src/lib/workoutDay.ts` — everything that creates, finds or retires the one `Workout` row for a calendar day:
+  `getOrCreateWorkoutForDate`, `assignRoutineToDate`, `releaseWorkoutDay`, `prunePastEmptyWorkouts`. It lives in
+  `lib/` rather than in a store because both `workoutStore` (today) and `planStore` (scheduled days) need it, and
+  `planStore` also calls back into `workoutStore` — importing the other way round would be a cycle.
 - `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
 - `src/lib/load.ts` — what a set's weight *means*: `effectiveLoad` (for analytics) and `formatLoad` (for
   display). See "Bodyweight exercises" below.
@@ -46,9 +52,20 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   charting it draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
 - `src/lib/backup.ts` — export/validate/restore/clear over the Dexie tables, behind the Settings page's
   Data section. The backup also carries the bodyweight setting (optional, so pre-existing backups still
-  parse) — without it a restored bodyweight set silently reads as zero volume.
-- `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`) or
-  `localStorage` (`themeStore`, `settingsStore`).
+  parse) — without it a restored bodyweight set silently reads as zero volume. **Format version is 2**: routines
+  arrived, and a v1 build's `isWorkout` would have accepted a workout carrying `routineId` and written it into a
+  database with no `routines` table, so the version gate has to refuse it. `routines` is tolerated as *absent* when
+  parsing (v1 files still restore) but is always non-optional on the parsed result — a restore replaces everything,
+  so "no routines field" genuinely means "no routines existed".
+- `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`, `planStore`)
+  or `localStorage` (`themeStore`, `settingsStore`).
+- `src/pages/Plan.tsx` — the routine library and the schedule. `src/pages/RoutineEditor.tsx`
+  (`/plan/routines/:routineId`) edits one routine; there's deliberately no `/plan/routines/new` route — a routine is
+  created from a single name field on the Plan page, which then navigates into the editor, so backing out of a
+  half-filled form can't leave a junk row behind. The editor has **no Save button**: every change writes through
+  immediately, like logging a set does, so there's no unsaved state to lose on a back gesture.
+- `src/components/TodayPlan.tsx` — today's plan on the Log page, between the log form and the session list. Its
+  done/pending state is derived from `todaySets`, never stored.
 - `src/components/SettingsDrawer.tsx` — settings are a right-side drawer, not a page. It's driven by the
   `?settings` query param (opened by the header gear, closed by `AppLayout`), so the browser and Android
   back buttons dismiss it and the underlying route **stays mounted**. `/settings` redirects to `/?settings`
@@ -65,8 +82,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 
 ## Data model
 
-- Three concepts: `ExerciseType` (a catalog entry — e.g. "Squat", `barbell`/chest), `Workout` (one per calendar
-  day, keyed by `date`), and `WorkoutSet` (one logged set: `workoutId` + `exerciseTypeId` + `weight` + `reps`).
+- Four concepts: `ExerciseType` (a catalog entry — e.g. "Squat", `barbell`/chest), `Workout` (one per calendar
+  day, keyed by `date`), `WorkoutSet` (one logged set: `workoutId` + `exerciseTypeId` + `weight` + `reps`), and
+  `Routine` (a reusable, ordered list of exercises you can drop onto a day — see "Planning" below).
   There's no separate "exercise performed in this workout" entity — grouping a workout's sets by `exerciseTypeId`
   is a derived view (`groupSetsByExercise` in `src/lib/groupSets.ts`), not stored data, since that grouping carries
   no fields of its own. The home page's "log more exercises" flow is just: pick any `exerciseTypeId` from the
@@ -87,9 +105,43 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - The bodyweight setting is a single current value applied retroactively to all history — there's no
   per-date bodyweight tracking. Analytics read it via `useSettingsStore.getState()` at compute time rather
   than subscribing, so callers must refetch when it changes.
-- `getOrCreateTodayWorkout()` in `src/store/workoutStore.ts` is the only place that should create a `Workout` —
-  route new "log a set for day X" features through it (or a similar day-keyed lookup) rather than creating
-  `Workout` rows ad hoc, or you'll end up with duplicate workouts for the same day.
+- `getOrCreateWorkoutForDate()` in `src/lib/workoutDay.ts` is the only place that should create a `Workout` —
+  route new "log a set for day X" features through it rather than creating `Workout` rows ad hoc. `workouts.date`
+  is a unique index, so a second creation path doesn't produce a duplicate, it throws a raw Dexie
+  `ConstraintError` into the UI.
+
+## Planning
+
+- A `Routine` is a named, ordered list of exercises. Its entries live in an **embedded array**
+  (`Routine.exercises: RoutineExercise[]`), not a join table. That looks like it contradicts the "no
+  exercise-in-workout entity" rule above, but that rule turns on *derived vs. authored*: a workout's exercise
+  grouping is recoverable from its sets, so storing it would be duplicable state that can drift. A routine's
+  exercise list is authored input, recoverable from nothing, so it has to be stored. What the rule does forbid is a
+  `routineExercises` table whose rows would carry only `{id, routineId, exerciseTypeId, position}` — an entity with
+  no fields of its own, existing purely to model a list. Array order *is* the exercise order; there's no `position`
+  field, and no `id` on `RoutineExercise`.
+- Keeping it an array of objects rather than a `string[]` is deliberate: `targetSets`/`targetReps`/`targetWeight`
+  go on `RoutineExercise` when prescriptions arrive, which is then a pure type change with **no Dexie version
+  bump**.
+- **A routine holds at most one entry per `exerciseTypeId`.** This isn't taste — `TodayPlan` decides whether an
+  exercise is done by checking today's sets for that id, so a repeated exercise would flip both copies off a single
+  logged set. The editor's picker excludes what's already in the routine (`ExerciseOptions`' `exclude` prop), and
+  `planStore.addRoutineExercise` is the backstop. Lift this only alongside a real key on `RoutineExercise`.
+- **Scheduling reuses `Workout`; there is no separate `plans` table.** A planned day is a `Workout` row carrying a
+  `routineId`. With sets it's a day you planned and trained; without, it's a plan that hasn't happened yet. One
+  plan per day therefore falls out of the existing `&date` unique index, and when you train a planned day
+  `getOrCreateWorkoutForDate` finds the row and the sets attach to it — plan and log are linked with no join.
+- `Workout.routineId` means **"planned from"** and is deliberately *not* cleared once the day is trained; it's
+  provenance. Deleting a routine therefore has to strip the id from **every** workout, past and future
+  (`planStore.deleteRoutine`), or `backup.ts` will refuse the next export/import over a dangling reference.
+- **Past dates can't be planned** (`planStore.assignRoutine` rejects them; the date input's `min` is only the
+  affordance), and `prunePastEmptyWorkouts()` deletes every past workout with no sets on each `loadPlan()`. That
+  pruning is load-bearing, not tidiness: `historyStore.hasWorkoutsBefore` decides whether History offers another
+  month of paging by counting *workout rows*, not sets — so a skipped plan would leave the "previous month" arrow
+  enabled and paging back six months at a time returning nothing.
+- Two stores now own `Workout` rows — `workoutStore` (today) and `planStore` (scheduled days). `planStore` calls
+  `useWorkoutStore.getState().loadToday()` whenever a mutation lands on today; don't "simplify" that away on the
+  grounds that Home remounts on route change. It does today, but that's incidental.
 
 ## Design system
 
@@ -121,8 +173,10 @@ file should ever contain a literal color, spacing, radius, or font-size value �
   (prefers-color-scheme: dark)` guarded with `:not([data-theme='light'])`, and `:root[data-theme='dark']`) so the
   pre-JS fallback and the explicit override both work — keep all three in sync if you change the palette.
 - `--surface` (card backgrounds) is intentionally distinct from `--bg` (page background) in both themes, so cards
-  read as elevated. `.card` in `Home.css` is the shared card style — reuse it rather than redefining borders/
-  radius/shadow per component.
+  read as elevated. The shared primitives all live in `src/index.css`, not in a component file — `.card`,
+  `.empty`, `.control` (inputs and selects), `.btn` (+ `.is-primary` / `.is-danger` / `.is-danger-quiet` /
+  `.is-quiet`), `.icon-button`, and `.equipment-badge`. Reuse them rather than redefining borders, radius, shadow
+  or focus rings per component; each of those was already duplicated across three files before being extracted.
 - The accent is blue (`--blue-500`/`--blue-600`, close to Apple's systemBlue / Vercel's brand blue), not the
   purple used earlier in the project — `public/logo.svg` and the generated PWA icons were updated to match; if the
   accent ever changes again, regenerate icons with `bun run generate-pwa-assets` and update `theme_color` in both
@@ -149,6 +203,10 @@ UI work:
 - **Mobile-first ergonomics.** Tap targets sized for thumbs (44px+, i.e. `--space-10`/`--space-12` scale, never
   smaller than `--space-8`), and no hover-only affordances for actions that matter on mobile (delete, expand,
   etc.) — hover can enhance an affordance but must never gate it on a touch device.
+- **Reordering is up/down buttons, never drag-and-drop** (see the routine editor). Touch input doesn't fire
+  HTML5 `dragstart` on iOS Safari, so a draggable list would be a desktop-only affordance in a mobile-first app —
+  the same failure mode as a hover-gated action. A pointer-events implementation would need hit-testing,
+  autoscroll, scroll-locking and a parallel keyboard path for a list of half a dozen items.
 - Reuse the existing token system (see "Design system" above) for any new UI — polish comes from consistent
   spacing/color/motion applied everywhere, not one-off values in a single component.
 

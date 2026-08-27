@@ -1,9 +1,11 @@
 import { db } from '../db'
-import type { Workout, WorkoutSet } from '../types/workout'
+import type { Routine, Workout, WorkoutSet } from '../types/workout'
 import { toISODate } from './date'
 
 const FORMAT = 'lift-log-backup'
-const VERSION = 1
+// 2 since routines arrived: a v1 build's `isWorkout` would accept a workout carrying `routineId`
+// and write it into a database with no `routines` table, so the gate has to refuse it.
+const VERSION = 2
 
 /**
  * Settings that change how stored sets are interpreted. Bodyweight is part of the backup
@@ -20,12 +22,18 @@ export interface Backup {
   exportedAt: string
   workouts: Workout[]
   sets: WorkoutSet[]
+  /** Non-optional unlike `settings`: a restore replaces everything, so an absent field means none existed. */
+  routines: Routine[]
   settings?: BackupSettings
 }
 
 export async function createBackup(settings: BackupSettings): Promise<Backup> {
-  const [workouts, sets] = await Promise.all([db.workouts.toArray(), db.sets.toArray()])
-  return { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), workouts, sets, settings }
+  const [workouts, sets, routines] = await Promise.all([
+    db.workouts.toArray(),
+    db.sets.toArray(),
+    db.routines.toArray(),
+  ])
+  return { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), workouts, sets, routines, settings }
 }
 
 export function backupFilename(date = new Date()): string {
@@ -37,7 +45,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isWorkout(value: unknown): value is Workout {
-  return isRecord(value) && typeof value.id === 'string' && typeof value.date === 'string'
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.date === 'string' &&
+    (value.routineId === undefined || typeof value.routineId === 'string')
+  )
+}
+
+/**
+ * Deliberately checks neither `exerciseTypeId` against the catalog nor duplicates within a routine:
+ * the catalog changes between builds and neither would break a restore or hide data.
+ */
+function isRoutine(value: unknown): value is Routine {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.createdAt === 'number' &&
+    typeof value.updatedAt === 'number' &&
+    Array.isArray(value.exercises) &&
+    value.exercises.every((entry) => isRecord(entry) && typeof entry.exerciseTypeId === 'string')
+  )
 }
 
 function isWorkoutSet(value: unknown): value is WorkoutSet {
@@ -73,6 +102,11 @@ export function parseBackup(raw: string): Backup {
   if (!Array.isArray(parsed.sets) || !parsed.sets.every(isWorkoutSet)) {
     throw new Error('That backup has malformed set records.')
   }
+  // Absent, not just empty — pre-routine backups have no such field.
+  const routines = parsed.routines === undefined ? [] : parsed.routines
+  if (!Array.isArray(routines) || !routines.every(isRoutine)) {
+    throw new Error('That backup has malformed routine records.')
+  }
 
   // `workouts.date` is a unique index, so duplicates would fail mid-restore.
   const dates = new Set(parsed.workouts.map((workout) => workout.date))
@@ -90,10 +124,19 @@ export function parseBackup(raw: string): Backup {
   if (setIds.size !== parsed.sets.length) {
     throw new Error('That backup has more than one set with the same id.')
   }
+  const routineIds = new Set(routines.map((routine) => routine.id))
+  if (routineIds.size !== routines.length) {
+    throw new Error('That backup has more than one routine with the same id.')
+  }
 
   // Orphan sets would restore silently and then be invisible everywhere in the app.
   if (parsed.sets.some((workoutSet) => !workoutIds.has(workoutSet.workoutId))) {
     throw new Error('That backup has sets belonging to a workout it does not contain.')
+  }
+
+  // Safe to be this strict because `planStore.deleteRoutine` strips the id from every workout.
+  if (parsed.workouts.some((workout) => workout.routineId !== undefined && !routineIds.has(workout.routineId))) {
+    throw new Error('That backup has workouts pointing at a routine it does not contain.')
   }
 
   return {
@@ -102,6 +145,7 @@ export function parseBackup(raw: string): Backup {
     exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
     workouts: parsed.workouts,
     sets: parsed.sets,
+    routines,
     settings: parseSettings(parsed.settings),
   }
 }
@@ -117,14 +161,18 @@ function parseSettings(value: unknown): BackupSettings | undefined {
 
 /** Replaces all stored data with the backup's contents. */
 export async function restoreBackup(backup: Backup): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, async () => {
-    await Promise.all([db.workouts.clear(), db.sets.clear()])
-    await Promise.all([db.workouts.bulkAdd(backup.workouts), db.sets.bulkAdd(backup.sets)])
+  await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
+    await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear()])
+    await Promise.all([
+      db.workouts.bulkAdd(backup.workouts),
+      db.sets.bulkAdd(backup.sets),
+      db.routines.bulkAdd(backup.routines),
+    ])
   })
 }
 
 export async function clearAllData(): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, async () => {
-    await Promise.all([db.workouts.clear(), db.sets.clear()])
+  await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
+    await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear()])
   })
 }

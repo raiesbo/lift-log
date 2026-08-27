@@ -1,9 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Workout, WorkoutSet } from './types/workout'
+import type { Routine, Workout, WorkoutSet } from './types/workout'
 
 class LiftLogDB extends Dexie {
   workouts!: EntityTable<Workout, 'id'>
   sets!: EntityTable<WorkoutSet, 'id'>
+  routines!: EntityTable<Routine, 'id'>
 
   constructor() {
     super('lift-log')
@@ -37,6 +38,14 @@ class LiftLogDB extends Dexie {
     this.version(3).stores({
       workouts: 'id, &date',
       sets: 'id, workoutId, exerciseTypeId, createdAt',
+    })
+    // No `.upgrade()`: `routineId` is optional, so existing rows are already valid v4 rows.
+    // It's indexed for the delete-a-routine cascade; a plain index skips `undefined` keys, so
+    // unplanned days stay out of it.
+    this.version(4).stores({
+      workouts: 'id, &date, routineId',
+      sets: 'id, workoutId, exerciseTypeId, createdAt',
+      routines: 'id',
     })
   }
 }

@@ -19,11 +19,14 @@ function AppLayout() {
   const closing = useRef(false)
 
   const closeSettings = useCallback(() => {
-    if (closing.current) return
+    // The backdrop keeps `visibility: visible` (and so keeps taking clicks) for the whole
+    // 0.25s close transition, so a second tap lands after the drawer is already shut. Without
+    // this guard that tap would `navigate(-1)` again — off the page, or out of the app.
+    if (!settingsOpen || closing.current) return
     closing.current = true
     if (canPopToClose.current) navigate(-1)
     else setSearchParams({}, { replace: true })
-  }, [navigate, setSearchParams])
+  }, [settingsOpen, navigate, setSearchParams])
 
   // Hand focus back to the gear once the drawer has actually closed — the trigger lives in
   // Header and stays `inert` (so unfocusable) until this render commits.

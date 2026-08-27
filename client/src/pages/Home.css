@@ -25,27 +25,6 @@
   color: var(--text);
 }
 
-.log-form select,
-.log-form input {
-  width: 100%;
-  font: inherit;
-  font-size: var(--text-md);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-h);
-  box-sizing: border-box;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.log-form select:focus-visible,
-.log-form input:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
 .last-session {
   display: flex;
   flex-direction: column;
@@ -91,30 +70,9 @@
   min-width: 0;
 }
 
-.log-form button {
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: 600;
+.log-form .btn {
   padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--accent);
-  color: var(--gray-0);
-  cursor: pointer;
-  transition: background-color 0.15s, transform 0.1s;
-}
-
-.log-form button:hover {
-  background: var(--accent-hover);
-}
-
-.log-form button:active {
-  transform: scale(0.98);
-}
-
-.log-form button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  font-size: var(--text-base);
 }
 
 .card h2 .workout-card-date {

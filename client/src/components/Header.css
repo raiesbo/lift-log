@@ -24,9 +24,9 @@
 .app-header-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-left: auto;
-  margin-right: var(--space-4);
+  margin-right: var(--space-3);
 }
 
 .app-header-icon {
@@ -60,12 +60,23 @@
   border-color: var(--accent);
 }
 
+/* Sized to the gear rather than to the text, so the tap target is thumb-sized. */
 .app-header-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--space-10);
+  padding: 0 var(--space-1);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
   text-decoration: none;
-  padding: var(--space-1) 0;
+}
+
+/* Three tabs plus the wordmark and the gear stop fitting on the narrowest phones. */
+@media (max-width: 360px) {
+  .app-header-brand span {
+    display: none;
+  }
 }
 
 .app-header-nav a.is-active {

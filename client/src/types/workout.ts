@@ -20,9 +20,25 @@ export interface ExerciseType {
   equipment: Equipment
 }
 
+/** An object rather than a bare string so targets (sets/reps/weight) can be added without a migration. */
+export interface RoutineExercise {
+  exerciseTypeId: string
+}
+
+export interface Routine {
+  id: string
+  name: string
+  /** Array order is the exercise order. At most one entry per `exerciseTypeId` — see CLAUDE.md. */
+  exercises: RoutineExercise[]
+  createdAt: number
+  updatedAt: number
+}
+
 export interface Workout {
   id: string
   date: string
+  /** The routine this day was planned from. Kept once trained, as provenance. */
+  routineId?: string
 }
 
 export interface WorkoutSet {

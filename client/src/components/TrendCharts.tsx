@@ -90,7 +90,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
         <label className="trend-exercise-select">
           Exercise
           <select
-            className="exercise-select"
+            className="control exercise-select"
             value={exerciseTypeId}
             onChange={(event) => setExerciseTypeId(event.target.value)}
           >
