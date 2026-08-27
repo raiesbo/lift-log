@@ -28,8 +28,15 @@ export async function findWorkoutByDate(date: string): Promise<Workout | undefin
   return db.workouts.where('date').equals(date).first()
 }
 
-export async function assignRoutineToDate(date: string, routineId: string): Promise<Workout> {
-  return db.transaction('rw', db.workouts, async () => {
+/**
+ * Returns `undefined` when the routine no longer exists rather than writing the id anyway:
+ * `backup.ts` refuses a workout pointing at a routine the file doesn't contain, so a dangling
+ * `routineId` would make every later export unusable with no way to fix it from the UI.
+ */
+export async function assignRoutineToDate(date: string, routineId: string): Promise<Workout | undefined> {
+  return db.transaction('rw', db.workouts, db.routines, async () => {
+    if (!(await db.routines.get(routineId))) return undefined
+
     const workout = await getOrCreateWorkoutForDate(date)
     const updated: Workout = { ...workout, routineId }
     await db.workouts.put(updated)

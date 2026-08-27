@@ -104,6 +104,18 @@ function RoutineEditor() {
     pendingFocus.current = null
   })
 
+  // The name is the one field that isn't written on change, and removing a focused input from the
+  // DOM fires no `blur` — so a back gesture mid-edit would drop it. Flush on unmount instead.
+  // Kept in a ref so the unmount cleanup can read the latest draft without re-running.
+  const flushName = useRef(() => {})
+  useEffect(() => {
+    flushName.current = () => {
+      const next = nameDraft.trim()
+      if (routine && next && next !== routine.name) renameRoutine(routine.id, next)
+    }
+  })
+  useEffect(() => () => flushName.current(), [])
+
   const addedIds = useMemo(
     () => new Set(routine?.exercises.map((entry) => entry.exerciseTypeId) ?? []),
     [routine],

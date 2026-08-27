@@ -11,7 +11,9 @@ export interface PlannedDay {
   routineId: string
 }
 
-// `loadPlan` runs from two pages; a slow one resolving late would clobber a landed mutation.
+// `loadPlan` runs from three pages, and its result is a wholesale replacement of the state. Both
+// a newer load *and* any mutation bump this, so an in-flight load that resolves afterwards bails
+// instead of overwriting the change that landed while it was reading.
 let planRequestId = 0
 
 function byName(a: Routine, b: Routine): number {
@@ -65,6 +67,7 @@ export const usePlanStore = create<PlanState>((set) => ({
   },
 
   createRoutine: async (name) => {
+    planRequestId++
     const now = Date.now()
     const routine: Routine = {
       id: crypto.randomUUID(),
@@ -84,6 +87,7 @@ export const usePlanStore = create<PlanState>((set) => ({
   },
 
   deleteRoutine: async (id) => {
+    planRequestId++
     // Strips the routine off *every* workout, past included: `backup.ts` rejects a workout
     // pointing at a routine the file doesn't contain.
     const affectedDates = await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
@@ -118,6 +122,10 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   moveRoutineExercise: async (routineId, from, to) => {
     await writeRoutine(routineId, set, (routine) => {
+      // `from` is bounds-checked as well as `to`: it comes from a rendered index, so a removal
+      // landing in between would make `splice(from, 1)` return nothing and splice `undefined`
+      // into the persisted list, which then throws on every later render of the routine.
+      if (from < 0 || from >= routine.exercises.length) return routine
       if (to < 0 || to >= routine.exercises.length || from === to) return routine
 
       const exercises: RoutineExercise[] = [...routine.exercises]
@@ -130,8 +138,12 @@ export const usePlanStore = create<PlanState>((set) => ({
   assignRoutine: async (date, routineId) => {
     // The date input's `min` is only an affordance; this is the invariant.
     if (date < todayISO()) return
+    planRequestId++
 
     const workout = await assignRoutineToDate(date, routineId)
+    // The routine went away under us — nothing was written, so don't claim the day either.
+    if (!workout) return
+
     set((state) => ({
       plannedDays: [
         ...state.plannedDays.filter((day) => day.date !== date),
@@ -143,26 +155,38 @@ export const usePlanStore = create<PlanState>((set) => ({
   },
 
   unassignDate: async (date) => {
+    planRequestId++
     await releaseWorkoutDay(date)
     set((state) => ({ plannedDays: state.plannedDays.filter((day) => day.date !== date) }))
     await refreshTodayIfAffected(date)
   },
 }))
 
-/** Returning the input unchanged from `change` makes the write a no-op. */
+/**
+ * Returning the input unchanged from `change` makes the write a no-op. The read-modify-write runs
+ * inside a transaction so two of these can't interleave: the reorder arrows are built to be tapped
+ * repeatedly, and an unwrapped `get` could otherwise read state from before the previous `put`
+ * landed and silently drop that move.
+ */
 async function writeRoutine(
   id: string,
   set: (partial: (state: PlanState) => Partial<PlanState>) => void,
   change: (routine: Routine) => Routine,
 ): Promise<void> {
-  const current = await db.routines.get(id)
-  if (!current) return
+  planRequestId++
+  const updated = await db.transaction('rw', db.routines, async () => {
+    const current = await db.routines.get(id)
+    if (!current) return undefined
 
-  const next = change(current)
-  if (next === current) return
+    const next = change(current)
+    if (next === current) return undefined
 
-  const updated: Routine = { ...next, updatedAt: Date.now() }
-  await db.routines.put(updated)
+    const result: Routine = { ...next, updatedAt: Date.now() }
+    await db.routines.put(result)
+    return result
+  })
+  if (!updated) return
+
   set((state) => ({
     routines: state.routines.map((routine) => (routine.id === id ? updated : routine)).sort(byName),
   }))

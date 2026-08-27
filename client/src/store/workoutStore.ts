@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { db } from '../db'
-import { assignRoutineToDate, getOrCreateWorkoutForDate, releaseWorkoutDay, todayISO } from '../lib/workoutDay'
+import { getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
 import type { Routine, WorkoutSet } from '../types/workout'
 
 function getOrCreateTodayWorkout() {
@@ -16,8 +16,6 @@ interface WorkoutState {
   addSet: (exerciseTypeId: string, weight: number, reps: number) => Promise<void>
   removeSet: (id: string) => Promise<void>
   loadLastSession: (exerciseTypeId: string) => Promise<void>
-  applyRoutineToToday: (routineId: string) => Promise<void>
-  clearTodayRoutine: () => Promise<void>
 }
 
 export const useWorkoutStore = create<WorkoutState>((set) => ({
@@ -67,19 +65,8 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
     const lastWorkout = await db.workouts.get(lastWorkoutId)
     set({ lastSessionSets, lastSessionDate: lastWorkout?.date ?? null })
   },
-
-  applyRoutineToToday: async (routineId) => {
-    await assignRoutineToDate(todayISO(), routineId)
-    const routine = (await db.routines.get(routineId)) ?? null
-    set({ todayRoutine: routine })
-  },
-
-  clearTodayRoutine: async () => {
-    // Deletes the row when nothing is logged, so re-create it — safe, since that branch only
-    // fires when no set references the old id.
-    await releaseWorkoutDay(todayISO())
-    const workout = await getOrCreateTodayWorkout()
-    const sets = await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt')
-    set({ todaySets: sets, todayRoutine: null })
-  },
 }))
+
+// Planning today from the Log page goes through `planStore.assignRoutine`/`unassignDate` rather
+// than a pair of actions here: those already write through `workoutDay` *and* keep `plannedDays`
+// in step, and they call `loadToday()` back into this store when the day they touched is today.

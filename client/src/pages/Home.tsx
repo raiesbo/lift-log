@@ -6,6 +6,7 @@ import { EXERCISE_CATALOG } from '../data/exercises'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
+import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
 import './Home.css'
@@ -28,20 +29,14 @@ function EmptyStateIcon() {
 }
 
 function Home() {
-  const {
-    todaySets,
-    todayRoutine,
-    lastSessionSets,
-    lastSessionDate,
-    loadToday,
-    addSet,
-    removeSet,
-    loadLastSession,
-    applyRoutineToToday,
-    clearTodayRoutine,
-  } = useWorkoutStore()
+  const { todaySets, todayRoutine, lastSessionSets, lastSessionDate, loadToday, addSet, removeSet, loadLastSession } =
+    useWorkoutStore()
   const routines = usePlanStore((state) => state.routines)
   const loadPlan = usePlanStore((state) => state.loadPlan)
+  // Planning today goes through `planStore` so the Plan page's schedule stays in step; it calls
+  // `loadToday()` back into `workoutStore` for us.
+  const assignRoutine = usePlanStore((state) => state.assignRoutine)
+  const unassignDate = usePlanStore((state) => state.unassignDate)
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
   const doneIds = useMemo(() => new Set(todaySets.map((workoutSet) => workoutSet.exerciseTypeId)), [todaySets])
 
@@ -174,8 +169,8 @@ function Home() {
         routines={routines}
         doneIds={doneIds}
         onSelect={selectFromPlan}
-        onApply={applyRoutineToToday}
-        onClear={clearTodayRoutine}
+        onApply={(routineId) => assignRoutine(todayISO(), routineId)}
+        onClear={() => unassignDate(todayISO())}
       />
 
       <section className="card workout-card">
