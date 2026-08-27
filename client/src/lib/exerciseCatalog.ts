@@ -1,3 +1,5 @@
+import { FALLBACK_ART, UNKNOWN_ART } from '../assets/exercises/fallback'
+import { EXERCISE_ART, type ExerciseArt } from '../assets/exercises/index'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { Equipment, ExerciseType, MuscleGroup } from '../types/workout'
 
@@ -14,6 +16,21 @@ export function getExercise(id: string): ExerciseType | undefined {
  */
 export function isBodyweightExercise(id: string): boolean {
   return getExercise(id)?.equipment === 'bodyweight'
+}
+
+/**
+ * The schematic drawing for an exercise. Always returns something: an exercise with no drawing of
+ * its own falls back to its muscle group's silhouette, and an id that isn't in the catalog at all
+ * falls back to a plain body. That last case isn't defensive padding — `lib/backup.ts` deliberately
+ * doesn't validate `exerciseTypeId` against the catalog, so a restored backup can carry ids this
+ * build has never heard of, and they must not render as an empty box.
+ */
+export function getExerciseArt(id: string): ExerciseArt {
+  const art = EXERCISE_ART[id]
+  if (art) return art
+
+  const muscleGroup = getExercise(id)?.muscleGroup
+  return muscleGroup ? FALLBACK_ART[muscleGroup] : UNKNOWN_ART
 }
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {

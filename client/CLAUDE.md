@@ -39,6 +39,11 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`, `Routine`,
   `RoutineExercise`).
 - `src/data/exercises.ts` — `EXERCISE_CATALOG`, the predefined exercise list.
+- `src/assets/exercises/` — one schematic SVG drawing per exercise, keyed by catalog id, rendered by
+  `src/components/ExerciseImage.tsx`. See "Exercise art" below before adding or editing a drawing.
+- `src/pages/Exercises.tsx` (`/exercises`) — the read-only reference library: every catalog entry as a
+  two-column grid of large drawings, grouped by muscle. Deliberately has no "log this" action on a
+  card; logging stays on the Log page so there's one path into `getOrCreateWorkoutForDate`.
 - `src/db.ts` — the Dexie database (`workouts`, `sets` and `routines` tables).
 - `src/lib/workoutDay.ts` — everything that creates, finds or retires the one `Workout` row for a calendar day:
   `getOrCreateWorkoutForDate`, `assignRoutineToDate`, `releaseWorkoutDay`, `prunePastEmptyWorkouts`. It lives in
@@ -181,6 +186,39 @@ file should ever contain a literal color, spacing, radius, or font-size value �
   purple used earlier in the project — `public/logo.svg` and the generated PWA icons were updated to match; if the
   accent ever changes again, regenerate icons with `bun run generate-pwa-assets` and update `theme_color` in both
   `vite.config.ts` (manifest) and `index.html` (`<meta name="theme-color">`, both light and dark variants).
+
+## Exercise art
+
+Every catalog entry has a small schematic drawing, so near-identical names (lying vs. seated leg
+curl, the seven chest-press variants) can be told apart at a glance. `src/assets/exercises/` holds
+one module per muscle group plus `primitives.tsx` (shared parts and the full conventions comment)
+and `fallback.tsx`. `getExerciseArt(id)` in `src/lib/exerciseCatalog.ts` is the only entry point.
+
+- **The art is JSX compiled into the bundle, not files in `public/` — this is load-bearing.**
+  `vite.config.ts` sets no `workbox.globPatterns`, so workbox's default `**/*.{js,wasm,css,html}`
+  applies: anything dropped in `public/` is silently *not* precached and breaks offline (that's why
+  `favicon.ico` isn't in the precache today). Bundled art is precached for free. Inline SVG is also
+  the only form where `currentColor` and `var(--accent)` resolve, so the drawings follow the theme —
+  an `<img src="…svg">` is an isolated document and would ignore it.
+- **No colors in `src/assets/exercises/`.** Line work inherits `currentColor`; the worked muscle uses
+  `<Highlight>` and equipment goes inside `<Rig>` (muted so the figure reads first at 32px). All
+  three are styled once in `ExerciseImage.css`, which is the only file naming a token.
+- Art entries are **plain functions returning SVG nodes, not components** — `ExerciseImage` calls
+  `art()` rather than rendering `<Art />`. Naming or rendering them as components trips the React
+  Compiler's "cannot create components during render" rule and the fast-refresh export rule.
+- A drawing is optional: an id with none falls back to its muscle group's silhouette, and an id
+  missing from the catalog falls back to a plain body. Keep it that way — `lib/backup.ts`
+  deliberately doesn't validate `exerciseTypeId`, so a restored backup can carry unknown ids.
+- Adding a catalog entry needs no art change; it renders the silhouette until someone draws it.
+- **Size carries meaning, so keep the split.** `lg` is only for the library page, where the drawing
+  *is* the content. Everywhere else it's a confirmation of something already named in text, so it
+  stays out of the way: `md` sits inline beside the Log page's picker at the select's own height,
+  `sm` is a 32px row thumbnail in the routine editor and today's plan. The logged-sets list
+  (`SessionSets`) deliberately has no drawing at all — it's a record of what you did, not a thing
+  you're picking from, and a thumbnail there is too small to help while repeating the exercise name
+  that sits next to it.
+- To review drawings, render them to a static contact sheet with `react-dom/server` and screenshot
+  it — path data can't be checked by reading it.
 
 ## UX principles
 

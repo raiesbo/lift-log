@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
+import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
 import { usePlanStore } from '../store/planStore'
@@ -208,6 +209,7 @@ function RoutineEditor() {
               return (
                 <li key={entry.exerciseTypeId}>
                   <span className="routine-exercise-index">{index + 1}</span>
+                  <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
                   <span className="routine-exercise-name">
                     {exerciseName(entry.exerciseTypeId)}
                     {equipment && <span className="equipment-badge">{equipment}</span>}

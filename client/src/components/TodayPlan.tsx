@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
 import type { Routine } from '../types/workout'
+import ExerciseImage from './ExerciseImage'
 import './TodayPlan.css'
 
 function CheckIcon() {
@@ -103,6 +104,7 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
                     <span className="today-plan-check" aria-hidden="true">
                       {done && <CheckIcon />}
                     </span>
+                    <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
                     <span className="today-plan-exercise">
                       {exerciseName(entry.exerciseTypeId)}
                       {equipment && <span className="equipment-badge">{equipment}</span>}

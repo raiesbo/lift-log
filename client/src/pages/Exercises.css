@@ -1,0 +1,63 @@
+.exercise-library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex-grow: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-12);
+  box-sizing: border-box;
+}
+
+.exercise-library-header p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.exercise-library-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.exercise-library-count {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Two fixed columns rather than an `auto-fill` track with a minimum: the page is capped at 480px,
+ * so a floor-based track can only ever resolve to two anyway, and stating it directly means the
+ * card width is predictable at every viewport.
+ */
+.exercise-library-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise-library-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.exercise-library-name {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-h);
+  text-align: center;
+  text-wrap: balance;
+}

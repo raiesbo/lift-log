@@ -30,6 +30,9 @@ function Header({ settingsOpen }: HeaderProps) {
         <NavLink to="/plan" className={({ isActive }) => (isActive ? 'is-active' : '')}>
           Plan
         </NavLink>
+        <NavLink to="/exercises" className={({ isActive }) => (isActive ? 'is-active' : '')}>
+          Exercises
+        </NavLink>
         <NavLink to="/history" className={({ isActive }) => (isActive ? 'is-active' : '')}>
           History
         </NavLink>

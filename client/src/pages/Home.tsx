@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
@@ -105,13 +106,21 @@ function Home() {
         <form className="log-form" onSubmit={handleSubmit}>
           <label>
             Exercise
-            <select
-              className="control exercise-select"
-              value={exerciseTypeId}
-              onChange={(event) => selectExercise(event.target.value)}
-            >
-              <ExerciseOptions />
-            </select>
+            {/*
+              A native <select> can't show images inside its options on Safari or Firefox (see the
+              comment in ExerciseOptions), so the picture sits alongside the closed select instead —
+              enough to confirm the variant you landed on without displacing the inputs below it.
+            */}
+            <div className="exercise-field">
+              <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
+              <select
+                className="control exercise-select"
+                value={exerciseTypeId}
+                onChange={(event) => selectExercise(event.target.value)}
+              >
+                <ExerciseOptions />
+              </select>
+            </div>
           </label>
 
           {lastSessionSets.length > 0 && lastSessionDate && (
