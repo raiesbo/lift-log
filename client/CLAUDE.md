@@ -150,6 +150,19 @@ UI work:
 - The service worker is registered manually in `src/main.tsx` via `registerSW()` from `virtual:pwa-register`
   (`injectRegister: false` in the plugin config, so there's exactly one registration path — don't re-enable
   `injectRegister` without removing the manual call, or it'll register twice).
+- **`workbox: { skipWaiting: true, clientsClaim: true }` in `vite.config.ts` is load-bearing — don't drop it.**
+  The plugin only sets those two itself when `injectRegister` is `'auto'`/unset, and we set it to `false`. Without
+  them the generated `sw.js` gets only a `SKIP_WAITING` message listener, and nothing ever sends that message:
+  in `autoUpdate` mode the `registerSW` shim listens solely for `activated` and its returned `updateServiceWorker`
+  is a no-op. A new build would install, park in `waiting` forever, and never activate while any window is open —
+  which on an installed phone PWA (suspended, never closed) means it never updates at all.
+- `registerSW()` only checks for a new `sw.js` at page load, and a resumed PWA doesn't re-run page load — so
+  `main.tsx` also calls `registration.update()` on `visibilitychange` via `onRegisteredSW`. Keep the `.catch()`
+  on it: `update()` rejects when offline, which is a normal state here.
+- Changing any of the above strands installed clients on a stale build, and the failure is invisible in a browser
+  tab (closing the tab lets the waiting SW activate) — it only shows up on a real install. Verify with the
+  two-build test: build, `preview`, load, edit something visible, rebuild, then background/foreground the tab and
+  confirm it reloads itself.
 - Icons are generated, not hand-drawn: `public/logo.svg` is the single source image; run
   `bun run generate-pwa-assets` (wraps `pwa-assets-generator`, config in `pwa-assets.config.ts`) after changing the
   logo to regenerate `favicon.ico` and the `pwa-*`/`maskable-icon-*`/`apple-touch-icon-*` PNGs in `public/`. Don't
@@ -190,7 +203,7 @@ UI work:
 
 ```bash
 bun install                  # install dependencies
-bun run dev                  # local dev server (PWA/service worker active too)
+bun run dev                  # local dev server (no service worker — see PWA section)
 bun run build                # type-check (tsc -b) + production build (emits sw.js, manifest.webmanifest)
 bun run preview              # preview the production build
 bun run lint                 # eslint .

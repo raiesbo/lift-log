@@ -12,6 +12,15 @@ export default defineConfig({
       registerType: "autoUpdate",
       injectRegister: false,
       includeAssets: ["logo.svg"],
+      // vite-plugin-pwa only turns these on by itself when injectRegister is
+      // 'auto'/unset. We register manually (injectRegister: false), so they have
+      // to be set by hand — without them a new service worker parks in 'waiting'
+      // forever, autoUpdate's 'activated' listener never fires, and installed
+      // clients stay stranded on a stale build.
+      workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+      },
       manifest: {
         name: "Lift Log",
         short_name: "Lift Log",
