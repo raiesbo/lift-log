@@ -14,13 +14,6 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Arms. Curls and extensions are all "elbow bends", so the readable differences are: where the
- * elbow is anchored (free at the side, on a preacher pad, overhead), and which way the forearm
- * travels. The highlight does real work here — biceps on the front of the upper arm, triceps on
- * the back — because the poses themselves are so close.
- */
-
 export const ARMS_ART: Record<string, ExerciseArt> = {
   'barbell-curl': () => (
     <>
@@ -50,7 +43,6 @@ export const ARMS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Neutral grip is the whole difference from a dumbbell curl — the bell hangs vertically.
   'hammer-curl': () => (
     <>
       <Floor />
@@ -106,7 +98,6 @@ export const ARMS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // The angled pad under the upper arm is what pins the elbow — draw it large.
   'preacher-curl': () => (
     <>
       <Floor />
@@ -238,7 +229,6 @@ export const ARMS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Upright torso, elbows straight back — the opposite of the forward lean in a chest dip.
   'tricep-dip': () => (
     <>
       <DipBars y={32} />

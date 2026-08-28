@@ -11,12 +11,6 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Core. Nearly all of these are "person on the floor bent in the middle", so the separators are
- * how far the torso travels (crunch vs. sit-up), which end moves (legs raise vs. torso crunch),
- * and what's supporting the body (floor, bar, backrest pads, kneeling at a pulley).
- */
-
 export const CORE_ART: Record<string, ExerciseArt> = {
   'plank': () => (
     <>
@@ -30,7 +24,6 @@ export const CORE_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Shoulders barely leave the floor; the sit-up next to it comes all the way up.
   'crunch': () => (
     <>
       <Floor />
@@ -90,8 +83,6 @@ export const CORE_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Forearms on the pads, back against the upright — that rig is the whole difference from
-  // a hanging leg raise.
   'captains-chair-leg-raise': () => (
     <>
       <Rig>

@@ -72,11 +72,7 @@
   text-decoration: none;
 }
 
-/*
- * Four tabs plus the wordmark and the gear don't fit on a phone — a 390px viewport was already
- * overflowing at three. The mark stays; it's the word that goes, since the tabs and the gear are
- * the things you actually reach for.
- */
+/* Four tabs plus the wordmark and the gear don't fit on a phone; the mark stays, the word goes. */
 @media (max-width: 460px) {
   .app-header {
     padding-inline: var(--space-4);

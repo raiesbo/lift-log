@@ -16,12 +16,6 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Back. Four row variants plus two pulldowns, so the separators are: what the torso is doing
- * (hinged over vs. seated upright vs. hanging), and where the resistance comes from (floor, high
- * pulley, low pulley, chest pad).
- */
-
 export const BACK_ART: Record<string, ExerciseArt> = {
   'deadlift': () => (
     <>
@@ -49,7 +43,6 @@ export const BACK_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Rails at full contrast: they are the one thing separating this from a barbell row.
   'smith-machine-row': () => (
     <>
       <Floor />
@@ -78,7 +71,6 @@ export const BACK_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // The knee platform is the difference from a pull-up, so it gets the space.
   'assisted-pull-up': () => (
     <>
       <PullUpBar y={10} x1={16} x2={48} />

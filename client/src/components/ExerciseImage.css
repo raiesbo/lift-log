@@ -1,9 +1,3 @@
-/*
- * The art itself carries no colors (see `src/assets/exercises/primitives.tsx`) — line work inherits
- * `currentColor` from wherever the image sits, and only the two classes below name a token. That's
- * what lets the drawings follow the light/dark toggle.
- */
-
 .exercise-art {
   flex: none;
 }
@@ -13,12 +7,6 @@
   height: var(--space-8);
 }
 
-/*
- * Sits inline to the left of the picker, matching the select's own height so the two read as one
- * control. Deliberately not a full-width panel: the picture is a confirmation of what's selected,
- * not the subject of the screen, and a block above the weight and reps inputs pushes the primary
- * action off a phone screen for something you glance at.
- */
 .exercise-art.is-md {
   box-sizing: border-box;
   width: var(--space-12);
@@ -30,12 +18,6 @@
   color: var(--text-h);
 }
 
-/*
- * The library card. Square, because that's the drawings' own aspect ratio — anything wider is
- * letterboxing. `box-sizing` is set rather than assumed: this stylesheet has no global
- * `* { box-sizing }` reset behind it, so a full-width box with padding and a border would
- * otherwise overflow its card.
- */
 .exercise-art.is-lg {
   box-sizing: border-box;
   width: 100%;
@@ -45,10 +27,6 @@
   color: var(--text-h);
 }
 
-/*
- * Benches, frames and stacks sit a step back so the figure reads first at thumbnail size. Opacity
- * rather than a second color, so this still needs no token of its own and works in both themes.
- */
 .exercise-art-rig {
   opacity: 0.45;
 }
@@ -63,7 +41,6 @@
   stroke-width: 3;
 }
 
-/* The other end of the movement — present enough to read as motion, quiet enough not to compete. */
 .exercise-art-ghost {
   opacity: 0.3;
 }

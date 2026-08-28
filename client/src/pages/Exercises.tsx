@@ -3,21 +3,16 @@ import { EXERCISE_CATALOG } from '../data/exercises'
 import { EQUIPMENT_LABELS, groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
 import './Exercises.css'
 
-/*
- * The catalog is a static module-level array, so the grouping is computed once here rather than
- * re-memoised on every render — same reasoning as `ExerciseOptions`.
- */
 const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
 
-/*
- * The reference library: every exercise at a size where the drawing is actually readable. This is
- * the one place the pictures are the subject rather than a confirmation, which is why they get a
- * full card here and stay small everywhere else.
- *
- * Deliberately read-only — there's no "log this" action on a card. Logging happens on the Log page
- * against today's workout, and a second entry point into that would be a second way to create a
- * `Workout` row (see "Data model" in CLAUDE.md, `getOrCreateWorkoutForDate`).
- */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 18l6-6-6-6" />
+    </svg>
+  )
+}
+
 function Exercises() {
   return (
     <main className="exercise-library">
@@ -27,11 +22,12 @@ function Exercises() {
       </header>
 
       {CATALOG_GROUPS.map(([group, exercises]) => (
-        <section key={group} className="card exercise-library-group">
-          <h2>
-            {MUSCLE_GROUP_LABELS[group]}
+        <details key={group} className="card exercise-library-group">
+          <summary className="exercise-library-summary">
+            <ChevronIcon />
+            <h2>{MUSCLE_GROUP_LABELS[group]}</h2>
             <span className="exercise-library-count">{exercises.length}</span>
-          </h2>
+          </summary>
 
           <ul className="exercise-library-grid">
             {exercises.map((exercise) => (
@@ -42,7 +38,7 @@ function Exercises() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
     </main>
   )

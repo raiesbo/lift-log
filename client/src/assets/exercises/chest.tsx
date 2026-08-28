@@ -16,15 +16,6 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Chest. The press variants are the reason this feature exists, so what separates them has to be
- * the most legible thing in each drawing: bench rake (flat vs. angled backrest), implement (one
- * long bar vs. two short dumbbells vs. machine handles), and rails for the Smith machine.
- *
- * Bodies sit a good 5–6 units clear of the pad they're lying on. Drawn closer they merge into the
- * bench at 32px and the person disappears.
- */
-
 export const CHEST_ART: Record<string, ExerciseArt> = {
   'bench-press': () => (
     <>
@@ -118,8 +109,6 @@ export const CHEST_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // The rails are the *only* thing separating this from a plain bench press, so unlike every other
-  // frame in this file they stay at full contrast rather than going into a muted <Rig>.
   'smith-machine-bench-press': () => (
     <>
       <Body d="M13 8V56" />
@@ -135,7 +124,6 @@ export const CHEST_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Front-on: in side view the arms-open and arms-closed positions overlap exactly.
   'pec-deck': () => (
     <>
       <Floor />
@@ -205,7 +193,6 @@ export const CHEST_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // The assist pad under the knees is the whole difference from a chest dip — draw it big.
   'assisted-dip': () => (
     <>
       <DipBars y={32} />

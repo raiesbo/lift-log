@@ -12,17 +12,6 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Legs — the biggest group, and the one with the most near-identical machine names.
- *
- * The three knee machines are the sharpest test of whether this feature works at all, so they're
- * drawn to differ on two axes at once, not one:
- *   lying leg curl   — face down, shin folds UP
- *   seated leg curl  — sat upright, shin folds DOWN and back
- *   leg extension    — sat upright, shin swings UP and forward
- * The roller against the ankle is drawn in all three, in the place it actually sits.
- */
-
 export const LEGS_ART: Record<string, ExerciseArt> = {
   'squat': () => (
     <>
@@ -63,7 +52,6 @@ export const LEGS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Angled sled: back pad raked the other way from a bench, feet high on a platform.
   'hack-squat': () => (
     <>
       <Floor />
@@ -236,8 +224,6 @@ export const LEGS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Front-on: abduction and adduction are the same machine, told apart only by which side of the
-  // knees the pads sit on and which way the ghost legs go.
   'hip-abduction': () => (
     <>
       <Floor />

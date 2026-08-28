@@ -106,11 +106,6 @@ function Home() {
         <form className="log-form" onSubmit={handleSubmit}>
           <label>
             Exercise
-            {/*
-              A native <select> can't show images inside its options on Safari or Firefox (see the
-              comment in ExerciseOptions), so the picture sits alongside the closed select instead —
-              enough to confirm the variant you landed on without displacing the inputs below it.
-            */}
             <div className="exercise-field">
               <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
               <select

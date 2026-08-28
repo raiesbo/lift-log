@@ -19,11 +19,8 @@ export function isBodyweightExercise(id: string): boolean {
 }
 
 /**
- * The schematic drawing for an exercise. Always returns something: an exercise with no drawing of
- * its own falls back to its muscle group's silhouette, and an id that isn't in the catalog at all
- * falls back to a plain body. That last case isn't defensive padding — `lib/backup.ts` deliberately
- * doesn't validate `exerciseTypeId` against the catalog, so a restored backup can carry ids this
- * build has never heard of, and they must not render as an empty box.
+ * Always returns something: an unknown id falls back to a plain body, which is reachable because
+ * `lib/backup.ts` doesn't validate `exerciseTypeId` against the catalog.
  */
 export function getExerciseArt(id: string): ExerciseArt {
   const art = EXERCISE_ART[id]

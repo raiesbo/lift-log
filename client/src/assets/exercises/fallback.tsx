@@ -1,17 +1,6 @@
 import type { MuscleGroup } from '../../types/workout'
 import { Body, Head, Highlight, type ExerciseArt } from './primitives'
 
-/*
- * The safety net: a front-view body with the target region highlighted.
- *
- * Used when an exercise has no drawing of its own, and — with `muscleGroup` unknown — when an id
- * isn't in the catalog at all. That second case is real, not defensive padding: `lib/backup.ts`
- * deliberately does not validate `exerciseTypeId` against the catalog, so a restored backup can
- * carry ids this build has never heard of.
- */
-
-// Lowercase and called directly rather than rendered as `<Torso />`: these draw functions are not
-// React components, and naming them like ones trips the fast-refresh and React Compiler rules.
 function torso() {
   return (
     <>
@@ -44,14 +33,8 @@ function build(muscleGroup: MuscleGroup | undefined): ExerciseArt {
   )
 }
 
-/*
- * Built once at module load rather than per call. `getExerciseArt` is called on every row of every
- * list, and a fresh function identity each time would make React tear down and remount the SVG
- * instead of reusing it.
- */
 export const FALLBACK_ART = Object.fromEntries(
   (Object.keys(REGION_HIGHLIGHTS) as MuscleGroup[]).map((group) => [group, build(group)]),
 ) as Record<MuscleGroup, ExerciseArt>
 
-/** For ids that aren't in the catalog at all, so there's no muscle group to highlight. */
 export const UNKNOWN_ART = build(undefined)

@@ -25,11 +25,6 @@
   color: var(--text);
 }
 
-/*
- * Drawing and select on one row, reading as a single control. The select takes the remaining width;
- * `min-width: 0` is what lets it actually shrink, since a flex item defaults to `min-width: auto`
- * and an input's intrinsic width would otherwise push the row wider than the card.
- */
 .exercise-field {
   display: flex;
   align-items: center;
@@ -38,6 +33,7 @@
 
 .exercise-field .exercise-select {
   flex: 1;
+  /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
   min-width: 0;
 }
 

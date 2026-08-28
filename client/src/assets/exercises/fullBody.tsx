@@ -10,14 +10,7 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Full body. These are movements, not positions, so the ghost is doing more work here than
- * anywhere else — a power clean and a thruster share a catch position and are told apart only by
- * where the bar came from and where it's going.
- */
-
 export const FULL_BODY_ART: Record<string, ExerciseArt> = {
-  // Caught at the shoulders, elbows driven high. The ghost is the pull from the floor.
   'power-clean': () => (
     <>
       <Floor />
@@ -54,7 +47,6 @@ export const FULL_BODY_ART: Record<string, ExerciseArt> = {
       <Body d="M18 37L32 43L46 51" />
       <Body d="M18 37L17 50" />
       <Body d="M17 50H25" />
-      {/* The jump the rep ends on. A ghost head too, or the outline reads as a broken figure. */}
       <circle className="exercise-art-ghost" cx={34} cy={13} r={3.5} />
       <Ghost d="M34 17V30" />
       <Ghost d="M34 30L31 42L30 52" />
@@ -79,7 +71,6 @@ export const FULL_BODY_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Half-kneeling with the bell locked out overhead — the position the lift is named for.
   'turkish-get-up': () => (
     <>
       <Floor />

@@ -13,11 +13,6 @@ import {
   type ExerciseArt,
 } from './primitives'
 
-/*
- * Shoulders. Raises are drawn front-on — a lateral raise and a front raise are the same arm
- * travelling in different planes, and a side view flattens one of them into nothing.
- */
-
 export const SHOULDERS_ART: Record<string, ExerciseArt> = {
   'overhead-press': () => (
     <>
@@ -68,7 +63,6 @@ export const SHOULDERS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Front-on: arms out in the frontal plane. The ghost shows them hanging at the start.
   'lateral-raise': () => (
     <>
       <Floor />
@@ -106,7 +100,6 @@ export const SHOULDERS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // Side view: what makes this a *front* raise is that the arm goes out in front of the body.
   'front-raise': () => (
     <>
       <Floor />
@@ -165,7 +158,6 @@ export const SHOULDERS_ART: Record<string, ExerciseArt> = {
     </>
   ),
 
-  // The rotation is the movement: one dumbbell already turned out overhead, one still facing in.
   'arnold-press': () => (
     <>
       <Floor />
