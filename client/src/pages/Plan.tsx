@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
-import { getExercise } from '../lib/exerciseCatalog'
+import RoutineRow from '../components/RoutineRow'
+import { exerciseName } from '../lib/exerciseCatalog'
 import { formatPlanDate } from '../lib/formatDate'
 import { todayISO } from '../lib/workoutDay'
 import { routineForDay, usePlanStore } from '../store/planStore'
@@ -32,25 +33,37 @@ function RemoveIcon() {
   )
 }
 
-function ChevronIcon() {
+/* A pencil, not the list's usual right-chevron: the row's own chevron already means "expand". */
+function EditIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z" />
     </svg>
   )
 }
 
 function exerciseSummary(exerciseTypeIds: string[]): string {
   if (exerciseTypeIds.length === 0) return 'No exercises yet'
-  return exerciseTypeIds.map((id) => getExercise(id)?.name ?? 'Unknown exercise').join(' · ')
+  return exerciseTypeIds.map(exerciseName).join(' · ')
 }
 
 function Plan() {
   const navigate = useNavigate()
-  const { routines, plannedDays, loadPlan, createRoutine, deleteRoutine, assignRoutine, unassignDate } = usePlanStore(
+  const {
+    routines,
+    plannedDays,
+    loaded,
+    loadPlan,
+    createRoutine,
+    deleteRoutine,
+    assignRoutine,
+    unassignDate,
+  } = usePlanStore(
     useShallow((state) => ({
       routines: state.routines,
       plannedDays: state.plannedDays,
+      loaded: state.loaded,
       loadPlan: state.loadPlan,
       createRoutine: state.createRoutine,
       deleteRoutine: state.deleteRoutine,
@@ -187,28 +200,34 @@ function Plan() {
       <section className="card">
         <h2>Routines</h2>
 
-        {routines.length === 0 ? (
+        {loaded && routines.length === 0 && (
           <div className="empty">
             <ListIcon />
-            <p>No routines yet — build one and you can drop it onto any day.</p>
+            <p>No routines left — build one and you can drop it onto any day.</p>
           </div>
-        ) : (
-          <ul className="routine-list">
-            {routines.map((routine) => {
-              const plannedCount = plannedCountByRoutine.get(routine.id) ?? 0
-              return (
-                <li key={routine.id}>
-                  <Link to={`/plan/routines/${routine.id}`} className="routine-link">
-                    <span className="routine-text">
-                      <span className="routine-name">{routine.name}</span>
-                      <span className="routine-exercises">
-                        {exerciseSummary(routine.exercises.map((entry) => entry.exerciseTypeId))}
-                      </span>
-                    </span>
-                    <ChevronIcon />
-                  </Link>
+        )}
 
-                  {armedDelete === routine.id ? (
+        <ul className="routine-list">
+          {routines.map((routine) => {
+            const exerciseTypeIds = routine.exercises.map((entry) => entry.exerciseTypeId)
+            const plannedCount = plannedCountByRoutine.get(routine.id) ?? 0
+            return (
+              <RoutineRow
+                key={routine.id}
+                name={routine.name}
+                meta={exerciseSummary(exerciseTypeIds)}
+                exerciseTypeIds={exerciseTypeIds}
+                action={
+                  <Link
+                    to={`/plan/routines/${routine.id}`}
+                    className="icon-button"
+                    aria-label={`Edit ${routine.name}`}
+                  >
+                    <EditIcon />
+                  </Link>
+                }
+                footer={
+                  armedDelete === routine.id ? (
                     <span className="routine-confirm">
                       <button type="button" className="btn is-danger" onClick={() => handleDelete(routine.id)}>
                         Delete
@@ -225,18 +244,18 @@ function Plan() {
                   ) : (
                     <button
                       type="button"
-                      className="icon-button is-danger-quiet"
+                      className="btn is-danger-quiet routine-delete"
                       onClick={() => setArmedDelete(routine.id)}
-                      aria-label={`Delete ${routine.name}`}
                     >
                       <RemoveIcon />
+                      Delete routine
                     </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
+                  )
+                }
+              />
+            )
+          })}
+        </ul>
 
         {newName === null ? (
           <button type="button" className="btn plan-add" onClick={() => setNewName('')}>

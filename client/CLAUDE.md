@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing, the PWA
 setup (installable + offline), a first working feature, and a themed design system are in place: the home page logs
 sets (exercise + weight + reps) against a Dexie-backed, Zustand-fronted store, grouped by exercise, with an explicit
-light/dark toggle. A Plan page adds reusable routines and lets you assign one to a day, which the home page then
-shows as a done/pending checklist. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
+light/dark toggle. A Plan page holds reusable routines — six ship seeded into the database, and you can build more — and lets you
+assign one to a day, which the home page then shows as a done/pending checklist. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
 system" before adding UI that hardcodes colors, spacing, or font sizes.
 
 ## Stack
@@ -39,12 +39,19 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`, `Routine`,
   `RoutineExercise`).
 - `src/data/exercises.ts` — `EXERCISE_CATALOG`, the predefined exercise list.
+- `src/data/routineTemplates.ts` — `ROUTINE_TEMPLATES`, the routines every database is seeded with (one full-body
+  plus five muscle-group days). Read only by `db.ts`'s seed; see "Planning" below.
+- `src/components/RoutineRow.tsx` — one row of the Plan page's routine list: a `<details>` whose summary is the
+  name and whose body is the exercises, so the list shows what's in a routine without navigating to it. Its
+  `action` (the edit link) sits *outside* the `<details>`, since a button inside `<summary>` toggles the
+  disclosure as a side effect of being clicked.
 - `src/assets/exercises/` — one schematic SVG drawing per exercise, keyed by catalog id, rendered by
   `src/components/ExerciseImage.tsx`. See "Exercise art" below before adding or editing a drawing.
 - `src/pages/Exercises.tsx` (`/exercises`) — the read-only reference library: every catalog entry as a
   two-column grid of large drawings, grouped by muscle. Deliberately has no "log this" action on a
   card; logging stays on the Log page so there's one path into `getOrCreateWorkoutForDate`.
-- `src/db.ts` — the Dexie database (`workouts`, `sets` and `routines` tables).
+- `src/db.ts` — the Dexie database (`workouts`, `sets` and `routines` tables) and `seedStarterRoutines`, which
+  writes the shipped routines once per database. See "Planning" below before touching the version chain.
 - `src/lib/workoutDay.ts` — everything that creates, finds or retires the one `Workout` row for a calendar day:
   `getOrCreateWorkoutForDate`, `assignRoutineToDate`, `releaseWorkoutDay`, `prunePastEmptyWorkouts`. It lives in
   `lib/` rather than in a store because both `workoutStore` (today) and `planStore` (scheduled days) need it, and
@@ -132,6 +139,20 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   exercise is done by checking today's sets for that id, so a repeated exercise would flip both copies off a single
   logged set. The editor's picker excludes what's already in the routine (`ExerciseOptions`' `exclude` prop), and
   `planStore.addRoutineExercise` is the backstop. Lift this only alongside a real key on `RoutineExercise`.
+- **The app ships with routines already in the database, not with templates to adopt.** `ROUTINE_TEMPLATES`
+  (`src/data/routineTemplates.ts`) is seeded by `seedStarterRoutines` in `db.ts`, and from then on those rows are
+  ordinary routines — the UI has no concept of a template, no "add this one" affordance, and nothing marks a
+  routine as shipped. A user who opens Plan for the first time has six routines they can schedule immediately.
+- **The seed runs exactly once per database**, via two paths that are mutually exclusive by construction:
+  `on('populate')` for a database being created, and the `version(5)` upgrade (identical schema, present only to
+  carry the seed) for one that already exists — `populate` doesn't fire on an upgrade, and an upgrade doesn't run
+  on a database created at v5. That once-ness is the whole design: **deleting a starter routine has to keep it
+  deleted**, which a seed-on-every-load would break and only a tombstone table could otherwise fix.
+- **A template's id becomes the routine's primary key** (`'full-body'`, not a UUID). That's what lets the seed skip
+  ids the database already has — needed because a restored backup can contain them — without carrying a
+  provenance field on every routine, and it's why template ids must stay stable: a later build adds entries, it
+  never renumbers them. Nothing else keys off the id, so a template dropped from a build simply stops being
+  seeded; existing copies are unaffected.
 - **Scheduling reuses `Workout`; there is no separate `plans` table.** A planned day is a `Workout` row carrying a
   `routineId`. With sets it's a day you planned and trained; without, it's a plan that hasn't happened yet. One
   plan per day therefore falls out of the existing `&date` unique index, and when you train a planned day

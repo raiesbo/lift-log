@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
+import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
 import './TodayPlan.css'
@@ -18,10 +18,6 @@ function RemoveIcon() {
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   )
-}
-
-function exerciseName(id: string) {
-  return getExercise(id)?.name ?? 'Unknown exercise'
 }
 
 interface TodayPlanProps {

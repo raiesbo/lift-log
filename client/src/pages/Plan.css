@@ -10,6 +10,7 @@
   box-sizing: border-box;
 }
 
+/* Rows in `.routine-list` are `RoutineRow`s and bring their own layout. */
 .planned-days,
 .routine-list {
   display: flex;
@@ -19,8 +20,7 @@
   padding: 0;
 }
 
-.planned-days li,
-.routine-list li {
+.planned-days li {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -28,14 +28,12 @@
   border-top: 1px solid var(--border);
 }
 
-.planned-days li:first-child,
-.routine-list li:first-child {
+.planned-days li:first-child {
   border-top: none;
   padding-top: 0;
 }
 
-.planned-day-text,
-.routine-text {
+.planned-day-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -62,16 +60,14 @@
   letter-spacing: normal;
 }
 
-.planned-day-routine,
-.routine-name {
+.planned-day-routine {
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--text-h);
   letter-spacing: var(--tracking-tight);
 }
 
-.planned-day-exercises,
-.routine-exercises {
+.planned-day-exercises {
   font-size: var(--text-sm);
   color: var(--text);
   overflow: hidden;
@@ -79,30 +75,12 @@
   white-space: nowrap;
 }
 
-.routine-link {
+/* Inside an expanded row, so it sizes to its text rather than stretching the body's column. */
+.routine-delete {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 1;
-  min-width: 0;
-  min-height: var(--space-10);
-  color: inherit;
-  text-decoration: none;
-}
-
-.routine-link svg {
-  flex: none;
-  color: var(--text);
-}
-
-.routine-link:hover .routine-name {
-  color: var(--accent);
-}
-
-.routine-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  align-self: flex-start;
 }
 
 .routine-confirm {

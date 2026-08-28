@@ -10,6 +10,13 @@ mobile-first, installable PWA where all data is stored locally on-device (no ser
 
 This is a personal, intentionally-overengineered learning project (see README.md). No AI is used in the app itself.
 
+## Code style
+
+Do not add comments unless they explain something fundamental about the code or the app — a non-obvious
+invariant, a deliberate trade-off, or a decision whose reasoning isn't recoverable from the code itself.
+Skip comments that restate what the code already says, narrate a change, or label obvious sections. Prefer
+clearer names and smaller functions over explanatory comments.
+
 ## Working in this repo
 
 - Client work → see `client/CLAUDE.md`

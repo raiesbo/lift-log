@@ -9,6 +9,11 @@ export function getExercise(id: string): ExerciseType | undefined {
   return EXERCISES_BY_ID.get(id)
 }
 
+/** Falls back rather than throwing: a restored backup can carry ids this build has never heard of. */
+export function exerciseName(id: string): string {
+  return getExercise(id)?.name ?? 'Unknown exercise'
+}
+
 /**
  * Bodyweight exercises carry no external load, so their weight is optional (a value means
  * added weight — a plate or vest). Keyed strictly off `equipment`, so pull-ups and dips —

@@ -322,11 +322,13 @@ p {
 }
 
 /* Icon-only actions, sized for a thumb rather than for the glyph. */
+/* Also used on links (the Plan page's edit affordance), hence `text-decoration`. */
 .icon-button {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  text-decoration: none;
   width: var(--space-10);
   height: var(--space-10);
   padding: 0;
