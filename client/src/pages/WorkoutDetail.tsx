@@ -4,7 +4,6 @@ import { useShallow } from 'zustand/react/shallow'
 import SessionSets from '../components/SessionSets'
 import { formatWorkoutDate } from '../lib/formatDate'
 import { useHistoryStore } from '../store/historyStore'
-import './WorkoutDetail.css'
 
 function BackIcon() {
   return (
@@ -38,15 +37,18 @@ function WorkoutDetail() {
   }, [workoutId, loadWorkoutDetail])
 
   return (
-    <main className="workout-detail">
-      <Link to="/history" className="back-link">
-        <BackIcon />
-        History
-      </Link>
+    <main className="page">
+      {/* The date titles the page rather than the card, so the card holds only the record. */}
+      <div className="page-head">
+        <Link to="/history" className="back-link">
+          <BackIcon />
+          History
+        </Link>
+        <h1>{detailWorkout ? formatWorkoutDate(detailWorkout.date) : 'Workout'}</h1>
+      </div>
 
       {detailWorkout ? (
         <section className="card">
-          <h1>{formatWorkoutDate(detailWorkout.date)}</h1>
           <SessionSets exerciseGroups={detailExerciseGroups} />
         </section>
       ) : (

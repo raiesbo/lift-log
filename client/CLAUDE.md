@@ -220,6 +220,40 @@ file should ever contain a literal color, spacing, radius, or font-size value �
   or focus rings per component; each of those was already duplicated across three files before being extracted.
   `.btn` and `.icon-button` both work on an `<a>` as well as a `<button>` — hence their `text-decoration` and
   explicit centring.
+- **Page layout is a shared vocabulary, not a per-page block.** Every route's `<main>` is `.page` (column, one
+  gap, `max-width: var(--app-width)`, one padding) — it used to be copied into six page stylesheets, each with its
+  own literal `480px` and its own gap, so 16, 20 and 24 all shipped and no two pages shared a rhythm. Alongside it:
+  `.page-head` (the title block above the cards — back link, `h1`, at most one line about the page), `.card-footer`
+  (the form or action that closes a card, set off by a rule), and `.title-qualifier` (a heading's quiet half, e.g.
+  `Today's plan · Chest & Triceps`; it's `nowrap` so it moves to the next line intact rather than breaking
+  mid-phrase, which at 320px produced "Chest &" / "Triceps").
+- **Hierarchy between cards is carried by the interval, not by the card.** Cards are deliberately identical, so
+  the only thing that can rank them is space. `.section-break` doubles the gap where a page changes register —
+  the record after the tools on Log, the library after the schedule on Plan, the destructive action after the
+  editor. `.page-group` does the inverse for a run that belongs to one region (History's three trend cards, whose
+  headings also step down to `--text-md`). Without these every page squints down to a stack of equal boxes.
+- **A badge is set inline with the name it labels, never as a flex sibling.** As a sibling it took a line of its
+  own whenever the name wrapped, so a two-line name made a three-line row and the checklist's rhythm came apart —
+  see `.today-plan-exercise`, `.routine-exercise-name`, `.routine-row-exercise-name`. `.equipment-badge` is
+  `white-space: nowrap` for the same reason: it's a label, not a wrap opportunity.
+- **Actions get a line of their own before a name column gets squeezed.** The routine editor's three 40px actions
+  plus an index and a thumbnail left the name ~76px at 320px, where it overflowed and printed straight through the
+  reorder arrows. Below 400px the row wraps and the actions take their own right-aligned line; the targets keep
+  their 40px. Shrinking the buttons was the other option and it's the wrong one on a phone.
+- **One container level.** The `.card` is the container; a bordered, rounded box *inside* a card is a second
+  one doing the same job. Groups within a card are made with proximity, a heading and at most a hairline rule —
+  see `SessionSets`' exercise groups (separated by a `border-top` and open space, not a box each) and the Log
+  page's "Last time" strip. The exception is a genuine control: `.today-plan-row` keeps its border because the
+  border *is* the tap affordance and its absence is what marks a row done. The exercise library's grid broke this
+  rule for a while — each entry was a bordered tile inside the group's card, which boxed in the drawing that is
+  the actual content there; entries are separated by the grid gap now, with `margin-top: auto` on the badge so a
+  row's badges land on one line however many lines its neighbour's name took.
+- **The Log page's form is two units, not four rows.** `.log-subject` (exercise + last time) and `.log-entry`
+  (weight, reps, submit) are separated by a wider interval than anything inside them, so the block you actually
+  aim at between sets is findable without reading. The form runs on two intervals — `--space-6` between its two
+  units, `--space-2`/`--space-3` within them; don't flatten them back to one value. That `--space-6` is wider than
+  `.page`'s own gap on purpose: the cards around it are already separated by a border and a surface change, and
+  this block has nothing but space to work with.
 - **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined in
   both `Plan.css` (a one-line icon+label button) and `RoutineEditor.css` (a stacked confirmation block), and the
   editor's `flex-direction: column` silently reached the Plan page and stacked its button. Prefix a class with its

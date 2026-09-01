@@ -33,6 +33,8 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
   if (!routine) {
     return (
       <section className="card today-plan">
+        {/* Titled like its populated form, so the page keeps three named blocks either way. */}
+        <h2>Today&apos;s plan</h2>
         {routines.length === 0 ? (
           <p className="today-plan-prompt">
             No plan for today. <Link to="/plan">Build a routine</Link> and you can start from it here.
@@ -68,7 +70,7 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
     <section className="card today-plan">
       <div className="today-plan-header">
         <h2>
-          Today&apos;s plan <span className="today-plan-name">· {routine.name}</span>
+          Today&apos;s plan <span className="title-qualifier">· {routine.name}</span>
         </h2>
         <button type="button" className="icon-button" onClick={onClear} aria-label="Clear today's plan">
           <RemoveIcon />

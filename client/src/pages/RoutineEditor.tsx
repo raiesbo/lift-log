@@ -128,7 +128,7 @@ function RoutineEditor() {
 
   if (loaded && !routine) {
     return (
-      <main className="routine-editor">
+      <main className="page">
         <Link to="/plan" className="back-link">
           <BackIcon />
           Plan
@@ -162,115 +162,120 @@ function RoutineEditor() {
   }
 
   return (
-    <main className="routine-editor">
-      <Link to="/plan" className="back-link">
-        <BackIcon />
-        Plan
-      </Link>
+    <main className="page">
+      <div className="page-head">
+        <Link to="/plan" className="back-link">
+          <BackIcon />
+          Plan
+        </Link>
+      </div>
 
-      <section className="card">
-        <label className="routine-name-field">
-          Name
-          <input
-            className="control"
-            type="text"
-            value={nameDraft}
-            onChange={(event) => setNameDraft(event.target.value)}
-            onBlur={() => {
-              const next = nameDraft.trim()
-              if (!next) {
-                setNameDraft(routine.name)
-                return
-              }
-              if (next !== routine.name) renameRoutine(routine.id, next)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                event.currentTarget.blur()
-              }
-            }}
-          />
-        </label>
-      </section>
+      {/* Name and exercises are one editing unit; they sit tighter than the page's interval. */}
+      <div className="page-group">
+        <section className="card">
+          <label className="routine-name-field">
+            Name
+            <input
+              className="control"
+              type="text"
+              value={nameDraft}
+              onChange={(event) => setNameDraft(event.target.value)}
+              onBlur={() => {
+                const next = nameDraft.trim()
+                if (!next) {
+                  setNameDraft(routine.name)
+                  return
+                }
+                if (next !== routine.name) renameRoutine(routine.id, next)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  event.currentTarget.blur()
+                }
+              }}
+            />
+          </label>
+        </section>
 
-      <section className="card">
-        <h2>Exercises</h2>
+        <section className="card">
+          <h2>Exercises</h2>
 
-        {routine.exercises.length === 0 ? (
-          <div className="empty">
-            <EmptyStateIcon />
-            <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
-          </div>
-        ) : (
-          <ol className="routine-exercise-list">
-            {routine.exercises.map((entry, index) => {
-              const equipment = equipmentLabel(entry.exerciseTypeId)
-              return (
-                <li key={entry.exerciseTypeId}>
-                  <span className="routine-exercise-index">{index + 1}</span>
-                  <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
-                  <span className="routine-exercise-name">
-                    {exerciseName(entry.exerciseTypeId)}
-                    {equipment && <span className="equipment-badge">{equipment}</span>}
-                  </span>
+          {routine.exercises.length === 0 ? (
+            <div className="empty">
+              <EmptyStateIcon />
+              <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
+            </div>
+          ) : (
+            <ol className="routine-exercise-list">
+              {routine.exercises.map((entry, index) => {
+                const equipment = equipmentLabel(entry.exerciseTypeId)
+                return (
+                  <li key={entry.exerciseTypeId}>
+                    <span className="routine-exercise-index">{index + 1}</span>
+                    <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
+                    <span className="routine-exercise-name">
+                      {exerciseName(entry.exerciseTypeId)}
+                      {equipment && <span className="equipment-badge">{equipment}</span>}
+                    </span>
 
-                  {/* Up/down rather than drag-and-drop — touch never fires HTML5 `dragstart`. */}
-                  <span className="routine-exercise-actions">
-                    <button
-                      type="button"
-                      className="icon-button"
-                      data-move={`${entry.exerciseTypeId}:-1`}
-                      disabled={index === 0}
-                      onClick={() => handleMove(index, -1)}
-                      aria-label={`Move ${exerciseName(entry.exerciseTypeId)} up`}
-                    >
-                      <UpIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      data-move={`${entry.exerciseTypeId}:1`}
-                      disabled={index === routine.exercises.length - 1}
-                      onClick={() => handleMove(index, 1)}
-                      aria-label={`Move ${exerciseName(entry.exerciseTypeId)} down`}
-                    >
-                      <DownIcon />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      onClick={() => removeRoutineExercise(routine.id, entry.exerciseTypeId)}
-                      aria-label={`Remove ${exerciseName(entry.exerciseTypeId)}`}
-                    >
-                      <RemoveIcon />
-                    </button>
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        )}
+                    {/* Up/down rather than drag-and-drop — touch never fires HTML5 `dragstart`. */}
+                    <span className="routine-exercise-actions">
+                      <button
+                        type="button"
+                        className="icon-button"
+                        data-move={`${entry.exerciseTypeId}:-1`}
+                        disabled={index === 0}
+                        onClick={() => handleMove(index, -1)}
+                        aria-label={`Move ${exerciseName(entry.exerciseTypeId)} up`}
+                      >
+                        <UpIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        data-move={`${entry.exerciseTypeId}:1`}
+                        disabled={index === routine.exercises.length - 1}
+                        onClick={() => handleMove(index, 1)}
+                        aria-label={`Move ${exerciseName(entry.exerciseTypeId)} down`}
+                      >
+                        <DownIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => removeRoutineExercise(routine.id, entry.exerciseTypeId)}
+                        aria-label={`Remove ${exerciseName(entry.exerciseTypeId)}`}
+                      >
+                        <RemoveIcon />
+                      </button>
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
 
-        {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
-        <label className="routine-add-field">
-          Add an exercise
-          <select
-            className="control exercise-select"
-            value=""
-            onChange={(event) => {
-              if (event.target.value) addRoutineExercise(routine.id, event.target.value)
-            }}
-          >
-            <option value="" disabled>
-              Choose an exercise…
-            </option>
-            <ExerciseOptions exclude={addedIds} />
-          </select>
-        </label>
-      </section>
+          {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
+          <label className="routine-add-field card-footer">
+            Add an exercise
+            <select
+              className="control exercise-select"
+              value=""
+              onChange={(event) => {
+                if (event.target.value) addRoutineExercise(routine.id, event.target.value)
+              }}
+            >
+              <option value="" disabled>
+                Choose an exercise…
+              </option>
+              <ExerciseOptions exclude={addedIds} />
+            </select>
+          </label>
+        </section>
+      </div>
 
-      <section className="card">
+      <div className="section-break">
         {armedDelete ? (
           <div className="routine-delete-confirm">
             <span className="routine-delete-actions">
@@ -292,7 +297,7 @@ function RoutineEditor() {
             Delete routine
           </button>
         )}
-      </section>
+      </div>
     </main>
   )
 }

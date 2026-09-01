@@ -196,6 +196,56 @@ p {
   margin: 0;
 }
 
+/*
+ * Every route's outermost element. It was copied verbatim into six page stylesheets — each with
+ * its own literal `480px` and its own idea of the gap between blocks (16, 20 and 24 all shipped),
+ * so no two pages shared a rhythm.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex-grow: 1;
+  width: 100%;
+  max-width: var(--app-width);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-12);
+  box-sizing: border-box;
+}
+
+/* The title block above the cards: a back link, the page's name, and at most one line about it. */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.page-head :is(h1, h2) {
+  margin: 0;
+}
+
+.page-head p {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+/*
+ * Doubles the interval where a page changes register — the record after the tools, the library
+ * after the schedule. Grouping this large is what carries the hierarchy between blocks that are
+ * otherwise identical cards; without it every page squints down to a stack of equal boxes.
+ */
+.section-break {
+  margin-top: var(--space-5);
+}
+
+/* The inverse: a run of readings that belong to one region and should not read as page peers. */
+.page-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -206,6 +256,29 @@ p {
 
 .card :is(h1, h2) {
   margin: 0 0 var(--space-4);
+}
+
+/*
+ * A heading's quiet half — the routine a plan came from, the day a session belongs to. `nowrap`
+ * is the whole point: as one inline unit it moves to the next line intact instead of breaking
+ * mid-phrase, which at 320px turned "Today's plan · Chest & Triceps" into "Chest &" / "Triceps".
+ */
+.title-qualifier {
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: normal;
+}
+
+/*
+ * The form or action that closes a card, set off from the content it follows. Three of these
+ * shipped with three different treatments — a rule here, a bare margin there.
+ */
+.card-footer {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
 .empty {
@@ -336,6 +409,8 @@ p {
 }
 
 .equipment-badge {
+  /* A label, never a wrap opportunity: it sits inside text that may break around it. */
+  white-space: nowrap;
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-hover);

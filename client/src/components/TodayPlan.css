@@ -9,13 +9,6 @@
   margin: 0;
 }
 
-.today-plan-name {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
-  letter-spacing: normal;
-}
-
 .today-plan-progress {
   font-size: var(--text-sm);
   color: var(--text);
@@ -105,10 +98,18 @@
   border-color: var(--accent-solid);
 }
 
+/*
+ * The badge is set inline with the name rather than as a flex sibling: as a sibling it took a
+ * line of its own whenever the name wrapped, so a two-line name made a three-line row and the
+ * checklist's rhythm came apart. Inline, it trails the last word.
+ */
 .today-plan-exercise {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
   min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.today-plan-exercise .equipment-badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  vertical-align: baseline;
 }

@@ -116,8 +116,11 @@ function Plan() {
   }
 
   return (
-    <main className="plan">
-      <h1>Plan</h1>
+    <main className="page">
+      <div className="page-head">
+        <h1>Plan</h1>
+        <p>Days you've committed to, and the routines you build them from.</p>
+      </div>
 
       <section className="card">
         <h2>Scheduled</h2>
@@ -162,7 +165,7 @@ function Plan() {
         )}
 
         {routines.length > 0 && (
-          <form className="assign-form" onSubmit={handleAssign}>
+          <form className="assign-form card-footer" onSubmit={handleAssign}>
             <label>
               Routine
               <select
@@ -197,7 +200,8 @@ function Plan() {
         )}
       </section>
 
-      <section className="card">
+      {/* The library the schedule draws from — a step back from it, not a peer. */}
+      <section className="card section-break">
         <h2>Routines</h2>
 
         {loaded && routines.length === 0 && (
@@ -257,31 +261,33 @@ function Plan() {
           })}
         </ul>
 
-        {newName === null ? (
-          <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
-            + New routine
-          </button>
-        ) : (
-          <form className="new-routine-form" onSubmit={handleCreate}>
-            <input
-              className="control"
-              type="text"
-              placeholder="Push A"
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              autoFocus
-              required
-            />
-            <span className="new-routine-actions">
-              <button type="submit" className="btn is-primary">
-                Create
-              </button>
-              <button type="button" className="btn is-quiet" onClick={() => setNewName(null)}>
-                Cancel
-              </button>
-            </span>
-          </form>
-        )}
+        <div className="card-footer">
+          {newName === null ? (
+            <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
+              + New routine
+            </button>
+          ) : (
+            <form className="new-routine-form" onSubmit={handleCreate}>
+              <input
+                className="control"
+                type="text"
+                placeholder="Push A"
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                autoFocus
+                required
+              />
+              <span className="new-routine-actions">
+                <button type="submit" className="btn is-primary">
+                  Create
+                </button>
+                <button type="button" className="btn is-quiet" onClick={() => setNewName(null)}>
+                  Cancel
+                </button>
+              </span>
+            </form>
+          )}
+        </div>
       </section>
     </main>
   )

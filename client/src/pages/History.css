@@ -1,27 +1,16 @@
-.history {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  flex-grow: 1;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-12);
-  box-sizing: border-box;
-}
-
 /*
  * The heatmap is seven columns wide, so every pixel of horizontal gutter comes straight out
  * of tap-target size. Trimming both gutters on phones keeps its cells around 44px — without
- * this, a 390px viewport gives ~41px cells.
+ * this, a 390px viewport gives ~41px cells. Only the calendar's card is trimmed: the trend
+ * cards have no such pressure and reading them at a narrower gutter than everything else on
+ * the page just made them look misaligned.
  */
 @media (max-width: 430px) {
   .history {
     padding-inline: var(--space-3);
   }
 
-  .history .card {
+  .history-calendar {
     padding-inline: var(--space-3);
   }
 }
-

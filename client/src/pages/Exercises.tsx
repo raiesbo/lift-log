@@ -15,31 +15,33 @@ function ChevronIcon() {
 
 function Exercises() {
   return (
-    <main className="exercise-library">
-      <header className="exercise-library-header">
+    <main className="page">
+      <header className="page-head">
         <h1>Exercises</h1>
         <p>{EXERCISE_CATALOG.length} movements you can log, grouped by what they train.</p>
       </header>
 
-      {CATALOG_GROUPS.map(([group, exercises]) => (
-        <details key={group} className="card exercise-library-group">
-          <summary className="exercise-library-summary">
-            <ChevronIcon />
-            <h2>{MUSCLE_GROUP_LABELS[group]}</h2>
-            <span className="exercise-library-count">{exercises.length}</span>
-          </summary>
+      <div className="exercise-library-groups">
+        {CATALOG_GROUPS.map(([group, exercises]) => (
+          <details key={group} className="card exercise-library-group">
+            <summary className="exercise-library-summary">
+              <ChevronIcon />
+              <h2>{MUSCLE_GROUP_LABELS[group]}</h2>
+              <span className="exercise-library-count">{exercises.length}</span>
+            </summary>
 
-          <ul className="exercise-library-grid">
-            {exercises.map((exercise) => (
-              <li key={exercise.id}>
-                <ExerciseImage exerciseTypeId={exercise.id} size="lg" />
-                <span className="exercise-library-name">{exercise.name}</span>
-                <span className="equipment-badge">{EQUIPMENT_LABELS[exercise.equipment]}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
+            <ul className="exercise-library-grid">
+              {exercises.map((exercise) => (
+                <li key={exercise.id}>
+                  <ExerciseImage exerciseTypeId={exercise.id} size="lg" />
+                  <span className="exercise-library-name">{exercise.name}</span>
+                  <span className="equipment-badge">{EQUIPMENT_LABELS[exercise.equipment]}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
     </main>
   )
 }

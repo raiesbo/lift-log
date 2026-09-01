@@ -98,72 +98,76 @@ function Home() {
   }
 
   return (
-    <main className="home">
-      <section className="card log-card">
+    <main className="page">
+      <section className="card">
         <h1>Log a set</h1>
 
         <form className="log-form" onSubmit={handleSubmit}>
-          <label>
-            Exercise
-            <div className="exercise-field">
-              <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
-              <select
-                className="control exercise-select"
-                value={exerciseTypeId}
-                onChange={(event) => selectExercise(event.target.value)}
-              >
-                <ExerciseOptions />
-              </select>
-            </div>
-          </label>
-
-          {lastSessionSets.length > 0 && lastSessionDate && (
-            <div className="last-session">
-              <span className="last-session-label">Last time ({formatSessionDate(lastSessionDate)})</span>
-              <ul className="last-session-sets">
-                {lastSessionSets.map((workoutSet) => (
-                  <li key={workoutSet.id}>
-                    {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight)} × {workoutSet.reps}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="log-form-row">
+          <div className="log-subject">
             <label>
-              Weight (kg)
-              <input
-                ref={weightInput}
-                className="control"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.5"
-                value={weight}
-                onChange={(event) => setWeight(event.target.value)}
-                required={!isBodyweight}
-              />
+              Exercise
+              <div className="exercise-field">
+                <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
+                <select
+                  className="control exercise-select"
+                  value={exerciseTypeId}
+                  onChange={(event) => selectExercise(event.target.value)}
+                >
+                  <ExerciseOptions />
+                </select>
+              </div>
             </label>
 
-            <label>
-              Reps
-              <input
-                className="control"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                value={reps}
-                onChange={(event) => setReps(event.target.value)}
-                required
-              />
-            </label>
+            {lastSessionSets.length > 0 && lastSessionDate && (
+              <div className="last-session">
+                <span className="last-session-label">Last time ({formatSessionDate(lastSessionDate)})</span>
+                <ul className="last-session-sets">
+                  {lastSessionSets.map((workoutSet) => (
+                    <li key={workoutSet.id}>
+                      {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight)} × {workoutSet.reps}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
-          <button type="submit" className="btn is-primary">
-            Add set
-          </button>
+          <div className="log-entry">
+            <div className="log-form-row">
+              <label>
+                Weight (kg)
+                <input
+                  ref={weightInput}
+                  className="control"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.5"
+                  value={weight}
+                  onChange={(event) => setWeight(event.target.value)}
+                  required={!isBodyweight}
+                />
+              </label>
+
+              <label>
+                Reps
+                <input
+                  className="control"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  step="1"
+                  value={reps}
+                  onChange={(event) => setReps(event.target.value)}
+                  required
+                />
+              </label>
+            </div>
+
+            <button type="submit" className="btn is-primary">
+              Add set
+            </button>
+          </div>
         </form>
       </section>
 
@@ -176,9 +180,10 @@ function Home() {
         onClear={() => unassignDate(todayISO())}
       />
 
-      <section className="card workout-card">
+      {/* The record, not a tool — the wider interval is what separates it from the two above. */}
+      <section className="card section-break">
         <h2>
-          Today&apos;s workout <span className="workout-card-date">· {todayLabel()}</span>
+          Today&apos;s workout <span className="title-qualifier">· {todayLabel()}</span>
         </h2>
 
         {exerciseGroups.length === 0 ? (

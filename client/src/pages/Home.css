@@ -1,19 +1,24 @@
-.home {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  flex-grow: 1;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-12);
-  box-sizing: border-box;
-}
-
+/*
+ * Two units, not four peer rows: `.log-subject` is what you're about to do, `.log-entry` is
+ * what you're recording. The break between them is what makes the weight/reps/submit block
+ * findable in the ten seconds between sets, which is the only moment this page is used.
+ */
 .log-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
+}
+
+.log-subject {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.log-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .log-form label {
@@ -37,14 +42,15 @@
   min-width: 0;
 }
 
+/* Reference, not input: one dense line under the picker rather than a panel of its own. */
 .last-session {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 165%;
 }
 
 .last-session-label {
@@ -59,17 +65,17 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
+  gap: 0 var(--space-2);
   font-weight: 500;
   color: var(--text-h);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Leads the value rather than trailing it, so a wrap can't strand a separator at line end. */
 .last-session-sets li:not(:first-child)::before {
   content: '•';
   margin-right: var(--space-2);
-  color: var(--text);
+  color: var(--text-muted);
   font-weight: 400;
 }
 
@@ -84,14 +90,6 @@
 }
 
 .log-form .btn {
-  padding: var(--space-3);
+  min-height: var(--space-12);
   font-size: var(--text-base);
 }
-
-.card h2 .workout-card-date {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
-  letter-spacing: normal;
-}
-

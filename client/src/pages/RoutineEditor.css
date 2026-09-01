@@ -1,15 +1,3 @@
-.routine-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  flex-grow: 1;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-12);
-  box-sizing: border-box;
-}
-
 .routine-name-field,
 .routine-add-field {
   display: flex;
@@ -18,10 +6,6 @@
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
-}
-
-.routine-add-field {
-  margin-top: var(--space-4);
 }
 
 .routine-exercise-list {
@@ -58,16 +42,19 @@
   font-weight: 600;
 }
 
+/* Badge inline with the name, not a flex sibling — see `.today-plan-exercise`. */
 .routine-exercise-name {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
   flex: 1;
   min-width: 0;
+  overflow-wrap: break-word;
   font-size: var(--text-base);
   font-weight: 500;
   color: var(--text-h);
+}
+
+.routine-exercise-name .equipment-badge {
+  display: inline-block;
+  margin-left: var(--space-2);
 }
 
 .routine-exercise-actions {
@@ -76,6 +63,10 @@
   flex: none;
 }
 
+/*
+ * Not in a card: it's the page's own destructive action, and a card holding one button is a
+ * container with nothing to contain. The wider interval above it is what sets it apart instead.
+ */
 .routine-delete-confirm {
   display: flex;
   flex-direction: column;
@@ -89,4 +80,22 @@
 
 .routine-delete-trigger {
   width: 100%;
+}
+
+/*
+ * Reorder-up, reorder-down and remove are 120px of the row. Beside an index and a thumbnail
+ * that left the name ~76px at 320px, where it overflowed and printed straight through the
+ * arrows. Below 400px the actions take a line of their own instead: the name gets the full
+ * width and the three targets keep their 40px, which is the trade worth making on a phone.
+ */
+@media (max-width: 400px) {
+  .routine-exercise-list li {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .routine-exercise-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
 }

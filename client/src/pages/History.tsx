@@ -70,8 +70,11 @@ function History() {
   }
 
   return (
-    <main className="history">
-      <h1>History</h1>
+    <main className="page history">
+      <div className="page-head">
+        <h1>History</h1>
+        <p>Every day you trained, and whether the numbers are moving.</p>
+      </div>
 
       {activityByDate.size === 0 ? (
         <div className="card">
@@ -84,7 +87,7 @@ function History() {
           </div>
         </div>
       ) : (
-        <section className="card">
+        <section className="card history-calendar">
           <CalendarHeatmap
             activityByDate={activityByDate}
             year={viewed.year}
@@ -98,7 +101,11 @@ function History() {
         </section>
       )}
 
-      {activityByDate.size > 0 && <TrendCharts activityByDate={activityByDate} />}
+      {activityByDate.size > 0 && (
+        <div className="page-group section-break">
+          <TrendCharts activityByDate={activityByDate} />
+        </div>
+      )}
     </main>
   )
 }

@@ -1,13 +1,17 @@
+/*
+ * Groups are separated by a rule and open space rather than by a box each. The card is
+ * already the container; a bordered group inside it is a second one doing the same job,
+ * and it indented every set row away from the heading that names it.
+ */
 .exercise-groups {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 
-.exercise-group {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
+.exercise-group + .exercise-group {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
 }
 
 .exercise-group h3 {
