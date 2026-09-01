@@ -30,11 +30,12 @@
   gap: var(--space-1);
 }
 
+/* Sized to the remove button, so deleting a mistyped set is a thumb-sized target mid-set. */
 .set-list li {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-1) 0;
+  min-height: var(--space-10);
   font-size: var(--text-base);
   border-radius: var(--radius-sm);
 }
@@ -59,32 +60,6 @@
   font-weight: 500;
 }
 
-.set-remove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--space-8);
-  height: var(--space-8);
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
-}
-
-.set-remove:hover {
-  background: var(--surface-hover);
-  color: var(--text-h);
-}
-
-.set-remove:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .set-list li.is-new {
   animation: set-added 1.2s ease-out;
 }
@@ -95,5 +70,12 @@
   }
   100% {
     background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set-list li.is-new {
+    animation: none;
+    background: var(--accent-ring);
   }
 }

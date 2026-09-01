@@ -13,7 +13,8 @@ interface WorkoutState {
   lastSessionSets: WorkoutSet[]
   lastSessionDate: string | null
   loadToday: () => Promise<void>
-  addSet: (exerciseTypeId: string, weight: number, reps: number) => Promise<void>
+  /** Resolves with the new set's id, which the Log page uses to flash the row it just added. */
+  addSet: (exerciseTypeId: string, weight: number, reps: number) => Promise<string>
   removeSet: (id: string) => Promise<void>
   loadLastSession: (exerciseTypeId: string) => Promise<void>
 }
@@ -44,6 +45,7 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
 
     await db.sets.add(entry)
     set((state) => ({ todaySets: [...state.todaySets, entry] }))
+    return entry.id
   },
 
   removeSet: async (id) => {

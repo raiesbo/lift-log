@@ -9,19 +9,3 @@
   padding: var(--space-5) var(--space-5) var(--space-12);
   box-sizing: border-box;
 }
-
-.workout-detail-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  align-self: flex-start;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
-  text-decoration: none;
-  padding: var(--space-2) 0;
-}
-
-.workout-detail-back:hover {
-  color: var(--text-h);
-}

@@ -26,7 +26,7 @@
 }
 
 .theme-segmented button.is-active {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--gray-0);
   font-weight: 600;
 }

@@ -10,22 +10,6 @@
   box-sizing: border-box;
 }
 
-.routine-editor-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  align-self: flex-start;
-  min-height: var(--space-10);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.routine-editor-back:hover {
-  color: var(--text-h);
-}
-
 .routine-name-field,
 .routine-add-field {
   display: flex;
@@ -77,7 +61,8 @@
 .routine-exercise-name {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   flex: 1;
   min-width: 0;
   font-size: var(--text-base);
@@ -91,7 +76,7 @@
   flex: none;
 }
 
-.routine-delete {
+.routine-delete-confirm {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

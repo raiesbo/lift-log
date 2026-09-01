@@ -60,7 +60,7 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
       >
         <header className="settings-drawer-head">
           <h2 id="settings-drawer-title">Settings</h2>
-          <button type="button" className="settings-drawer-close" onClick={onClose} aria-label="Close settings">
+          <button type="button" className="icon-button is-framed" onClick={onClose} aria-label="Close settings">
             <CloseIcon />
           </button>
         </header>

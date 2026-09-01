@@ -39,7 +39,7 @@ function WorkoutDetail() {
 
   return (
     <main className="workout-detail">
-      <Link to="/history" className="workout-detail-back">
+      <Link to="/history" className="back-link">
         <BackIcon />
         History
       </Link>

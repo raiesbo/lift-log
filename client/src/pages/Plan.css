@@ -55,7 +55,7 @@
 .planned-day-today {
   padding: 0 var(--space-2);
   border-radius: var(--radius-full);
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--gray-0);
   letter-spacing: normal;
 }

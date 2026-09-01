@@ -65,9 +65,10 @@
   color: var(--text-h);
 }
 
-.last-session-sets li:not(:last-child)::after {
+/* Leads the value rather than trailing it, so a wrap can't strand a separator at line end. */
+.last-session-sets li:not(:first-child)::before {
   content: '•';
-  margin-left: var(--space-2);
+  margin-right: var(--space-2);
   color: var(--text);
   font-weight: 400;
 }

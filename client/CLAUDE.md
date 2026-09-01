@@ -82,8 +82,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `?settings` query param (opened by the header gear, closed by `AppLayout`), so the browser and Android
   back buttons dismiss it and the underlying route **stays mounted**. `/settings` redirects to `/?settings`
   for old links. Each option is a small self-contained component (`BodyweightSetting`, `ThemeSetting`,
-  `DataSettings`); the drawer owns the shared `.setting-row` / `.setting-row-label` / `.setting-hint`
-  classes in `SettingsDrawer.css` that those components style against.
+  `DataSettings`); the drawer owns the `.setting-row` / `.setting-row-label` classes in `SettingsDrawer.css`
+  that those components style against. `.setting-hint` is **not** one of them — it lives in `index.css`, because
+  the Plan page and the routine editor use it for their delete confirmations too.
 - Because the drawer doesn't unmount the page behind it, anything whose data depends on a setting must
   subscribe to it reactively — `History.tsx` watches `settingsStore.bodyweight` and refetches. Don't
   "simplify" that dep away; a remount is not guaranteed. `TrendCharts.tsx` deliberately does *not* watch it:
@@ -177,12 +178,25 @@ Vercel's Geist (neutral gray ramp + semantic light/dark mapping, restrained shad
 file should ever contain a literal color, spacing, radius, or font-size value — only tokens.
 
 - **Primitives** — raw values with no theme awareness: `--gray-0`…`--gray-950` (a single neutral ramp, reused in
-  both themes — see below), `--blue-400`…`--blue-700` (the accent ramp), `--space-1`…`--space-12` (4px base unit),
+  both themes — see below), `--blue-400`…`--blue-700` (the accent ramp), `--red-400`…`--red-700` (the danger
+  ramp), `--space-1`…`--space-12` (4px base unit),
   `--radius-sm`/`-md`/`-lg`/`-full`, `--text-xs`…`--text-xl`, `--tracking-tight`.
 - **Semantic tokens** — what components actually use: `--bg`, `--surface`, `--surface-hover`, `--border`, `--text`,
-  `--text-h`, `--accent`, `--accent-hover`, `--accent-ring`, `--danger`, `--danger-hover`, `--shadow`. These are
-  the only theme-aware tokens. `--danger` (backed by the `--red-*` primitives) is reserved for destructive
-  actions — clearing or replacing data — not for validation errors on ordinary form fields.
+  `--text-h`, `--accent`, `--accent-ring`, `--danger`, `--shadow`. These are the theme-aware tokens. `--danger`
+  (backed by the `--red-*` primitives) is reserved for destructive actions — clearing or replacing data — not for
+  validation errors on ordinary form fields.
+- **Tints vs. fills.** `--accent`/`--danger` are *tints*: they colour text, borders and focus rings sitting **on**
+  a surface, and dark mode brightens them so they stay legible against a dark page. A fill sitting **under** white
+  label text is a different job, and a brightened tint fails it — white on dark mode's `#0a84ff` is 3.6:1. So
+  `--accent-solid` / `--accent-solid-hover` / `--danger-solid` / `--danger-solid-hover` hold **one value across
+  both themes** (the `--blue-600`/`--red-600` end of each ramp) and every filled control uses them: `.btn.is-primary`,
+  `.btn.is-danger`, `.planned-day-today`, the theme segmented control's active button, `TodayPlan`'s done check,
+  and `--heat-4`. Never put white text on `--accent` or `--danger` directly. There is deliberately no
+  `--accent-hover`/`--danger-hover`: the only hovers that existed were on filled controls, which now take the
+  `-solid-hover` steps.
+- `--text-muted` is the one semantic token with **no** per-theme mapping. It is the gray ramp's midpoint, which
+  clears 3:1 against both themes' surfaces, and it exists for quiet marks that must still be seen — the empty-state
+  icons, which previously took `--border` and rendered at ~1.1:1, i.e. invisible.
 - **The gray ramp is reused, not duplicated, across themes**: light mode maps `--bg`/`--surface` to the light end
   of `--gray-*` and `--text`/`--text-h` to the dark end; dark mode flips it — `--bg` to the dark end, `--text` to
   the light end. If you add a primitive, add it to the ramp once; don't invent theme-specific primitives.
@@ -201,8 +215,18 @@ file should ever contain a literal color, spacing, radius, or font-size value �
 - `--surface` (card backgrounds) is intentionally distinct from `--bg` (page background) in both themes, so cards
   read as elevated. The shared primitives all live in `src/index.css`, not in a component file — `.card`,
   `.empty`, `.control` (inputs and selects), `.btn` (+ `.is-primary` / `.is-danger` / `.is-danger-quiet` /
-  `.is-quiet`), `.icon-button`, and `.equipment-badge`. Reuse them rather than redefining borders, radius, shadow
+  `.is-quiet`), `.icon-button` (+ `.is-framed` for the bordered variant), `.back-link`, `.setting-hint` (+
+  `.is-warning` / `.is-error`), and `.equipment-badge`. Reuse them rather than redefining borders, radius, shadow
   or focus rings per component; each of those was already duplicated across three files before being extracted.
+  `.btn` and `.icon-button` both work on an `<a>` as well as a `<button>` — hence their `text-decoration` and
+  explicit centring.
+- **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined in
+  both `Plan.css` (a one-line icon+label button) and `RoutineEditor.css` (a stacked confirmation block), and the
+  editor's `flex-direction: column` silently reached the Plan page and stacked its button. Prefix a class with its
+  component when the name is generic enough to collide.
+- `--app-width` (480px) is both the app column's width and the pages' own `max-width`, so on a desktop the frame,
+  the header and every card share one edge. It also anchors the settings drawer's right edge. It was 1126px, which
+  drew a wide bordered frame around a narrow centred column with ~340px of dead space on each side.
 - The accent is blue (`--blue-500`/`--blue-600`, close to Apple's systemBlue / Vercel's brand blue), not the
   purple used earlier in the project — `public/logo.svg` and the generated PWA icons were updated to match; if the
   accent ever changes again, regenerate icons with `bun run generate-pwa-assets` and update `theme_color` in both
@@ -253,7 +277,9 @@ UI work:
   needs a visible label and clearer value before it's worth the extra UI, not just the shortcut itself.)
 - **Give immediate, in-place feedback.** Every mutation (adding or removing a set) should be visibly reflected in
   the UI within the same interaction — no silent state changes, no separate refresh step. Prefer a small
-  animation/highlight over a toast for this kind of frequent, low-stakes confirmation.
+  animation/highlight over a toast for this kind of frequent, low-stakes confirmation. `workoutStore.addSet`
+  returns the id it created so the Log page can flash exactly the row it just added; it used to hold the
+  *exercise* id against `SessionSets`' set id, so the confirmation never actually played.
 - **Support correcting mistakes.** If a user can create a record (a set, eventually a workout), they need an
   obvious, low-friction way to undo/delete it inline — don't ship one-way data entry. Skip confirmation dialogs for
   low-stakes, easily-repeated actions like removing a single set.
@@ -261,7 +287,13 @@ UI work:
   the first thing a new user sees; give it an icon and a next action, not just a status sentence.
 - **Mobile-first ergonomics.** Tap targets sized for thumbs (44px+, i.e. `--space-10`/`--space-12` scale, never
   smaller than `--space-8`), and no hover-only affordances for actions that matter on mobile (delete, expand,
-  etc.) — hover can enhance an affordance but must never gate it on a touch device.
+  etc.) — hover can enhance an affordance but must never gate it on a touch device. `title` counts as hover-only:
+  the heatmap's cells carry their day number as real content because a tooltip is dead on a phone.
+- **320px is a supported width**, not just 390px. The header tightens its gutters and nav gaps under 360px; without
+  that the four tabs plus the gear overflow and the whole page scrolls sideways.
+- **Motion is opt-out everywhere.** Every animation has a `prefers-reduced-motion: reduce` escape, including the
+  Recharts series — those animate on mount from JS and know nothing about CSS media queries, so `TrendCharts`
+  reads the preference once at module load and passes `isAnimationActive`.
 - **Reordering is up/down buttons, never drag-and-drop** (see the routine editor). Touch input doesn't fire
   HTML5 `dragstart` on iOS Safari, so a draggable list would be a desktop-only affordance in a mobile-first app —
   the same failure mode as a hover-gated action. A pointer-events implementation would need hit-testing,

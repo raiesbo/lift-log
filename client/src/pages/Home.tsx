@@ -92,8 +92,7 @@ function Home() {
     const repsValue = Number(reps)
     if (!exerciseTypeId || !Number.isFinite(weightValue) || weightValue < 0 || !(repsValue > 0)) return
 
-    await addSet(exerciseTypeId, weightValue, repsValue)
-    setJustAddedId(exerciseTypeId)
+    setJustAddedId(await addSet(exerciseTypeId, weightValue, repsValue))
     setWeight('')
     setReps('')
   }

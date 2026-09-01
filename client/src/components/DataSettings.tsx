@@ -124,19 +124,22 @@ function DataSettings() {
         )}
       </div>
 
-      {armed === 'import' && status.kind !== 'error' && (
-        <p className="setting-hint is-warning">Importing replaces everything currently logged. Export first if unsure.</p>
-      )}
-      {armed === 'clear' && (
-        <p className="setting-hint is-warning">This permanently deletes every workout and set on this device.</p>
-      )}
-      {armed === 'none' && status.kind === 'idle' && (
-        <p className="setting-hint">
-          Your log lives only in this browser — there&apos;s no server copy. Export now and then to keep a backup.
-        </p>
-      )}
-      {status.kind === 'error' && <p className="setting-hint is-error">{status.message}</p>}
-      {status.kind === 'done' && <p className="setting-hint">{status.message}</p>}
+      {/* An export or a failed import otherwise reports itself only in pixels. */}
+      <div aria-live="polite">
+        {armed === 'import' && status.kind !== 'error' && (
+          <p className="setting-hint is-warning">Importing replaces everything currently logged. Export first if unsure.</p>
+        )}
+        {armed === 'clear' && (
+          <p className="setting-hint is-warning">This permanently deletes every workout and set on this device.</p>
+        )}
+        {armed === 'none' && status.kind === 'idle' && (
+          <p className="setting-hint">
+            Your log lives only in this browser — there&apos;s no server copy. Export now and then to keep a backup.
+          </p>
+        )}
+        {status.kind === 'error' && <p className="setting-hint is-error">{status.message}</p>}
+        {status.kind === 'done' && <p className="setting-hint">{status.message}</p>}
+      </div>
     </div>
   )
 }

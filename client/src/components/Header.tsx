@@ -43,7 +43,7 @@ function Header({ settingsOpen }: HeaderProps) {
         aria-label="Settings"
         aria-expanded={settingsOpen}
         data-settings-trigger
-        className={`app-header-icon${settingsOpen ? ' is-active' : ''}`}
+        className={`icon-button is-framed${settingsOpen ? ' is-active' : ''}`}
       >
         <GearIcon />
       </Link>

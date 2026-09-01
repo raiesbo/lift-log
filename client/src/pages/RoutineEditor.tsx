@@ -129,7 +129,7 @@ function RoutineEditor() {
   if (loaded && !routine) {
     return (
       <main className="routine-editor">
-        <Link to="/plan" className="routine-editor-back">
+        <Link to="/plan" className="back-link">
           <BackIcon />
           Plan
         </Link>
@@ -163,7 +163,7 @@ function RoutineEditor() {
 
   return (
     <main className="routine-editor">
-      <Link to="/plan" className="routine-editor-back">
+      <Link to="/plan" className="back-link">
         <BackIcon />
         Plan
       </Link>
@@ -272,7 +272,7 @@ function RoutineEditor() {
 
       <section className="card">
         {armedDelete ? (
-          <div className="routine-delete">
+          <div className="routine-delete-confirm">
             <span className="routine-delete-actions">
               <button type="button" className="btn is-danger" onClick={handleDelete}>
                 Delete routine

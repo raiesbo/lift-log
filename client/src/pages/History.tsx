@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
 import TrendCharts from '../components/TrendCharts'
@@ -78,6 +78,9 @@ function History() {
           <div className="empty">
             <EmptyStateIcon />
             <p>No workouts logged yet — sets you add will show up here.</p>
+            <Link to="/" className="btn">
+              Log your first set
+            </Link>
           </div>
         </div>
       ) : (

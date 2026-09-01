@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
+import { formatShortDate } from '../lib/formatDate'
 import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
 import './CalendarHeatmap.css'
 
@@ -52,11 +53,23 @@ function CalendarHeatmap({
   return (
     <div className="calendar-heatmap">
       <div className="calendar-heatmap-header">
-        <button type="button" onClick={onPrevMonth} disabled={!canGoPrev} aria-label="Previous month">
+        <button
+          type="button"
+          className="icon-button calendar-heatmap-nav"
+          onClick={onPrevMonth}
+          disabled={!canGoPrev}
+          aria-label="Previous month"
+        >
           <PrevIcon />
         </button>
         <h3>{grid.label}</h3>
-        <button type="button" onClick={onNextMonth} disabled={!canGoNext} aria-label="Next month">
+        <button
+          type="button"
+          className="icon-button calendar-heatmap-nav"
+          onClick={onNextMonth}
+          disabled={!canGoNext}
+          aria-label="Next month"
+        >
           <NextIcon />
         </button>
       </div>
@@ -75,9 +88,16 @@ function CalendarHeatmap({
 
             const activity = cell.activity
             const level = activity ? levelForVolume(activity.volume, maxVolume) : 0
+            // The day number is the only thing that tells one square from another, and `title`
+            // is hover-only — so it can't be what carries the date on a phone.
+            const dayNumber = Number(cell.date.slice(8))
 
             if (!activity) {
-              return <div key={key} className="heat-cell" data-level={level} title={cell.date} />
+              return (
+                <div key={key} className="heat-cell" data-level={level}>
+                  {dayNumber}
+                </div>
+              )
             }
 
             return (
@@ -86,9 +106,11 @@ function CalendarHeatmap({
                 type="button"
                 className="heat-cell"
                 data-level={level}
-                title={`${cell.date} · ${activity.volume}kg`}
+                aria-label={`${formatShortDate(cell.date)} — ${activity.volume}kg, open this workout`}
                 onClick={() => onSelectDay(activity.workoutId)}
-              />
+              >
+                {dayNumber}
+              </button>
             )
           }),
         )}

@@ -62,35 +62,6 @@
   margin: 0;
 }
 
-.settings-drawer-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--space-10);
-  height: var(--space-10);
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--text-h);
-  cursor: pointer;
-  transition: background-color 0.15s, transform 0.1s;
-}
-
-.settings-drawer-close:hover {
-  background: var(--surface-hover);
-}
-
-.settings-drawer-close:active {
-  transform: scale(0.94);
-}
-
-.settings-drawer-close:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .settings-drawer-body {
   display: flex;
   flex-direction: column;
@@ -107,8 +78,8 @@
 
 /*
  * Shared vocabulary for the setting components in this drawer (BodyweightSetting,
- * ThemeSetting, DataSettings) — a labelled control on one line, with optional
- * explanatory text beneath.
+ * ThemeSetting, DataSettings) — a labelled control on one line. The `.setting-hint`
+ * beneath it is in index.css, since the Plan page and the routine editor use it too.
  */
 .setting-row {
   display: flex;
@@ -122,22 +93,6 @@
   font-size: var(--text-base);
   font-weight: 500;
   color: var(--text-h);
-}
-
-.setting-hint {
-  margin-top: var(--space-3);
-  font-size: var(--text-xs);
-  line-height: 145%;
-  color: var(--text);
-}
-
-.setting-hint.is-warning {
-  color: var(--danger);
-}
-
-.setting-hint.is-error {
-  color: var(--danger);
-  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

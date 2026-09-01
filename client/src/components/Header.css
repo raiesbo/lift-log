@@ -29,47 +29,27 @@
   margin-right: var(--space-3);
 }
 
-.app-header-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-10);
-  height: var(--space-10);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  color: var(--text-h);
-  transition: background-color 0.15s, transform 0.1s;
-}
-
-.app-header-icon:hover {
-  background: var(--surface-hover);
-}
-
-.app-header-icon:active {
-  transform: scale(0.94);
-}
-
-.app-header-icon:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.app-header-icon.is-active {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 /* Sized to the gear rather than to the text, so the tap target is thumb-sized. */
 .app-header-nav a {
   display: flex;
   align-items: center;
   min-height: var(--space-10);
   padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
   text-decoration: none;
+  transition: color 0.15s;
+}
+
+.app-header-nav a:hover {
+  color: var(--text-h);
+}
+
+.app-header-nav a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Four tabs plus the wordmark and the gear don't fit on a phone; the mark stays, the word goes. */
@@ -84,6 +64,23 @@
 
   .app-header-brand span {
     display: none;
+  }
+}
+
+/*
+ * Dropping the wordmark isn't enough at 320px — four tabs plus the gear still overflowed and
+ * the whole page scrolled sideways. The gutters and the gaps give way before the tabs do,
+ * since each tab keeps its own 40px-tall target.
+ */
+@media (max-width: 360px) {
+  .app-header {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
+  .app-header-nav {
+    gap: var(--space-1);
+    margin-right: var(--space-2);
   }
 }
 

@@ -17,6 +17,9 @@ const TOOLTIP_STYLE = {
 }
 const TOOLTIP_LABEL_STYLE = { color: 'var(--text-h)', fontWeight: 600, marginBottom: 'var(--space-1)' }
 const AXIS_TICK = { fill: 'var(--text)', fontSize: 12 }
+// Recharts animates series on mount with no regard for the motion preference the rest of the
+// app honours in CSS. Read once at module load, like ExerciseOptions' capability check.
+const ANIMATE = !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 interface TrendChartsProps {
   activityByDate: Map<string, DailyActivity>
@@ -61,7 +64,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
               labelFormatter={(value) => formatShortDate(String(value))}
               formatter={(value) => [`${value}kg`, 'Volume']}
             />
-            <Line type="monotone" dataKey="volume" stroke="var(--accent)" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="volume" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
           </LineChart>
         </ResponsiveContainer>
       </section>
@@ -80,7 +83,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
               labelFormatter={(value) => formatShortDate(String(value))}
               formatter={(value) => [`${value} workout${value === 1 ? '' : 's'}`, 'Sessions']}
             />
-            <Bar dataKey="workoutCount" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="workoutCount" fill="var(--accent)" radius={[4, 4, 0, 0]} isAnimationActive={ANIMATE} />
           </BarChart>
         </ResponsiveContainer>
       </section>
@@ -113,7 +116,14 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
                 labelFormatter={(value) => formatShortDate(String(value))}
                 formatter={(value) => [isReps ? `${value} reps` : `${value}kg`, progressTitle]}
               />
-              <Line type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--accent)' }} />
+              <Line
+                type="monotone"
+                dataKey="value"
+                stroke="var(--accent)"
+                strokeWidth={2}
+                dot={{ r: 3, fill: 'var(--accent)' }}
+                isAnimationActive={ANIMATE}
+              />
             </LineChart>
           </ResponsiveContainer>
         )}

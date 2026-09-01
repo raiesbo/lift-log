@@ -42,7 +42,7 @@ function SessionSets({ exerciseGroups, onRemoveSet, highlightId }: SessionSetsPr
                   {onRemoveSet && (
                     <button
                       type="button"
-                      className="set-remove"
+                      className="icon-button"
                       onClick={() => onRemoveSet(workoutSet.id)}
                       aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
                     >
