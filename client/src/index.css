@@ -105,23 +105,6 @@
    */
   --app-width: 480px;
 
-  /*
-   * Height of the signage strip. The rail's revealed bay hangs off it, so it has to be a value
-   * the CSS can name — but deriving it from the tokens gets it wrong (the framed gear is not
-   * border-box, so it is 42px, not 40px), and a stale guess would float the bay's sign two
-   * pixels under the header. `AppLayout` measures the header and writes this, so it stays true
-   * whatever the strip ends up holding. This value is only the pre-measurement default.
-   */
-  --header-h: 75px;
-
-  /*
-   * Motion. Confident arrival, quick departure: things enter on a deceleration a hand would
-   * make and leave on an acceleration, because only the arrival is read. The stamp keeps its
-   * own 2.6s hold, which is a duration rather than a curve.
-   */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-
   /* ── Semantic: dark, the scene the product is designed for ─────────────────── */
   --mat: var(--mat-900);
   --placard: var(--mat-850);
@@ -243,8 +226,6 @@ html {
    */
   scrollbar-gutter: stable;
   scrollbar-color: var(--rule-strong) transparent;
-  /* Keep a horizontal swipe on the rail from being read as a browser back gesture. */
-  overscroll-behavior-x: none;
 }
 
 body {

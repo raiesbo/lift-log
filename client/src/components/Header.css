@@ -24,7 +24,6 @@
 }
 
 .app-header-nav {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -50,27 +49,6 @@
   color: var(--ink-2);
   text-decoration: none;
   transition: color 0.12s;
-}
-
-.app-header-nav a.is-active {
-  color: var(--ink);
-}
-
-/*
- * The tab you are dragging toward lights up on the way, so the signage confirms the
- * destination before the room arrives. `--tab-t` is 0 or 1 from the class and interpolated
- * inline by the rail during a drag; where `color-mix` is missing the class alone still
- * switches it, which is the whole state the app had before.
- */
-@supports (color: color-mix(in oklab, red, blue)) {
-  .app-header-nav a,
-  .app-header-nav a.is-active {
-    color: color-mix(in oklab, var(--ink) calc(var(--tab-t, 0) * 100%), var(--ink-2));
-  }
-
-  .app-header-nav a.is-active {
-    --tab-t: 1;
-  }
 }
 
 .app-header-nav a:hover {
@@ -117,30 +95,17 @@
 /*
  * The current tab is marked by a painted floor-tape stub under it, not by coloured text: the
  * signal is a fill in this system and yellow type on the mat fails contrast in the light theme.
- *
- * It is one strip of tape that runs along the rule rather than four that switch on and off,
- * because it is the only thing continuously present through a page change — so it is what
- * explains where you went. `useNavRail` sets it frame by frame under a drag; every other time
- * it transitions here. Width travels with it: the tabs are different lengths, and a stub that
- * kept one width would stop marking the tab it belongs to.
  */
-.nav-stub {
+.app-header-nav a.is-active {
+  color: var(--ink);
+}
+
+.app-header-nav a.is-active::after {
+  content: '';
   position: absolute;
   left: 0;
+  right: 0;
   bottom: 4px;
-  /*
-   * A fixed base the stub is scaled *down* from, never up, so the tape stays crisp at every
-   * tab width. `STUB_BASE` in Header.tsx is this number — change one and change the other.
-   * Length rides on the transform with position, because transitioning `width` would relayout
-   * the header on every frame of a drag.
-   */
-  width: 100px;
   height: 2px;
-  transform: scaleX(0);
-  transform-origin: left center;
   background: var(--signal);
-  pointer-events: none;
-  transition-property: transform;
-  transition-duration: 0ms;
-  transition-timing-function: var(--ease-out);
 }

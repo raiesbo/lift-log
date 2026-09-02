@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import RoutineRow from '../components/RoutineRow'
 import { exerciseName } from '../lib/exerciseCatalog'
 import { formatPlanDate } from '../lib/formatDate'
 import { todayISO } from '../lib/workoutDay'
 import { routineForDay, usePlanStore } from '../store/planStore'
-import { RailLink } from '../components/RailLink'
-import { useRailNavigate } from '../layout/railNav'
 import './Plan.css'
 
 function CalendarIcon() {
@@ -50,7 +49,7 @@ function exerciseSummary(exerciseTypeIds: string[]): string {
 }
 
 function Plan() {
-  const railNavigate = useRailNavigate()
+  const navigate = useNavigate()
   const {
     routines,
     plannedDays,
@@ -101,7 +100,7 @@ function Plan() {
 
     const id = await createRoutine(name)
     setNewName(null)
-    railNavigate(`/plan/routines/${id}`)
+    navigate(`/plan/routines/${id}`)
   }
 
   async function handleAssign(event: React.FormEvent) {
@@ -223,13 +222,13 @@ function Plan() {
                 meta={exerciseSummary(exerciseTypeIds)}
                 exerciseTypeIds={exerciseTypeIds}
                 action={
-                  <RailLink
+                  <Link
                     to={`/plan/routines/${routine.id}`}
                     className="icon-button"
                     aria-label={`Edit ${routine.name}`}
                   >
                     <EditIcon />
-                  </RailLink>
+                  </Link>
                 }
                 footer={
                   armedDelete === routine.id ? (

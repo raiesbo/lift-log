@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
 import TrendCharts from '../components/TrendCharts'
 import { parseISODate, toISODate } from '../lib/date'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
-import { RailLink } from '../components/RailLink'
-import { useRailNavigate } from '../layout/railNav'
 import './History.css'
 
 function EmptyStateIcon() {
@@ -28,7 +27,7 @@ function monthKey(year: number, month: number): string {
 }
 
 function History() {
-  const railNavigate = useRailNavigate()
+  const navigate = useNavigate()
   const { activityByDate, rangeStart, hasMoreActivity, loadRecentActivity, loadMoreActivity } = useHistoryStore(
     useShallow((state) => ({
       activityByDate: state.activityByDate,
@@ -82,9 +81,9 @@ function History() {
           <div className="empty">
             <EmptyStateIcon />
             <p>No workouts logged yet — sets you add will show up here.</p>
-            <RailLink to="/" className="btn">
+            <Link to="/" className="btn">
               Log your first set
-            </RailLink>
+            </Link>
           </div>
         </div>
       ) : (
@@ -97,7 +96,7 @@ function History() {
             canGoNext={canGoNext}
             onPrevMonth={handlePrevMonth}
             onNextMonth={handleNextMonth}
-            onSelectDay={(workoutId) => railNavigate(`/history/${workoutId}`)}
+            onSelectDay={(workoutId) => navigate(`/history/${workoutId}`)}
           />
         </section>
       )}
