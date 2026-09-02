@@ -1,86 +1,123 @@
+/*
+ * This placard's head carries an action, so the strip is built here rather than by the
+ * `.placard > h2:first-child` rule in index.css — that selector cannot reach an h2 wrapped in
+ * a header row, which is exactly why this one panel shipped without a strip at first.
+ */
 .today-plan-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-5);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-5);
+  border-bottom: 1px solid var(--rule);
 }
 
 .today-plan-header h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
   margin: 0;
+  padding-block: var(--space-2);
+  font-family: var(--condensed);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink);
 }
 
+/* Fixed-scale registration: the count is tabular so 1/7 and 11/17 sit on the same measure. */
 .today-plan-progress {
+  font-family: var(--condensed);
   font-size: var(--text-sm);
-  color: var(--text);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
   margin: 0 0 var(--space-3);
 }
 
 .today-plan-prompt {
   font-size: var(--text-sm);
-  color: var(--text);
+  color: var(--ink-2);
 }
 
-.today-plan-prompt a {
-  color: var(--accent);
-}
+/* Inherits the global link treatment: ink type, signal underline. */
 
 .today-plan-start {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
+  gap: var(--space-2);
+  font-family: var(--condensed);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
 }
 
+/* No gap: the rows are a taped run, and space between them would re-box each one. */
 .today-plan-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-/* The whole line is the tap target, so picking the next exercise is a one-thumb move mid-set. */
+/*
+ * The whole line is the tap target, so picking the next exercise is a one-thumb move mid-set.
+ *
+ * These rows were bordered boxes at first, which put a second container inside the placard —
+ * against OWN-WORLD ("floor-tape rules divide regions, not card borders") and against this
+ * file's own one-container law. The border was also only 2.3:1 against the row ground, so it
+ * was not even carrying the affordance it was defended as. Rows are divided by tape rules now
+ * and the hit area runs the full bleed of the placard, which makes the target larger rather
+ * than smaller.
+ */
 .today-plan-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: 100%;
-  min-height: var(--space-10);
-  padding: var(--space-2) var(--space-3);
+  width: calc(100% + 2 * var(--space-5));
+  margin-inline: calc(-1 * var(--space-5));
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-5);
   font: inherit;
   font-size: var(--text-base);
   font-weight: 500;
   text-align: left;
-  color: var(--text-h);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-radius: 0;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+/* The tape between rows. */
+.today-plan-list li + li .today-plan-row {
+  border-top: 1px solid var(--rule-row);
 }
 
 .today-plan-row:hover {
-  background: var(--surface-hover);
-}
-
-.today-plan-row:active {
-  transform: scale(0.99);
+  background: var(--placard-raised);
 }
 
 .today-plan-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
 }
 
+/* Done is carried by the filled stamp and quieted ink — the row itself never changed shape. */
 .today-plan-row.is-done {
-  color: var(--text);
-  background: none;
-  border-color: transparent;
+  color: var(--ink-3);
 }
 
+/* Square, like a checkbox stamped on a placard — not a pill. */
 .today-plan-check {
   display: flex;
   align-items: center;
@@ -88,14 +125,14 @@
   flex: none;
   width: var(--space-5);
   height: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  color: var(--gray-0);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  color: var(--signal-ink);
 }
 
 .today-plan-row.is-done .today-plan-check {
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
+  background: var(--signal);
+  border-color: var(--signal);
 }
 
 /*

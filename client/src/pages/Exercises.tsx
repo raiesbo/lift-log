@@ -23,7 +23,7 @@ function Exercises() {
 
       <div className="exercise-library-groups">
         {CATALOG_GROUPS.map(([group, exercises]) => (
-          <details key={group} className="card exercise-library-group">
+          <details key={group} className="placard exercise-library-group">
             <summary className="exercise-library-summary">
               <ChevronIcon />
               <h2>{MUSCLE_GROUP_LABELS[group]}</h2>

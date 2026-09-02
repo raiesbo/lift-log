@@ -12,10 +12,10 @@
   width: var(--space-12);
   height: var(--space-12);
   padding: var(--space-1);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: var(--mat);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .exercise-art.is-lg {
@@ -24,7 +24,7 @@
   height: auto;
   aspect-ratio: 1;
   padding: var(--space-2);
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .exercise-art-rig {
@@ -37,7 +37,7 @@
 }
 
 .exercise-art-highlight {
-  stroke: var(--accent);
+  stroke: var(--signal-line);
   stroke-width: 3;
 }
 

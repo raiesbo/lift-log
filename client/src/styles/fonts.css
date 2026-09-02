@@ -1,0 +1,58 @@
+/*
+ * Self-hosted, latin subset only, bundled rather than linked. A CDN <link> would make the
+ * lettering a network dependency in an app whose whole claim is that it works in a basement
+ * with no signal; `vite.config.ts` widens workbox's glob to precache these.
+ *
+ * Barlow is a DIN-lineage grotesque — the lettering tradition of machine placards, hazard
+ * labels and equipment marking, which is the world this app is built from. The condensed cut
+ * carries labels and section marks; the regular cut sets every number, because the numbers are
+ * the content and a condensed face makes them harder to read at arm's length, not easier.
+ */
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-condensed-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/barlow-condensed-700.woff2') format('woff2');
+}

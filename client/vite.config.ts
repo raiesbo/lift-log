@@ -20,13 +20,18 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
+        // Workbox's default glob is `**/*.{js,wasm,css,html}`, so the self-hosted
+        // woff2 files would be fetched from the network on first paint and simply
+        // never arrive offline — the app would lose its lettering in exactly the
+        // basement-gym case it exists for. Widening the glob is what precaches them.
+        globPatterns: ["**/*.{js,wasm,css,html,woff2}"],
       },
       manifest: {
         name: "Lift Log",
         short_name: "Lift Log",
         description: "Track your lifts, fully offline.",
-        theme_color: "#0070f3",
-        background_color: "#ffffff",
+        theme_color: "#16181a",
+        background_color: "#16181a",
         display: "standalone",
         start_url: "/",
         scope: "/",

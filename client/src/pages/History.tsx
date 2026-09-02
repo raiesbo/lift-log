@@ -77,7 +77,7 @@ function History() {
       </div>
 
       {activityByDate.size === 0 ? (
-        <div className="card">
+        <div className="placard">
           <div className="empty">
             <EmptyStateIcon />
             <p>No workouts logged yet — sets you add will show up here.</p>
@@ -87,7 +87,7 @@ function History() {
           </div>
         </div>
       ) : (
-        <section className="card history-calendar">
+        <section className="placard history-calendar">
           <CalendarHeatmap
             activityByDate={activityByDate}
             year={viewed.year}

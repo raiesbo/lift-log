@@ -32,7 +32,7 @@ interface TodayPlanProps {
 function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: TodayPlanProps) {
   if (!routine) {
     return (
-      <section className="card today-plan">
+      <section className="placard today-plan">
         {/* Titled like its populated form, so the page keeps three named blocks either way. */}
         <h2>Today&apos;s plan</h2>
         {routines.length === 0 ? (
@@ -67,7 +67,7 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
   const doneCount = routine.exercises.filter((entry) => doneIds.has(entry.exerciseTypeId)).length
 
   return (
-    <section className="card today-plan">
+    <section className="placard today-plan">
       <div className="today-plan-header">
         <h2>
           Today&apos;s plan <span className="title-qualifier">· {routine.name}</span>

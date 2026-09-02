@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
-  color: var(--text);
+  color: var(--ink-2);
 }
 
 .bodyweight-input input {

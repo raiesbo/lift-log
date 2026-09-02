@@ -1,6 +1,6 @@
 /*
  * Two units, not four peer rows: `.log-subject` is what you're about to do, `.log-entry` is
- * what you're recording. The break between them is what makes the weight/reps/submit block
+ * what you're recording. The break between them is what makes the readouts and the yellow bar
  * findable in the ten seconds between sets, which is the only moment this page is used.
  */
 .log-form {
@@ -18,16 +18,19 @@
 .log-entry {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .log-form label {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
+  gap: var(--space-2);
+}
+
+/* The vinyl-cut label above a control: signage names the field, the field holds the data. */
+.log-field-label {
+  font-size: var(--text-micro);
+  color: var(--ink-3);
 }
 
 .exercise-field {
@@ -36,13 +39,105 @@
   gap: var(--space-2);
 }
 
+/*
+ * Quieted deliberately. The placard's head strip is the rack label naming the exercise, so this
+ * control reads as the thing that *changes* it rather than a second, louder statement of the
+ * same name — they sit 60px apart in one band and were saying it twice. Scoped to this page:
+ * History's picker is the only thing naming its own subject and stays at full strength.
+ */
 .exercise-field .exercise-select {
   flex: 1;
   /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
   min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
 }
 
-/* Reference, not input: one dense line under the picker rather than a panel of its own. */
+/*
+ * THE READOUT. Weight and reps are the two numbers this whole app exists to capture, so they
+ * are set at instrument scale on their own recessed panel rather than as two ordinary text
+ * inputs. The panel is inset (darker than the placard, like a cut-out window in it) so the
+ * figure inside reads as a value shown rather than a box to fill.
+ */
+.log-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.log-field-input {
+  width: 100%;
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  font-family: var(--sans);
+  background: var(--mat);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  transition: border-color 0.12s, box-shadow 0.12s;
+  /* The spinners fight a thumb and steal width the numeral needs. */
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.log-field-input::-webkit-outer-spin-button,
+.log-field-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/*
+ * An empty field must never read as a logged zero — at 40px, in a dim room, a placeholder "0"
+ * is indistinguishable from a value. Dimming it bought that clarity at 1.7:1, i.e. by making
+ * it invisible; an em dash solves it by *form* instead, and can therefore sit at full label
+ * strength. It has to be set at the readout's own scale, though: at label size the two panels
+ * stopped reading as instruments in the resting state, which is the state the first viewport
+ * ships in.
+ */
+.log-field-input::placeholder {
+  color: var(--ink-3);
+  font-size: var(--text-readout);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.log-field-input:focus-visible {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-wash);
+}
+
+/* Stamped on the panel beside the figure, the way a unit is marked on a real gauge. */
+.log-field-unit {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  font-family: var(--condensed);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.log-form-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* The one saturated element on the screen, at thumb height, full width. */
+.log-submit {
+  min-height: var(--space-12);
+  font-size: var(--text-md);
+}
+
+/*
+ * Reference, not input: one dense line under the picker rather than a panel of its own.
+ * Fixed-scale registration — every figure here is tabular, so last session's numbers stack
+ * into readable columns and progression is visible before it is read.
+ */
 .last-session {
   display: flex;
   flex-wrap: wrap;
@@ -50,13 +145,16 @@
   gap: 0 var(--space-2);
   padding-inline: var(--space-1);
   font-size: var(--text-sm);
-  line-height: 165%;
+  line-height: 1.7;
 }
 
 .last-session-label {
-  font-size: var(--text-xs);
-  font-weight: 500;
-  color: var(--text);
+  font-family: var(--condensed);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
 }
 
 .last-session-sets {
@@ -67,29 +165,14 @@
   flex-wrap: wrap;
   gap: 0 var(--space-2);
   font-weight: 500;
-  color: var(--text-h);
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 
 /* Leads the value rather than trailing it, so a wrap can't strand a separator at line end. */
 .last-session-sets li:not(:first-child)::before {
-  content: '•';
+  content: '·';
   margin-right: var(--space-2);
-  color: var(--text-muted);
-  font-weight: 400;
-}
-
-.log-form-row {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.log-form-row label {
-  flex: 1;
-  min-width: 0;
-}
-
-.log-form .btn {
-  min-height: var(--space-12);
-  font-size: var(--text-base);
+  color: var(--rule-strong);
 }

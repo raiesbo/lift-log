@@ -10,7 +10,7 @@ export function getInitialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#09090b' }
+const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#d5d2ca', dark: '#15171a' }
 
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme

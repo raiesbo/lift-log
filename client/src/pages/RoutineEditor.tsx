@@ -133,7 +133,7 @@ function RoutineEditor() {
           <BackIcon />
           Plan
         </Link>
-        <div className="card">
+        <div className="placard">
           <div className="empty">
             <EmptyStateIcon />
             <p>This routine couldn&apos;t be found — it may have been deleted.</p>
@@ -172,7 +172,7 @@ function RoutineEditor() {
 
       {/* Name and exercises are one editing unit; they sit tighter than the page's interval. */}
       <div className="page-group">
-        <section className="card">
+        <section className="placard">
           <label className="routine-name-field">
             Name
             <input
@@ -198,7 +198,7 @@ function RoutineEditor() {
           </label>
         </section>
 
-        <section className="card">
+        <section className="placard">
           <h2>Exercises</h2>
 
           {routine.exercises.length === 0 ? (
@@ -257,7 +257,7 @@ function RoutineEditor() {
           )}
 
           {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
-          <label className="routine-add-field card-footer">
+          <label className="routine-add-field placard-footer">
             Add an exercise
             <select
               className="control exercise-select"
@@ -277,7 +277,7 @@ function RoutineEditor() {
 
       <div className="section-break">
         {armedDelete ? (
-          <div className="routine-delete-confirm">
+          <div className="routine-delete-confirm hazard-zone">
             <span className="routine-delete-actions">
               <button type="button" className="btn is-danger" onClick={handleDelete}>
                 Delete routine

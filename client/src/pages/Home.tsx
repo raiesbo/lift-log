@@ -46,6 +46,7 @@ function Home() {
   const [reps, setReps] = useState('')
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
+  const currentExercise = EXERCISE_CATALOG.find((entry) => entry.id === exerciseTypeId)?.name ?? 'Log a set'
   const weightInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -62,7 +63,7 @@ function Home() {
 
   useEffect(() => {
     if (!justAddedId) return
-    const timeout = setTimeout(() => setJustAddedId(null), 1200)
+    const timeout = setTimeout(() => setJustAddedId(null), 2600)
     return () => clearTimeout(timeout)
   }, [justAddedId])
 
@@ -99,13 +100,17 @@ function Home() {
 
   return (
     <main className="page">
-      <section className="card">
-        <h1>Log a set</h1>
+      {/* The head strip is the rack label: it names the exercise you are about to load. */}
+      <section className="placard">
+        <h1>
+          {currentExercise}
+          <span className="title-qualifier">· Log a set</span>
+        </h1>
 
         <form className="log-form" onSubmit={handleSubmit}>
           <div className="log-subject">
             <label>
-              Exercise
+              <span className="stencil log-field-label">Exercise</span>
               <div className="exercise-field">
                 <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
                 <select
@@ -132,31 +137,36 @@ function Home() {
             )}
           </div>
 
+          {/* The two readouts are the instrument: sized to be read at arm's length, in a dim
+              room, by someone who is not looking carefully. */}
           <div className="log-entry">
             <div className="log-form-row">
-              <label>
-                Weight (kg)
+              <label className="log-field">
+                <span className="stencil log-field-label">Weight</span>
                 <input
                   ref={weightInput}
-                  className="control"
+                  className="readout log-field-input"
                   type="number"
                   inputMode="decimal"
                   min="0"
                   step="0.5"
+                  placeholder="—"
                   value={weight}
                   onChange={(event) => setWeight(event.target.value)}
                   required={!isBodyweight}
                 />
+                <span className="log-field-unit">kg</span>
               </label>
 
-              <label>
-                Reps
+              <label className="log-field">
+                <span className="stencil log-field-label">Reps</span>
                 <input
-                  className="control"
+                  className="readout log-field-input"
                   type="number"
                   inputMode="numeric"
                   min="1"
                   step="1"
+                  placeholder="—"
                   value={reps}
                   onChange={(event) => setReps(event.target.value)}
                   required
@@ -164,24 +174,17 @@ function Home() {
               </label>
             </div>
 
-            <button type="submit" className="btn is-primary">
+            <button type="submit" className="btn is-primary log-submit">
               Add set
             </button>
           </div>
         </form>
       </section>
 
-      <TodayPlan
-        routine={todayRoutine}
-        routines={routines}
-        doneIds={doneIds}
-        onSelect={selectFromPlan}
-        onApply={(routineId) => assignRoutine(todayISO(), routineId)}
-        onClear={() => unassignDate(todayISO())}
-      />
-
-      {/* The record, not a tool — the wider interval is what separates it from the two above. */}
-      <section className="card section-break">
+      {/* The log sits directly under the form: what you just recorded, where you just recorded
+          it. The plan is a between-exercise consultation, not a between-set one, so it takes
+          the wider interval and the lower position. */}
+      <section className="placard">
         <h2>
           Today&apos;s workout <span className="title-qualifier">· {todayLabel()}</span>
         </h2>
@@ -195,6 +198,17 @@ function Home() {
           <SessionSets exerciseGroups={exerciseGroups} onRemoveSet={removeSet} highlightId={justAddedId} />
         )}
       </section>
+
+      <div className="section-break">
+        <TodayPlan
+          routine={todayRoutine}
+          routines={routines}
+          doneIds={doneIds}
+          onSelect={selectFromPlan}
+          onApply={(routineId) => assignRoutine(todayISO(), routineId)}
+          onClear={() => unassignDate(todayISO())}
+        />
+      </div>
     </main>
   )
 }

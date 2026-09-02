@@ -48,11 +48,11 @@ function WorkoutDetail() {
       </div>
 
       {detailWorkout ? (
-        <section className="card">
+        <section className="placard">
           <SessionSets exerciseGroups={detailExerciseGroups} />
         </section>
       ) : (
-        <div className="card">
+        <div className="placard">
           <div className="empty">
             <EmptyStateIcon />
             <p>This workout couldn&apos;t be found — it may have been removed.</p>

@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-02T00:00:00Z",
+  "title": "Design System: Lift Log",
+  "extensions": {
+    "colorMeta": {
+      "signal-500": {
+        "role": "primary",
+        "displayName": "Safety Yellow",
+        "canonical": "#f5c518",
+        "tonalRamp": ["#3d3000", "#5c4900", "#7a6100", "#997a00", "#b58900", "#d4a800", "#f5c518", "#fbe89b"]
+      },
+      "signal-ink": {
+        "role": "primary",
+        "displayName": "Signal Ink",
+        "canonical": "#1a1a14",
+        "tonalRamp": ["#0d0d0a", "#1a1a14", "#33332a", "#4d4d40", "#666656", "#99998a", "#c2c2b8", "#e8e8e0"]
+      },
+      "hazard-600": {
+        "role": "secondary",
+        "displayName": "Hazard Red",
+        "canonical": "#c0392b",
+        "tonalRamp": ["#3b120d", "#5c1c14", "#7d271c", "#9c2c20", "#c0392b", "#d9432c", "#f2705a", "#f9b6a8"]
+      },
+      "mat-900": {
+        "role": "neutral",
+        "displayName": "Rubber Mat",
+        "canonical": "#1a1917",
+        "tonalRamp": ["#131211", "#1a1917", "#232120", "#2d2a28", "#403c39", "#55504b", "#6b655e", "#9a938b"]
+      },
+      "mat-850": {
+        "role": "neutral",
+        "displayName": "Placard",
+        "canonical": "#232120",
+        "tonalRamp": ["#131211", "#1a1917", "#232120", "#2d2a28", "#55504b", "#9a938b", "#d5d2ca", "#f2f0ea"]
+      },
+      "mat-700": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#403c39",
+        "tonalRamp": ["#131211", "#232120", "#403c39", "#55504b", "#6b655e", "#9a938b", "#b8b4aa", "#e6e3db"]
+      },
+      "mat-550": {
+        "role": "neutral",
+        "displayName": "Row Rule",
+        "canonical": "#6b655e",
+        "tonalRamp": ["#131211", "#232120", "#403c39", "#55504b", "#6b655e", "#9a938b", "#b0a9a1", "#e6e3db"]
+      },
+      "mat-600": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#55504b",
+        "tonalRamp": ["#131211", "#1a1917", "#2d2a28", "#403c39", "#55504b", "#9a938b", "#b8b4aa", "#f2f0ea"]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "canonical": "#eceae4",
+        "tonalRamp": ["#131211", "#2d2a28", "#55504b", "#9a938b", "#b8b4aa", "#d5d2ca", "#eceae4", "#f8f7f4"]
+      },
+      "pitch": {
+        "role": "neutral",
+        "displayName": "Pitch",
+        "canonical": "#1a1815",
+        "tonalRamp": ["#0d0c0a", "#1a1815", "#2d2a28", "#403c39", "#6b655e", "#9a938b", "#c9c5bc", "#eceae4"]
+      }
+    },
+    "typographyMeta": {
+      "readout": { "displayName": "Readout", "purpose": "The instrument numerals: weight and reps on their recessed panels, read at arm's length. Tabular, and the size of the em-dash placeholder too." },
+      "display": { "displayName": "Display", "purpose": "Page titles." },
+      "headline": { "displayName": "Headline", "purpose": "Second-rank titles; converts to the condensed head strip when it is a placard's first child." },
+      "title": { "displayName": "Head Strip", "purpose": "Placard head strips, brand mark, section marks. The vinyl-cut voice." },
+      "body": { "displayName": "Body", "purpose": "All prose. 46ch in page heads, 32ch in empty states." },
+      "label": { "displayName": "Label", "purpose": "Field labels, nav tabs, buttons, back links, unit marks, badges. Condensed caps at 0.09em." }
+    },
+    "shadows": [
+      { "name": "placard", "value": "0 2px 6px rgba(10, 8, 6, 0.5)", "purpose": "The only shadow in the system. Offset and blur both, because a placard stands off the wall it is bolted to. Light theme: 0 2px 6px rgba(40, 36, 28, 0.18)." },
+      { "name": "focus-wash", "value": "0 0 0 2px rgba(245, 197, 24, 0.14)", "purpose": "Paired with a signal border on a focused input. A focus halo, not elevation." },
+      { "name": "focus-ring", "value": "outline: 2px solid #f5c518; outline-offset: 2px", "purpose": "The universal focus-visible treatment on buttons, links, nav tabs and icon buttons." }
+    ],
+    "motion": [
+      { "name": "stamp", "value": "2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards", "purpose": "The signature. A logged set lands washed in signal with its index filled solid, holds, then releases over the last quarter. The JS timer that flags the row runs the identical 2600ms." },
+      { "name": "tape-pull", "value": "transform 0.25s ease, visibility 0s linear 0.25s", "purpose": "The settings drawer slide and its backdrop fade. The only other gesture in the system." },
+      { "name": "tint", "value": "0.12s", "purpose": "Colour and border responses on hover/focus for buttons, controls, nav and rows." },
+      { "name": "press", "value": "transform 0.08s", "purpose": "The 1px downward translate on :active. A key press, never a lift." }
+    ],
+    "breakpoints": [
+      { "name": "app-column", "value": "480px" },
+      { "name": "header-wordmark-drop", "value": "460px" },
+      { "name": "history-gutter-trim", "value": "430px" },
+      { "name": "header-tighten", "value": "360px" },
+      { "name": "min-supported", "value": "320px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one saturated element on a screen: the action you came here to take. Full-width at thumb height on the Log page.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">ADD SET</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 16px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; border-radius: 3px; cursor: pointer; transition: background-color 0.12s, border-color 0.12s, transform 0.08s; } .ds-btn-primary { background: var(--signal, #f5c518); border: 1px solid var(--signal, #f5c518); color: var(--signal-ink, #1a1a14); } .ds-btn-primary:hover { background: var(--signal-400, #f7d24e); border-color: var(--signal-400, #f7d24e); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--signal, #f5c518); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The default control: raised placard fill, strong-rule edge, condensed caps.",
+      "html": "<button class=\"ds-btn-secondary\">EDIT ROUTINE</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink, #eceae4); background: var(--placard-raised, #2d2a28); border: 1px solid var(--rule-strong, #55504b); border-radius: 3px; cursor: pointer; transition: background-color 0.12s, border-color 0.12s, transform 0.08s; } .ds-btn-secondary:hover { background: var(--rule, #403c39); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--signal, #f5c518); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button (armed / commit)",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Quiet arms a destructive action, solid commits it. There are no dialogs in this app.",
+      "html": "<button class=\"ds-btn-danger-quiet\">DELETE ROUTINE</button> <button class=\"ds-btn-danger\">REALLY DELETE</button>",
+      "css": ".ds-btn-danger-quiet, .ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 16px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; border-radius: 3px; cursor: pointer; transition: background-color 0.12s, border-color 0.12s; } .ds-btn-danger-quiet { color: var(--hazard, #f2705a); background: none; border: 1px solid var(--rule, #403c39); } .ds-btn-danger-quiet:hover { background: var(--placard-raised, #2d2a28); border-color: var(--hazard, #f2705a); } .ds-btn-danger { color: #eceae4; background: var(--hazard-solid, #c0392b); border: 1px solid var(--hazard-solid, #c0392b); } .ds-btn-danger:hover { background: var(--hazard-solid-hover, #9c2c20); border-color: var(--hazard-solid-hover, #9c2c20); } .ds-btn-danger:focus-visible, .ds-btn-danger-quiet:focus-visible { outline: 2px solid var(--signal, #f5c518); outline-offset: 2px; }"
+    },
+    {
+      "name": "Readout Field",
+      "kind": "input",
+      "refersTo": "readout-field",
+      "description": "Weight and reps at instrument scale on a recessed panel, unit stamped like a mark on a gauge. The empty state is an em dash at readout scale, never a dimmed zero.",
+      "html": "<div class=\"ds-log-field\"><label class=\"ds-log-field-label\">WEIGHT</label><input class=\"ds-log-field-input\" type=\"number\" placeholder=\"—\" /><span class=\"ds-log-field-unit\">KG</span></div>",
+      "css": ".ds-log-field { position: relative; display: flex; flex-direction: column; gap: 8px; } .ds-log-field-label { font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-3, #9a938b); } .ds-log-field-input { width: 100%; min-height: 48px; padding: 8px 12px; box-sizing: border-box; font-family: var(--sans, 'Barlow', system-ui, sans-serif); font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; background: var(--mat, #1a1917); border: 1px solid var(--rule-strong, #55504b); border-radius: 3px; color: var(--ink, #eceae4); appearance: textfield; transition: border-color 0.12s, box-shadow 0.12s; } .ds-log-field-input::-webkit-inner-spin-button, .ds-log-field-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; } .ds-log-field-input::placeholder { color: var(--ink-3, #9a938b); font-size: 40px; font-weight: 600; opacity: 1; } .ds-log-field-input:focus-visible { outline: none; border-color: var(--signal, #f5c518); box-shadow: 0 0 0 2px var(--signal-wash, rgba(245,197,24,0.14)); } .ds-log-field-unit { position: absolute; right: 12px; bottom: 12px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-3, #9a938b); pointer-events: none; }"
+    },
+    {
+      "name": "Placard",
+      "kind": "card",
+      "refersTo": "placard",
+      "description": "The container. Its first h1/h2 automatically becomes a bleed-to-the-edges head strip; the footer closes it with a floor-tape rule carrying a short signal stub.",
+      "html": "<section class=\"ds-placard\"><h2>TODAY'S SESSION <span class=\"ds-title-qualifier\">Chest &amp; Triceps</span></h2><p class=\"ds-placard-body\">Bench Press · 3 sets logged</p><div class=\"ds-placard-footer\"><button class=\"ds-placard-action\">FINISH</button></div></section>",
+      "css": ".ds-placard { position: relative; background: var(--placard, #232120); border: 1px solid var(--rule, #403c39); border-radius: 4px; box-shadow: var(--shadow, 0 2px 6px rgba(10,8,6,0.5)); padding: 20px; color: var(--ink, #eceae4); font-family: var(--sans, 'Barlow', system-ui, sans-serif); } .ds-placard > h2:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: -20px -20px 20px; padding: 12px 20px; border-bottom: 1px solid var(--rule, #403c39); font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink, #eceae4); } .ds-title-qualifier { white-space: nowrap; font-family: var(--sans, 'Barlow', system-ui, sans-serif); font-size: 14px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--ink-2, #b0a9a1); } .ds-placard-body { margin: 0; font-size: 16px; line-height: 1.45; color: var(--ink-2, #b0a9a1); } .ds-placard-footer { position: relative; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule, #403c39); } .ds-placard-footer::before { content: ''; position: absolute; top: -1px; left: 0; width: 32px; height: 2px; background: var(--signal-line, #f5c518); } .ds-placard-action { min-height: 40px; padding: 8px 16px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink, #eceae4); background: var(--placard-raised, #2d2a28); border: 1px solid var(--rule-strong, #55504b); border-radius: 3px; cursor: pointer; } .ds-placard-action:hover { background: var(--rule, #403c39); }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "A strip of signage across the top of the room. The active tab is a painted floor-tape stub, never coloured text.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-header-brand\">LIFT LOG</span><nav class=\"ds-header-nav\"><a href=\"#\" class=\"ds-is-active\">LOG</a><a href=\"#\">PLAN</a><a href=\"#\">HISTORY</a></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: var(--mat, #1a1917); border-bottom: 1px solid var(--rule, #403c39); } .ds-header-brand { font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink, #eceae4); } .ds-header-nav { display: flex; align-items: center; gap: 12px; margin-left: auto; } .ds-header-nav a { position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 4px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-2, #b0a9a1); text-decoration: none; transition: color 0.12s; } .ds-header-nav a:hover { color: var(--ink, #eceae4); } .ds-header-nav a:focus-visible { outline: 2px solid var(--signal, #f5c518); outline-offset: 2px; } .ds-header-nav a.ds-is-active { color: var(--ink, #eceae4); } .ds-header-nav a.ds-is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: var(--signal, #f5c518); }"
+    },
+    {
+      "name": "Equipment Badge",
+      "kind": "chip",
+      "refersTo": "equipment-badge",
+      "description": "The stamped equipment mark beside an exercise name. Sits inline with the name, not as a flex sibling.",
+      "html": "<span class=\"ds-badge\">BARBELL</span>",
+      "css": ".ds-badge { display: inline-block; white-space: nowrap; padding: 1px 8px; border: 1px solid var(--rule, #403c39); border-radius: 2px; background: var(--placard-raised, #2d2a28); color: var(--ink-2, #b0a9a1); font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }"
+    },
+    {
+      "name": "Stamped Set Row",
+      "kind": "custom",
+      "refersTo": "placard",
+      "description": "The signature interaction. A logged set lands washed in signal with its index filled solid, holds 2.6s, then releases. Reduced motion drops the travel and keeps the lit state.",
+      "html": "<ul class=\"ds-set-list\"><li><span class=\"ds-set-badge\">1</span><span class=\"ds-set-value\">80 kg × 8</span></li><li class=\"ds-is-new\"><span class=\"ds-set-badge\">2</span><span class=\"ds-set-value\">80 kg × 7</span></li></ul>",
+      "css": ".ds-set-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-family: var(--sans, 'Barlow', system-ui, sans-serif); } .ds-set-list li { display: flex; align-items: center; gap: 12px; min-height: 40px; padding-inline: 8px; margin-inline: -8px; font-size: 18px; border-radius: 2px; } .ds-set-list li + li { border-top: 1px solid var(--rule-row, #6b655e); } .ds-set-badge { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 2px; background: var(--placard-raised, #2d2a28); border: 1px solid var(--rule, #403c39); color: var(--ink-3, #9a938b); font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-set-value { flex-grow: 1; color: var(--ink, #eceae4); font-weight: 500; font-variant-numeric: tabular-nums; } .ds-set-list li.ds-is-new { animation: ds-set-stamped 2.6s cubic-bezier(0.16,1,0.3,1) forwards; } .ds-set-list li.ds-is-new .ds-set-badge { animation: ds-badge-stamped 2.6s cubic-bezier(0.16,1,0.3,1) forwards; } @keyframes ds-set-stamped { 0% { background: var(--signal-wash, rgba(245,197,24,0.14)); transform: translateX(-3px); } 6% { transform: translateX(0); } 77% { background: var(--signal-wash, rgba(245,197,24,0.14)); } 100% { background: transparent; } } @keyframes ds-badge-stamped { 0%, 77% { background: var(--signal, #f5c518); border-color: var(--signal, #f5c518); color: var(--signal-ink, #1a1a14); } 100% { background: var(--placard-raised, #2d2a28); border-color: var(--rule, #403c39); color: var(--ink-3, #9a938b); } } @media (prefers-reduced-motion: reduce) { .ds-set-list li.ds-is-new, .ds-set-list li.ds-is-new .ds-set-badge { animation: none; } .ds-set-list li.ds-is-new { background: var(--signal-wash, rgba(245,197,24,0.14)); } .ds-set-list li.ds-is-new .ds-set-badge { background: var(--signal, #f5c518); border-color: var(--signal, #f5c518); color: var(--signal-ink, #1a1a14); } }"
+    },
+    {
+      "name": "Hazard Zone",
+      "kind": "custom",
+      "refersTo": "placard",
+      "description": "Barricade tape painted into the surface's own background, across the head. Appears only on an armed destructive action.",
+      "html": "<div class=\"ds-hazard-zone\"><p class=\"ds-hazard-hint\">This deletes the routine and unlinks it from every workout.</p><button class=\"ds-hazard-commit\">REALLY DELETE</button></div>",
+      "css": ".ds-hazard-zone { padding: 20px 16px 16px; border: 1px solid var(--rule, #403c39); border-radius: 3px; background-color: var(--mat, #1a1917); background-image: repeating-linear-gradient(-45deg, var(--signal, #f5c518) 0 6px, var(--signal-ink, #1a1a14) 6px 12px); background-repeat: no-repeat; background-size: 100% 6px; background-position: top left; font-family: var(--sans, 'Barlow', system-ui, sans-serif); } .ds-hazard-hint { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--hazard, #f2705a); } .ds-hazard-commit { min-height: 40px; padding: 8px 16px; font-family: var(--condensed, 'Barlow Condensed', system-ui, sans-serif); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: #eceae4; background: var(--hazard-solid, #c0392b); border: 1px solid var(--hazard-solid, #c0392b); border-radius: 3px; cursor: pointer; } .ds-hazard-commit:hover { background: var(--hazard-solid-hover, #9c2c20); border-color: var(--hazard-solid-hover, #9c2c20); } .ds-hazard-commit:focus-visible { outline: 2px solid var(--signal, #f5c518); outline-offset: 2px; }"
+    },
+    {
+      "name": "Plan Row (taped)",
+      "kind": "custom",
+      "refersTo": "placard",
+      "description": "A full-bleed taped row inside a placard: the whole line is the tap target, done is carried by a filled square stamp and quieted ink, never by a shape change.",
+      "html": "<ul class=\"ds-plan-list\"><li><button class=\"ds-plan-row ds-is-done\"><span class=\"ds-plan-check\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\"><path d=\"M4 12l6 6L20 6\"/></svg></span><span>Bench Press</span></button></li><li><button class=\"ds-plan-row\"><span class=\"ds-plan-check\"></span><span>Incline Press</span></button></li></ul>",
+      "css": ".ds-plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; } .ds-plan-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 20px; font-family: var(--sans, 'Barlow', system-ui, sans-serif); font-size: 16px; font-weight: 500; text-align: left; color: var(--ink, #eceae4); background: none; border: none; border-radius: 0; cursor: pointer; transition: background-color 0.12s, color 0.12s; } .ds-plan-list li + li .ds-plan-row { border-top: 1px solid var(--rule-row, #6b655e); } .ds-plan-row:hover { background: var(--placard-raised, #2d2a28); } .ds-plan-row:focus-visible { outline: 2px solid var(--signal, #f5c518); outline-offset: -2px; } .ds-plan-row.ds-is-done { color: var(--ink-3, #9a938b); } .ds-plan-check { display: flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; border: 1px solid var(--rule-strong, #55504b); border-radius: 2px; color: var(--signal-ink, #1a1a14); } .ds-plan-row.ds-is-done .ds-plan-check { background: var(--signal, #f5c518); border-color: var(--signal, #f5c518); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Rack Placard",
+    "overview": "The world is the gym's own graphic surface, not a fitness app's idea of one: bolted instruction placards, floor-tape rules, hazard striping, vinyl-cut lettering. A rubber-mat charcoal ground carries raised placard panels in bone ink; safety yellow is the sole signal and it never decorates. Dark leads, and not as a category default — the scene is a dim room in the evening and one warm lamp lights every surface in it.\n\nDensity is operational rather than editorial. There is one container level: a placard is the container, and a bordered box inside one is a second container doing the same job. Regions inside a placard are divided by floor-tape rules — a hairline, sometimes with a short signal stub at its head — never by nesting a card. Numbers are the content, so they are set in the regular grotesque at instrument scale on recessed panels, while the condensed cut is reserved for signage: head strips, field labels, nav tabs, buttons, badges.\n\nConfirmed rejection: the rounded-card dark tracker with its hero metric. The 14px radius that world runs on was replaced by a machined 2/3/4px set, and the app's one big number is not a vanity score but the two figures you are about to type.",
+    "keyCharacteristics": [
+      "Warm-neutral achromatic field; one saturated colour, used only where it encodes state",
+      "Machined corners (2-4px) and hairline rules; no soft cards",
+      "Two type voices with a load-bearing split: condensed for signage, regular for every number and all body text",
+      "One container level — placards, divided by tape rules, never nested boxes",
+      "Motion is stamp and tape-pull only; the signature confirmation holds rather than flashes",
+      "480px single column, 320px supported, 44px thumb targets throughout"
+    ],
+    "rules": [
+      { "name": "The Palette Law", "body": "Every state is a fixed assignment — pending, active, done, destructive. There is no ad-hoc colour anywhere; a component that needs a new colour needs a new state token first.", "section": "colors" },
+      { "name": "The Signal-Is-A-Fill Rule", "body": "Safety yellow is a filled area with dark ink on it, never coloured text. That is why one yellow serves both themes, and it sidesteps the contrast trap a yellow tint falls into on a light ground. The single exception is --signal-line — a rule or drawn mark in yellow — which does remap per theme.", "section": "colors" },
+      { "name": "The Achromatic Field Rule", "body": "The body of the log is bone on charcoal. Yellow appears only where it encodes state, never as decoration or a brand sprinkle. The trend charts are drawn in ink for exactly this reason.", "section": "colors" },
+      { "name": "The One Illuminant Rule", "body": "Every surface is lit as if by a single warm source. Every step of the mat-* ramp holds R >= B — check that before adding a step. No cool grey may sit next to a warm one; no blue-white on bone.", "section": "colors" },
+      { "name": "The Three Weights Rule", "body": "--rule, --rule-row and --rule-strong are not interchangeable. Feel, divide, hit. Promoting one to another's job is a defect, not a shortcut.", "section": "colors" },
+      { "name": "The Measured Contrast Rule", "body": "--ink-3 must clear 4.5:1 against three grounds — mat, placard and placard-raised — in both themes. The raised fill fails first; the tightest pair currently sits at 4.68:1.", "section": "colors" },
+      { "name": "The Two Voices Rule", "body": "Condensed is signage — head strips, labels, nav, buttons, badges. Regular sets every number and all body text, because a condensed face makes figures harder to read at arm's length, not easier. A number never wears the condensed cut, with one deliberate exception: the set-index badge and the plan progress count, which are ordinals rather than values.", "section": "typography" },
+      { "name": "The Not-A-Stencil Rule", "body": ".stencil names a condensed grotesque in caps, not a broken-counter stencil face. Stencil counters degrade in bad light, which is the entire use scene.", "section": "typography" },
+      { "name": "The Fixed-Scale Registration Rule", "body": "Every figure carries tabular-nums and 'tnum' 1, so a run of sets stacks into readable columns and progression is visible before it is read.", "section": "typography" },
+      { "name": "The Self-Hosted Lettering Rule", "body": "Fonts are bundled and precached, never linked from a CDN. The widened workbox glob is what makes the lettering survive offline; a font that only loads online is not part of this system.", "section": "typography" },
+      { "name": "The One Container Rule", "body": "The placard is the container. A bordered box inside one is a second container doing the same job. Group within a placard by proximity, a label, and at most a floor-tape rule.", "section": "elevation" },
+      { "name": "The One Shadow Rule", "body": "There is exactly one shadow value, and it is a token. No hover lifts, no stacked elevation scale, no shadow on a button or a row.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do check R >= B on any new step of the mat-* ramp before adding it. One illuminant is a measurable invariant, not a mood.",
+      "Do make yellow a filled area with signal-ink on it. If you want yellow type, you want a fill instead.",
+      "Do pick the right rule weight: --rule to feel a boundary, --rule-row to divide rows, --rule-strong for an edge you must hit.",
+      "Do set numbers in Barlow with tabular figures, and labels in Barlow Condensed caps at 0.09em.",
+      "Do divide regions inside a placard with a floor-tape rule and open space; use .section-break when a page changes register.",
+      "Do give every animation a prefers-reduced-motion branch that keeps the information and drops only the movement.",
+      "Do keep tap targets at 40px minimum, 48px for primary actions, and check the layout at 320px.",
+      "Do reuse the shared primitives in index.css rather than redefining borders, radius, shadow or focus rings per component.",
+      "Do theme the browser's own surfaces — selection, caret, scrollbar, focus rings, underline offset. Left alone they ship a blue highlight from no world at all."
+    ],
+    "donts": [
+      "Don't nest a bordered box inside a placard. That is a second container doing the first one's job.",
+      "Don't use yellow as decoration, a brand accent, or a chart series. It encodes state or it does not appear.",
+      "Don't introduce a second light temperature — no cool grey beside a warm one, no blue-white on bone.",
+      "Don't raise a radius above 4px. Soft cards are the world this direction refuses.",
+      "Don't run a coloured bar down the left edge of a panel; hazard striping is a head band, and a side tab is a different, worse idiom.",
+      "Don't put a number in the condensed voice, and don't put signage type on body prose.",
+      "Don't add a second shadow value or a hover lift. There is one shadow token and it belongs to placards.",
+      "Don't ship a confirmation shorter than the stamp's hold for a mid-set action, and don't dim a placeholder into invisibility to solve a legibility problem — change its form instead.",
+      "Don't link fonts, icons or art from the network or from public/. Anything not bundled and precached is missing in the basement.",
+      "Don't add a confirmation dialog. Destruction is armed with a hazard zone and committed with a red button."
+    ]
+  }
+}

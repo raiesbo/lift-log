@@ -172,99 +172,99 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 
 ## Design system
 
-`src/index.css` defines a small two-layer token system — primitives, then semantic aliases that remap per theme —
-in the spirit of Apple HIG (systemBlue-style accent, tight heading tracking, native `-apple-system` font stack) and
-Vercel's Geist (neutral gray ramp + semantic light/dark mapping, restrained shadows). The goal: no component CSS
-file should ever contain a literal color, spacing, radius, or font-size value — only tokens.
+`src/index.css` builds the **Rack Placard** world: the gym's own graphic surface — bolted instruction placards,
+floor-tape rules, hazard striping, vinyl-cut lettering. It replaced an Apple-HIG/Geist neutral system in
+September 2026. **Dark leads** because the app is used in a dim room in the evening, not because dark is a
+category default. The goal is unchanged: no component CSS file should contain a literal colour, spacing, radius
+or font-size — only tokens.
 
-- **Primitives** — raw values with no theme awareness: `--gray-0`…`--gray-950` (a single neutral ramp, reused in
-  both themes — see below), `--blue-400`…`--blue-700` (the accent ramp), `--red-400`…`--red-700` (the danger
-  ramp), `--space-1`…`--space-12` (4px base unit),
-  `--radius-sm`/`-md`/`-lg`/`-full`, `--text-xs`…`--text-xl`, `--tracking-tight`.
-- **Semantic tokens** — what components actually use: `--bg`, `--surface`, `--surface-hover`, `--border`, `--text`,
-  `--text-h`, `--accent`, `--accent-ring`, `--danger`, `--shadow`. These are the theme-aware tokens. `--danger`
-  (backed by the `--red-*` primitives) is reserved for destructive actions — clearing or replacing data — not for
-  validation errors on ordinary form fields.
-- **Tints vs. fills.** `--accent`/`--danger` are *tints*: they colour text, borders and focus rings sitting **on**
-  a surface, and dark mode brightens them so they stay legible against a dark page. A fill sitting **under** white
-  label text is a different job, and a brightened tint fails it — white on dark mode's `#0a84ff` is 3.6:1. So
-  `--accent-solid` / `--accent-solid-hover` / `--danger-solid` / `--danger-solid-hover` hold **one value across
-  both themes** (the `--blue-600`/`--red-600` end of each ramp) and every filled control uses them: `.btn.is-primary`,
-  `.btn.is-danger`, `.planned-day-today`, the theme segmented control's active button, `TodayPlan`'s done check,
-  and `--heat-4`. Never put white text on `--accent` or `--danger` directly. There is deliberately no
-  `--accent-hover`/`--danger-hover`: the only hovers that existed were on filled controls, which now take the
-  `-solid-hover` steps.
-- `--text-muted` is the one semantic token with **no** per-theme mapping. It is the gray ramp's midpoint, which
-  clears 3:1 against both themes' surfaces, and it exists for quiet marks that must still be seen — the empty-state
-  icons, which previously took `--border` and rendered at ~1.1:1, i.e. invisible.
-- **The gray ramp is reused, not duplicated, across themes**: light mode maps `--bg`/`--surface` to the light end
-  of `--gray-*` and `--text`/`--text-h` to the dark end; dark mode flips it — `--bg` to the dark end, `--text` to
-  the light end. If you add a primitive, add it to the ramp once; don't invent theme-specific primitives.
-- Light/dark is an explicit two-state toggle (`src/store/themeStore.ts`), not a tri-state system/light/dark picker
-  — it initializes from `prefers-color-scheme` on first visit, then remembers whatever the user picks in
-  `localStorage` (`lift-log:theme`) from then on.
-- The theme is applied by setting `data-theme="light"|"dark"` on `<html>`, done twice deliberately: synchronously
-  in `main.tsx` (before React renders, so there's no flash of the wrong theme on load) and again via
-  `applyTheme()`/`toggleTheme()` in the store when the user clicks the toggle. `applyTheme()` also updates the two
-  `<meta name="theme-color" media="...">` tags in `index.html` directly — the media-query attributes alone only
-  track OS preference, not the user's explicit in-app override, so JS has to keep the browser status-bar color in
-  sync by hand.
-- The semantic tokens are defined three times in `index.css` (bare `:root` for light, `@media
-  (prefers-color-scheme: dark)` guarded with `:not([data-theme='light'])`, and `:root[data-theme='dark']`) so the
-  pre-JS fallback and the explicit override both work — keep all three in sync if you change the palette.
-- `--surface` (card backgrounds) is intentionally distinct from `--bg` (page background) in both themes, so cards
-  read as elevated. The shared primitives all live in `src/index.css`, not in a component file — `.card`,
-  `.empty`, `.control` (inputs and selects), `.btn` (+ `.is-primary` / `.is-danger` / `.is-danger-quiet` /
-  `.is-quiet`), `.icon-button` (+ `.is-framed` for the bordered variant), `.back-link`, `.setting-hint` (+
-  `.is-warning` / `.is-error`), and `.equipment-badge`. Reuse them rather than redefining borders, radius, shadow
-  or focus rings per component; each of those was already duplicated across three files before being extracted.
-  `.btn` and `.icon-button` both work on an `<a>` as well as a `<button>` — hence their `text-decoration` and
-  explicit centring.
-- **Page layout is a shared vocabulary, not a per-page block.** Every route's `<main>` is `.page` (column, one
-  gap, `max-width: var(--app-width)`, one padding) — it used to be copied into six page stylesheets, each with its
-  own literal `480px` and its own gap, so 16, 20 and 24 all shipped and no two pages shared a rhythm. Alongside it:
-  `.page-head` (the title block above the cards — back link, `h1`, at most one line about the page), `.card-footer`
-  (the form or action that closes a card, set off by a rule), and `.title-qualifier` (a heading's quiet half, e.g.
-  `Today's plan · Chest & Triceps`; it's `nowrap` so it moves to the next line intact rather than breaking
-  mid-phrase, which at 320px produced "Chest &" / "Triceps").
-- **Hierarchy between cards is carried by the interval, not by the card.** Cards are deliberately identical, so
-  the only thing that can rank them is space. `.section-break` doubles the gap where a page changes register —
-  the record after the tools on Log, the library after the schedule on Plan, the destructive action after the
-  editor. `.page-group` does the inverse for a run that belongs to one region (History's three trend cards, whose
-  headings also step down to `--text-md`). Without these every page squints down to a stack of equal boxes.
-- **A badge is set inline with the name it labels, never as a flex sibling.** As a sibling it took a line of its
-  own whenever the name wrapped, so a two-line name made a three-line row and the checklist's rhythm came apart —
-  see `.today-plan-exercise`, `.routine-exercise-name`, `.routine-row-exercise-name`. `.equipment-badge` is
-  `white-space: nowrap` for the same reason: it's a label, not a wrap opportunity.
-- **Actions get a line of their own before a name column gets squeezed.** The routine editor's three 40px actions
-  plus an index and a thumbnail left the name ~76px at 320px, where it overflowed and printed straight through the
-  reorder arrows. Below 400px the row wraps and the actions take their own right-aligned line; the targets keep
-  their 40px. Shrinking the buttons was the other option and it's the wrong one on a phone.
-- **One container level.** The `.card` is the container; a bordered, rounded box *inside* a card is a second
-  one doing the same job. Groups within a card are made with proximity, a heading and at most a hairline rule —
-  see `SessionSets`' exercise groups (separated by a `border-top` and open space, not a box each) and the Log
-  page's "Last time" strip. The exception is a genuine control: `.today-plan-row` keeps its border because the
-  border *is* the tap affordance and its absence is what marks a row done. The exercise library's grid broke this
-  rule for a while — each entry was a bordered tile inside the group's card, which boxed in the drawing that is
-  the actual content there; entries are separated by the grid gap now, with `margin-top: auto` on the badge so a
-  row's badges land on one line however many lines its neighbour's name took.
-- **The Log page's form is two units, not four rows.** `.log-subject` (exercise + last time) and `.log-entry`
-  (weight, reps, submit) are separated by a wider interval than anything inside them, so the block you actually
-  aim at between sets is findable without reading. The form runs on two intervals — `--space-6` between its two
-  units, `--space-2`/`--space-3` within them; don't flatten them back to one value. That `--space-6` is wider than
-  `.page`'s own gap on purpose: the cards around it are already separated by a border and a surface change, and
-  this block has nothing but space to work with.
-- **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined in
-  both `Plan.css` (a one-line icon+label button) and `RoutineEditor.css` (a stacked confirmation block), and the
-  editor's `flex-direction: column` silently reached the Plan page and stacked its button. Prefix a class with its
-  component when the name is generic enough to collide.
-- `--app-width` (480px) is both the app column's width and the pages' own `max-width`, so on a desktop the frame,
-  the header and every card share one edge. It also anchors the settings drawer's right edge. It was 1126px, which
-  drew a wide bordered frame around a narrow centred column with ~340px of dead space on each side.
-- The accent is blue (`--blue-500`/`--blue-600`, close to Apple's systemBlue / Vercel's brand blue), not the
-  purple used earlier in the project — `public/logo.svg` and the generated PWA icons were updated to match; if the
-  accent ever changes again, regenerate icons with `bun run generate-pwa-assets` and update `theme_color` in both
-  `vite.config.ts` (manifest) and `index.html` (`<meta name="theme-color">`, both light and dark variants).
+**Four laws.** Break one and the world stops being a world:
+
+1. **Palette law.** Every state is a fixed assignment — pending, active, done, destructive. There is no ad-hoc
+   colour; a component that needs a new colour needs a new state token in `index.css` first.
+2. **The signal is a fill, never text.** `--signal` (safety yellow) is *one value in both themes* because it is
+   always a filled area with `--signal-ink` on it. That is what lets one yellow serve a bright room and a dark
+   one, and it sidesteps the contrast trap a yellow *tint* falls into on a light ground. `--signal-line` is the
+   single exception — a rule or drawn mark in yellow — and it does remap per theme.
+3. **Achromatic field.** The body of the log is bone on charcoal. Yellow appears only where it encodes state,
+   never as decoration. The trend charts are drawn in `--ink`/`--ink-2` for exactly this reason: three yellow
+   charts on History stopped ADD SET from being the one saturated element on the app.
+4. **One illuminant.** Every surface is lit as if by a single warm source. **Every step of the `--mat-*` ramp
+   holds R ≥ B** — check that before adding one. The first cut ran blue-black at the dark end (`#15171a` is
+   21/23/26) while the bone ink and the whole light theme ran warm, so the two themes were lit by different
+   lamps and warm ink sat on a cool ground in the theme the product is designed for.
+
+- **Primitives** — `--mat-950`…`--mat-100` (one warm-neutral ramp reused by both themes), `--bone`, `--pitch`,
+  `--signal-400`…`--signal-700`, `--hazard-400`…`--hazard-700`, `--space-1`…`--space-12` (4px base),
+  `--radius-sm`/`-md`/`-lg`/`-full`, `--text-micro`…`--text-xl` plus `--text-readout`.
+- **Semantic tokens** — `--mat` (page ground), `--placard` (panel), `--placard-raised`, `--rule`,
+  `--rule-row`, `--rule-strong`, `--ink` / `--ink-2` / `--ink-3`, `--signal`, `--signal-ink`, `--signal-line`,
+  `--signal-wash`, `--hazard`, `--hazard-solid`, `--hazard-solid-hover`, `--shadow`, `--backdrop`, `--heat-0`…
+  `--heat-4` plus `--heat-ink-low` / `--heat-ink-high`.
+- **Three boundary weights, and they are not interchangeable.** `--rule` is a boundary you are meant to feel
+  rather than see (placard edges, head strips, section rules). `--rule-row` divides rows that used to be
+  separated by a border — it reads 2.79:1 on the placard in dark, where plain `--rule` reads 1.47:1 and the
+  rows ran together. `--rule-strong` is a control edge (input borders, framed buttons). Promoting one to
+  another's job is a defect this build already made once in each direction: a control-strength line around
+  content, and a felt boundary asked to divide a list.
+- **Contrast is measured, not eyeballed.** `--ink-3` carries 11px field labels and must clear 4.5:1 against
+  *three* grounds (`--mat`, `--placard`, `--placard-raised`) in *both* themes; the tightest pair is currently
+  4.68:1. Re-run that check when touching the ramp — the raised fill is the one that fails first.
+- **Radii are machined**: 2/3/4px. The 14px radius this replaced was the rounded-card tracker the direction
+  refuses. `--radius-full` survives only for genuinely circular marks.
+- **Two voices, and the split is load-bearing.** `--condensed` (Barlow Condensed) is the vinyl-cut signage
+  voice: placard head strips, field labels, nav tabs, buttons, badges, section marks. `--sans` (Barlow) sets
+  **every number and all body text**, because a condensed face makes figures harder to read at arm's length,
+  not easier. The `.stencil` class applies the signage voice; it is a condensed grotesque rather than a true
+  broken-counter stencil, deliberately — stencil counters degrade in bad light, which is the whole use scene.
+- **The fonts are self-hosted and precached, and that is load-bearing.** `src/assets/fonts/*.woff2` (latin
+  subset, ~93KB) with `@font-face` in `src/styles/fonts.css`. `vite.config.ts` widens
+  `workbox.globPatterns` to `**/*.{js,wasm,css,html,woff2}` — the default glob is `js,wasm,css,html`, so
+  **without that line the fonts are simply never precached** and the app loses its lettering offline, in
+  exactly the basement-gym case it exists for. Verify with `grep -c woff2 dist/sw.js` after a build.
+- **The placard is the container, and `.placard > :is(h1,h2):first-child` becomes its head strip
+  automatically** — a bleed-to-the-edges bar with a rule under it. That selector cannot reach a heading wrapped
+  in a header row, which is why `TodayPlan` builds its own strip in `TodayPlan.css`; a placard whose title
+  needs an action beside it has to do the same.
+- **One container level.** A bordered box *inside* a placard is a second container doing the same job. Regions
+  are divided by floor-tape rules — a hairline, and `.placard-footer`'s short signal stub at its head — never
+  by nesting a card. `TodayPlan`'s rows were bordered boxes once; they are full-bleed taped rows now, which
+  also made the tap target larger rather than smaller.
+- **`.hazard-zone` marks a destructive zone** with a 6px diagonal yellow/black band across its head — barricade
+  tape is strung horizontally across what you must not walk into, and a thick coloured bar down a callout's left
+  edge is the side-tab tell the detector flags on sight. It is painted into the element's own `background-image`
+  rather than laid over it as a pseudo-element, so the striping is a property of the surface. It is the
+  one place a repeating gradient is the honest material rather than chrome, and it appears **only on an armed
+  confirmation** — the moment between "delete" and "really delete". The red ramp is subordinate to it: the
+  stripe marks the zone, the button takes the action. The app has no dialogs.
+- **Light is not an inversion of convenience**: the placard becomes bone aluminium and the ground becomes
+  concrete — the same world under a different lamp. Semantic tokens are defined three times (bare `:root` for
+  dark, `@media (prefers-color-scheme: light)` guarded with `:not([data-theme='dark'])`, and
+  `:root[data-theme='light']`) so the pre-JS fallback and the explicit override both work; keep all three in
+  step. `main.tsx` sets `data-theme` before React renders so there is no flash, and `themeStore.applyTheme()`
+  also rewrites the two `<meta name="theme-color">` tags by hand, since their media attributes track only the
+  OS preference and not the user's in-app override. Both status-bar values follow `--mat`.
+- **The browser's own surfaces are themed**: `::selection`, `caret-color`, `scrollbar-color`, focus rings,
+  `text-underline-offset`, and `tnum` on every figure. Left alone they ship a blue highlight from no world.
+- **Motion is stamp and tape-pull only.** The signature is `SessionSets`' `set-stamped` / `badge-stamped`: a
+  logged set lands washed in signal with its index filled solid, **holds 2.6s**, then releases. The hold is the
+  point — mid-set, in a dim room, a 200ms confirmation is one you blink through. `Home.tsx` keeps
+  `justAddedId` for the same 2600ms; **change one and change the other** or the row goes dark while the state
+  still says it is new. Its `prefers-reduced-motion` branch drops the travel and *keeps* the lit state, because
+  the hold is information rather than decoration.
+- Shared primitives live in `index.css`, not in component files: `.placard`, `.placard-footer`, `.page`,
+  `.page-head`, `.page-group`, `.section-break`, `.title-qualifier`, `.stencil`, `.readout`, `.tabular`,
+  `.empty`, `.control`, `.btn` (+ `is-primary` / `is-danger` / `is-danger-quiet` / `is-quiet`), `.icon-button`
+  (+ `is-framed`), `.back-link`, `.setting-hint`, `.equipment-badge`, `.hazard-zone`. Reuse them rather than
+  redefining borders, radius, shadow or focus rings per component.
+- **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined
+  in both `Plan.css` and `RoutineEditor.css`, and the editor's `flex-direction: column` silently reached the
+  Plan page. Prefix a class with its component when the name is generic enough to collide.
+- `--app-width` (480px) is both the app column's width and the pages' `max-width`, so on a desktop the frame,
+  the header and every placard share one edge. It also anchors the settings drawer's right edge.
+- `public/logo.svg` is the single source for every icon: safety-yellow plates on a steel bar. After editing it
+  run `bun run generate-pwa-assets`, and update `theme_color` in `vite.config.ts` and both
+  `<meta name="theme-color">` tags in `index.html` if the palette moves.
 
 ## Exercise art
 
@@ -277,7 +277,7 @@ and `fallback.tsx`. `getExerciseArt(id)` in `src/lib/exerciseCatalog.ts` is the 
   `vite.config.ts` sets no `workbox.globPatterns`, so workbox's default `**/*.{js,wasm,css,html}`
   applies: anything dropped in `public/` is silently *not* precached and breaks offline (that's why
   `favicon.ico` isn't in the precache today). Bundled art is precached for free. Inline SVG is also
-  the only form where `currentColor` and `var(--accent)` resolve, so the drawings follow the theme —
+  the only form where `currentColor` and `var(--signal-line)` resolve, so the drawings follow the theme —
   an `<img src="…svg">` is an isolated document and would ignore it.
 - **No colors in `src/assets/exercises/`.** Line work inherits `currentColor`; the worked muscle uses
   `<Highlight>` and equipment goes inside `<Rig>` (muted so the figure reads first at 32px). All

@@ -80,7 +80,7 @@ function DataSettings() {
         </button>
 
         {armed === 'import' ? (
-          <span className="data-confirm">
+          <span className="data-confirm hazard-zone">
             <button type="button" className="btn is-danger" onClick={() => fileInput.current?.click()}>
               Choose file &amp; replace
             </button>
@@ -102,7 +102,7 @@ function DataSettings() {
         )}
 
         {armed === 'clear' ? (
-          <span className="data-confirm">
+          <span className="data-confirm hazard-zone">
             <button type="button" className="btn is-danger" onClick={handleClear}>
               Delete everything
             </button>

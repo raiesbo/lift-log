@@ -122,7 +122,7 @@ function Plan() {
         <p>Days you've committed to, and the routines you build them from.</p>
       </div>
 
-      <section className="card">
+      <section className="placard">
         <h2>Scheduled</h2>
 
         {plannedDays.length === 0 ? (
@@ -165,7 +165,7 @@ function Plan() {
         )}
 
         {routines.length > 0 && (
-          <form className="assign-form card-footer" onSubmit={handleAssign}>
+          <form className="assign-form placard-footer" onSubmit={handleAssign}>
             <label>
               Routine
               <select
@@ -201,7 +201,7 @@ function Plan() {
       </section>
 
       {/* The library the schedule draws from — a step back from it, not a peer. */}
-      <section className="card section-break">
+      <section className="placard section-break">
         <h2>Routines</h2>
 
         {loaded && routines.length === 0 && (
@@ -232,7 +232,7 @@ function Plan() {
                 }
                 footer={
                   armedDelete === routine.id ? (
-                    <span className="routine-confirm">
+                    <span className="routine-confirm hazard-zone">
                       <button type="button" className="btn is-danger" onClick={() => handleDelete(routine.id)}>
                         Delete
                       </button>
@@ -261,7 +261,7 @@ function Plan() {
           })}
         </ul>
 
-        <div className="card-footer">
+        <div className="placard-footer">
           {newName === null ? (
             <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
               + New routine

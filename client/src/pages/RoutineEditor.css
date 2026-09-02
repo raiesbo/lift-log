@@ -2,10 +2,13 @@
 .routine-add-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
+  gap: var(--space-2);
+  font-family: var(--condensed);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
 }
 
 .routine-exercise-list {
@@ -21,7 +24,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--rule);
 }
 
 .routine-exercise-list li:first-child {
@@ -35,11 +38,14 @@
   flex: none;
   width: var(--space-6);
   height: var(--space-6);
-  border-radius: var(--radius-full);
-  background: var(--surface-hover);
-  color: var(--text);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--placard-raised);
+  color: var(--ink-3);
+  font-family: var(--condensed);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Badge inline with the name, not a flex sibling — see `.today-plan-exercise`. */
@@ -49,7 +55,7 @@
   overflow-wrap: break-word;
   font-size: var(--text-base);
   font-weight: 500;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .routine-exercise-name .equipment-badge {

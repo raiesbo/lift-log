@@ -2,18 +2,21 @@
   display: flex;
   gap: var(--space-1);
   padding: var(--space-1);
-  border: 1px solid var(--border);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--mat);
 }
 
 .theme-segmented button {
   min-height: var(--space-8);
   padding: var(--space-1) var(--space-4);
   font: inherit;
+  font-family: var(--condensed);
   font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-2);
   background: none;
   border: none;
   border-radius: var(--radius-sm);
@@ -22,16 +25,15 @@
 }
 
 .theme-segmented button:hover:not(.is-active) {
-  background: var(--surface-hover);
+  background: var(--placard-raised);
 }
 
 .theme-segmented button.is-active {
-  background: var(--accent-solid);
-  color: var(--gray-0);
-  font-weight: 600;
+  background: var(--signal);
+  color: var(--signal-ink);
 }
 
 .theme-segmented button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--signal);
   outline-offset: 2px;
 }

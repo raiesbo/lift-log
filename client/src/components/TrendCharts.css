@@ -7,21 +7,24 @@
 }
 
 .trend-card .recharts-cartesian-axis-tick text {
-  fill: var(--text);
+  fill: var(--ink-2);
 }
 
 .trend-exercise-select {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
-  margin-bottom: var(--space-3);
+  gap: var(--space-2);
+  font-family: var(--condensed);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
+  margin-bottom: var(--space-4);
 }
 
 .trend-empty {
-  color: var(--text);
+  color: var(--ink-2);
   font-size: var(--text-sm);
   padding: var(--space-4) 0;
 }

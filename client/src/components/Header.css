@@ -7,18 +7,20 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  background: var(--mat);
+  border-bottom: 1px solid var(--rule);
 }
 
 .app-header-brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-family: var(--condensed);
   font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink);
 }
 
 .app-header-nav {
@@ -29,26 +31,32 @@
   margin-right: var(--space-3);
 }
 
-/* Sized to the gear rather than to the text, so the tap target is thumb-sized. */
+/*
+ * Sized to the gear rather than to the text, so the tap target is thumb-sized. The tabs are
+ * vinyl-cut caps: this is a strip of signage across the top of the room, not a text menu.
+ */
 .app-header-nav a {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: var(--space-10);
   padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
+  font-family: var(--condensed);
   font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-2);
   text-decoration: none;
-  transition: color 0.15s;
+  transition: color 0.12s;
 }
 
 .app-header-nav a:hover {
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 .app-header-nav a:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--signal);
   outline-offset: 2px;
 }
 
@@ -84,7 +92,20 @@
   }
 }
 
+/*
+ * The current tab is marked by a painted floor-tape stub under it, not by coloured text: the
+ * signal is a fill in this system and yellow type on the mat fails contrast in the light theme.
+ */
 .app-header-nav a.is-active {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--ink);
+}
+
+.app-header-nav a.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 2px;
+  background: var(--signal);
 }

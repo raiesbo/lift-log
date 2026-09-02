@@ -30,8 +30,8 @@
   flex-direction: column;
   width: min(380px, 100%);
   box-sizing: border-box;
-  background: var(--bg);
-  border-left: 1px solid var(--border);
+  background: var(--placard);
+  border-left: 1px solid var(--rule-strong);
   box-shadow: var(--shadow);
   transform: translateX(100%);
   visibility: hidden;
@@ -55,11 +55,16 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
 }
 
 .settings-drawer-head h2 {
   margin: 0;
+  font-family: var(--condensed);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
 }
 
 .settings-drawer-body {
@@ -71,9 +76,17 @@
   padding: var(--space-5) var(--space-5) var(--space-12);
 }
 
+/* Section marks on the drawer are signage, like every other label in the world. */
 .settings-drawer-body h3 {
-  font-size: var(--text-base);
+  font-family: var(--condensed);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
   margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--rule);
 }
 
 /*
@@ -92,7 +105,7 @@
 .setting-row-label {
   font-size: var(--text-base);
   font-weight: 500;
-  color: var(--text-h);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

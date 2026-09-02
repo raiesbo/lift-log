@@ -13,7 +13,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--rule);
 }
 
 .planned-days li:first-child {
@@ -33,31 +33,31 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-family: var(--condensed);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text);
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-3);
 }
 
+/* A stamped mark on the row, square-cornered like everything else bolted to this wall. */
 .planned-day-today {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--accent-solid);
-  color: var(--gray-0);
-  letter-spacing: normal;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--signal);
+  color: var(--signal-ink);
 }
 
 .planned-day-routine {
   font-size: var(--text-md);
   font-weight: 600;
-  color: var(--text-h);
-  letter-spacing: var(--tracking-tight);
+  color: var(--ink);
 }
 
 .planned-day-exercises {
   font-size: var(--text-sm);
-  color: var(--text);
+  color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -95,7 +95,7 @@
   gap: var(--space-1);
   font-size: var(--text-sm);
   font-weight: 500;
-  color: var(--text);
+  color: var(--ink-2);
 }
 
 .new-routine-actions {

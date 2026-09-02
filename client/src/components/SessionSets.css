@@ -1,7 +1,7 @@
 /*
- * Groups are separated by a rule and open space rather than by a box each. The card is
+ * Groups are separated by a rule and open space rather than by a box each. The placard is
  * already the container; a bordered group inside it is a second one doing the same job,
- * and it indented every set row away from the heading that names it.
+ * and it indented every set row away from the label that names it.
  */
 .exercise-groups {
   display: flex;
@@ -11,18 +11,21 @@
 .exercise-group + .exercise-group {
   margin-top: var(--space-5);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--rule);
 }
 
+/* The exercise is the section mark on the placard, so it takes the vinyl-cut voice. */
 .exercise-group h3 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-h);
+  margin: 0 0 var(--space-3);
+  font-family: var(--condensed);
+  font-size: var(--text-base);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink);
 }
 
 .set-list {
@@ -31,19 +34,25 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 /* Sized to the remove button, so deleting a mistyped set is a thumb-sized target mid-set. */
+.set-list li + li {
+  border-top: 1px solid var(--rule-row);
+}
+
 .set-list li {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: var(--space-10);
-  font-size: var(--text-base);
+  padding-inline: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  font-size: var(--text-md);
   border-radius: var(--radius-sm);
 }
 
+/* The set's ordinal is a stamped index, not a value: it stays quiet and monospaced in width. */
 .set-badge {
   display: flex;
   align-items: center;
@@ -51,35 +60,89 @@
   flex-shrink: 0;
   width: var(--space-6);
   height: var(--space-6);
-  border-radius: var(--radius-full);
-  background: var(--surface-hover);
-  color: var(--text);
+  border-radius: var(--radius-sm);
+  background: var(--placard-raised);
+  border: 1px solid var(--rule);
+  color: var(--ink-3);
+  font-family: var(--condensed);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .set-value {
   flex-grow: 1;
-  color: var(--text-h);
+  color: var(--ink);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 
+/*
+ * THE STAMP — the run's signature interaction.
+ *
+ * A logged set does not fade in and vanish; it lands lit and *holds* until you have seen it,
+ * which is the whole point of the gesture. You are mid-set, arm still shaking, glancing at a
+ * phone in a dim room: a 200ms confirmation you might blink through is not a confirmation.
+ * So the row arrives washed in signal with its index filled solid, sits there for two full
+ * seconds, then releases over half a second. `Home.tsx` holds `justAddedId` for the same span;
+ * change one and change the other or the row goes dark while the state still says it is new.
+ */
 .set-list li.is-new {
-  animation: set-added 1.2s ease-out;
+  animation: set-stamped 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-@keyframes set-added {
+.set-list li.is-new .set-badge {
+  animation: badge-stamped 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes set-stamped {
   0% {
-    background: var(--accent-ring);
+    background: var(--signal-wash);
+    transform: translateX(-3px);
+  }
+  6% {
+    transform: translateX(0);
+  }
+  77% {
+    background: var(--signal-wash);
   }
   100% {
     background: transparent;
   }
 }
 
+@keyframes badge-stamped {
+  0%,
+  77% {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--signal-ink);
+  }
+  100% {
+    background: var(--placard-raised);
+    border-color: var(--rule);
+    color: var(--ink-3);
+  }
+}
+
+/*
+ * Reduced motion keeps the confirmation and drops only the travel: the hold is information,
+ * not decoration, so removing it would remove the feedback rather than the animation.
+ */
 @media (prefers-reduced-motion: reduce) {
-  .set-list li.is-new {
+  .set-list li.is-new,
+  .set-list li.is-new .set-badge {
     animation: none;
-    background: var(--accent-ring);
+  }
+
+  .set-list li.is-new {
+    background: var(--signal-wash);
+  }
+
+  .set-list li.is-new .set-badge {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--signal-ink);
   }
 }
