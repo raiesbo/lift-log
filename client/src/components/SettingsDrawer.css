@@ -49,13 +49,25 @@
   transition: transform 0.25s ease;
 }
 
+/* The drawer's head is the head strip of the one panel that slides in from the side. */
 .settings-drawer-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--rule);
+}
+
+.settings-drawer-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: var(--space-8);
+  height: 2px;
+  background: var(--signal-line);
 }
 
 .settings-drawer-head h2 {

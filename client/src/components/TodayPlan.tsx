@@ -68,7 +68,7 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
 
   return (
     <section className="placard today-plan">
-      <div className="today-plan-header">
+      <div className="placard-strip today-plan-header">
         <h2>
           Today&apos;s plan <span className="title-qualifier">· {routine.name}</span>
         </h2>

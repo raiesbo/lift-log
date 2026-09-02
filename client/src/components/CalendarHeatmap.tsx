@@ -52,7 +52,7 @@ function CalendarHeatmap({
 
   return (
     <div className="calendar-heatmap">
-      <div className="calendar-heatmap-header">
+      <div className="placard-strip calendar-heatmap-header">
         <button
           type="button"
           className="icon-button calendar-heatmap-nav"

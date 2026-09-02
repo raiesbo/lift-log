@@ -331,7 +331,43 @@ input[type='number'] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+/*
+ * THE WALL SIGN. The room's own name, stencilled across the top of the page and closed with a
+ * floor-tape rule — the same hairline-plus-signal-stub that closes a placard, so the page reads
+ * as the sign the panels beneath are bolted under.
+ *
+ * It keeps `--text-xl`, the size a page title has always been here: the rank comes from the
+ * letterform and the taped rule, not from scale. That also keeps the existing caps tracking
+ * usable — 0.09em is calibrated for this range, and only breaks down well above it.
+ */
+.page-head > h1 {
+  position: relative;
+  align-self: stretch;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--condensed);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink);
+  overflow-wrap: break-word;
+  /* A long sign (a workout's full date) splits at a sensible word rather than orphaning one. */
+  text-wrap: balance;
+}
+
+.page-head > h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: var(--space-10);
+  height: 2px;
+  background: var(--signal-line);
 }
 
 .page-head p {
@@ -376,8 +412,13 @@ input[type='number'] {
  * A placard's title is a strip across its head, not a line of text floating in padding. It
  * bleeds to the panel edges on negative margins so the rule meets both sides, which is what
  * makes the panel read as stamped rather than as a div with a heading in it.
+ *
+ * The strip's rule carries a short signal stub at its head — the same floor-tape mark that
+ * closes a placard in `.placard-footer` and that closes the page's own wall sign. Opening tape
+ * and closing tape are one mark, so a section reads as taped off at both ends.
  */
 .placard > :is(h1, h2):first-child {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -391,6 +432,22 @@ input[type='number'] {
   text-transform: uppercase;
   letter-spacing: var(--tracking-label);
   color: var(--ink);
+}
+
+/*
+ * Shared by the head strips that have to be built by hand: `.placard > h2:first-child` cannot
+ * reach a heading wrapped in a header row, which is the case for every placard whose title
+ * carries an action beside it.
+ */
+.placard > :is(h1, h2):first-child::after,
+.placard-strip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: var(--space-8);
+  height: 2px;
+  background: var(--signal-line);
 }
 
 /*

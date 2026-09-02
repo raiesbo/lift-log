@@ -4,10 +4,17 @@
   gap: var(--space-4);
 }
 
+/*
+ * The month names this placard, so its rule takes the signal stub like every other section head.
+ * The strip is built here because the paging arrows sit inside it.
+ */
 .calendar-heatmap-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--rule);
 }
 
 .calendar-heatmap-header h3 {

@@ -1,9 +1,11 @@
 /*
  * This placard's head carries an action, so the strip is built here rather than by the
  * `.placard > h2:first-child` rule in index.css — that selector cannot reach an h2 wrapped in
- * a header row, which is exactly why this one panel shipped without a strip at first.
+ * a header row, which is exactly why this one panel shipped without a strip at first. It takes
+ * `.placard-strip` for the signal stub on its rule, so it is taped off like every other section.
  */
 .today-plan-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
