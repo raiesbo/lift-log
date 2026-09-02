@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
 import { usePlanStore } from '../store/planStore'
+import { RailLink } from '../components/RailLink'
+import { useRailNavigate } from '../layout/railNav'
 import './RoutineEditor.css'
 
 function BackIcon() {
@@ -53,7 +55,7 @@ function exerciseName(id: string) {
 
 function RoutineEditor() {
   const { routineId } = useParams<{ routineId: string }>()
-  const navigate = useNavigate()
+  const railNavigate = useRailNavigate()
 
   const {
     routines,
@@ -129,10 +131,10 @@ function RoutineEditor() {
   if (loaded && !routine) {
     return (
       <main className="page">
-        <Link to="/plan" className="back-link">
+        <RailLink to="/plan" className="back-link">
           <BackIcon />
           Plan
-        </Link>
+        </RailLink>
         <div className="placard">
           <div className="empty">
             <EmptyStateIcon />
@@ -158,16 +160,16 @@ function RoutineEditor() {
   async function handleDelete() {
     setArmedDelete(false)
     await deleteRoutine(routine!.id)
-    navigate('/plan')
+    railNavigate('/plan')
   }
 
   return (
     <main className="page">
       <div className="page-head">
-        <Link to="/plan" className="back-link">
+        <RailLink to="/plan" className="back-link">
           <BackIcon />
           Plan
-        </Link>
+        </RailLink>
       </div>
 
       {/* Name and exercises are one editing unit; they sit tighter than the page's interval. */}

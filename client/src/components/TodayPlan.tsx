@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
 import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
+import { RailLink } from './RailLink'
 import './TodayPlan.css'
 
 function CheckIcon() {
@@ -37,7 +37,8 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
         <h2>Today&apos;s plan</h2>
         {routines.length === 0 ? (
           <p className="today-plan-prompt">
-            No plan for today. <Link to="/plan">Build a routine</Link> and you can start from it here.
+            No plan for today. <RailLink to="/plan">Build a routine</RailLink> and you can start from it
+            here.
           </p>
         ) : (
           <label className="today-plan-start">
@@ -79,7 +80,7 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
 
       {routine.exercises.length === 0 ? (
         <p className="today-plan-prompt">
-          This routine has no exercises yet. <Link to={`/plan/routines/${routine.id}`}>Add some</Link>.
+          This routine has no exercises yet. <RailLink to={`/plan/routines/${routine.id}`}>Add some</RailLink>.
         </p>
       ) : (
         <>

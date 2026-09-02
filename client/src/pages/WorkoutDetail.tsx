@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import SessionSets from '../components/SessionSets'
 import { formatWorkoutDate } from '../lib/formatDate'
 import { useHistoryStore } from '../store/historyStore'
+import { RailLink } from '../components/RailLink'
 
 function BackIcon() {
   return (
@@ -40,10 +41,10 @@ function WorkoutDetail() {
     <main className="page">
       {/* The date titles the page rather than the card, so the card holds only the record. */}
       <div className="page-head">
-        <Link to="/history" className="back-link">
+        <RailLink to="/history" className="back-link">
           <BackIcon />
           History
-        </Link>
+        </RailLink>
         <h1>{detailWorkout ? formatWorkoutDate(detailWorkout.date) : 'Workout'}</h1>
       </div>
 
