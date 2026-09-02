@@ -221,7 +221,8 @@ or font-size — only tokens.
   subset, ~93KB) with `@font-face` in `src/styles/fonts.css`. `vite.config.ts` widens
   `workbox.globPatterns` to `**/*.{js,wasm,css,html,woff2}` — the default glob is `js,wasm,css,html`, so
   **without that line the fonts are simply never precached** and the app loses its lettering offline, in
-  exactly the basement-gym case it exists for. Verify with `grep -c woff2 dist/sw.js` after a build.
+  exactly the basement-gym case it exists for. `bun run check:pwa` asserts this after a build, and CI
+  runs it on every PR.
 - **The placard is the container, and `.placard > :is(h1,h2):first-child` becomes its head strip
   automatically** — a bleed-to-the-edges bar with a rule under it. That selector cannot reach a heading wrapped
   in a header row, which is why `TodayPlan` builds its own strip in `TodayPlan.css`; a placard whose title
@@ -399,6 +400,34 @@ bun run dev                  # local dev server (no service worker — see PWA s
 bun run build                # type-check (tsc -b) + production build (emits sw.js, manifest.webmanifest)
 bun run preview              # preview the production build
 bun run lint                 # eslint .
+bun run typecheck            # tsc -b on its own, without the vite build
+bun run test                 # vitest run (unit tests over src/lib/, node environment)
+bun run test:watch           # vitest in watch mode
+bun run check:pwa            # assert dist/ is a correct PWA build (run after `bun run build`)
 bun run generate-pwa-assets  # regenerate icons/favicon from public/logo.svg
-bun test                     # tests (once a test runner is chosen)
 ```
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every PR (skipping doc-only and `server/`
+changes). Two parallel jobs:
+
+- **client** — `bun install --frozen-lockfile`, then `lint` → `test` → `build` → `check:pwa`, and uploads
+  `dist/` as an artifact. Bun is pinned by `client/.bun-version`; the install cache is keyed on `bun.lock`.
+- **docker** — builds `client/Dockerfile` and smoke-tests the running nginx: `/`, `/sw.js` and
+  `/manifest.webmanifest` must be `no-cache`, `/assets/*` must be `immutable`, and an unknown client
+  route must fall back to `index.html`. Those are `nginx.conf` properties nothing else exercises.
+
+**Tests are Vitest, configured in `vitest.config.ts` — deliberately separate from `vite.config.ts`,**
+which carries VitePWA and the React Compiler babel pass that a node-environment unit run doesn't want.
+Coverage today is the pure modules in `src/lib/` (`backup`, `load`, `heatmap`, `trends`, `date`,
+`groupSets`). The stores and `workoutDay.ts` are uncovered because they talk to Dexie and would need
+`fake-indexeddb`. Use explicit `import { describe, it, expect } from 'vitest'` rather than
+`globals: true` — `tsconfig.app.json` restricts ambient `types`, and test files are type-checked by
+`tsc -b` along with the rest of `src/`.
+
+`scripts/check-pwa-build.ts` is what enforces the invariants in the PWA and Design system sections that
+are otherwise invisible until a real install breaks: at least one `.woff2` in the precache,
+`skipWaiting`/`clientsClaim` present in `sw.js`, `index.html` and `manifest.webmanifest` precached, every
+precached URL and every manifest icon actually present in `dist/`, and a maskable icon. Add an assertion
+there when you add a PWA property that can silently regress.

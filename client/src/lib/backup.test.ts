@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest'
+import type { Routine, Workout, WorkoutSet } from '../types/workout'
+import { backupFilename, parseBackup } from './backup'
+
+function workout(id: string, date: string, routineId?: string): Workout {
+  return routineId === undefined ? { id, date } : { id, date, routineId }
+}
+
+function set(id: string, workoutId: string): WorkoutSet {
+  return { id, workoutId, exerciseTypeId: 'squat', weight: 100, reps: 5, createdAt: 0 }
+}
+
+function routine(id: string): Routine {
+  return { id, name: 'Full Body', exercises: [{ exerciseTypeId: 'squat' }], createdAt: 0, updatedAt: 0 }
+}
+
+function serialize(overrides: Record<string, unknown>): string {
+  return JSON.stringify({
+    format: 'lift-log-backup',
+    version: 2,
+    exportedAt: '2026-03-07T10:00:00.000Z',
+    workouts: [],
+    sets: [],
+    routines: [],
+    ...overrides,
+  })
+}
+
+describe('backupFilename', () => {
+  it('names the file after the local date', () => {
+    expect(backupFilename(new Date(2026, 2, 7))).toBe('lift-log-2026-03-07.json')
+  })
+})
+
+describe('parseBackup', () => {
+  it('accepts a well-formed current backup', () => {
+    const parsed = parseBackup(
+      serialize({ workouts: [workout('w1', '2026-03-02', 'full-body')], sets: [set('s1', 'w1')], routines: [routine('full-body')] }),
+    )
+
+    expect(parsed.version).toBe(2)
+    expect(parsed.workouts).toHaveLength(1)
+    expect(parsed.sets).toHaveLength(1)
+    expect(parsed.routines).toHaveLength(1)
+  })
+
+  it('rejects a file that is not JSON', () => {
+    expect(() => parseBackup('not json')).toThrow("That file isn't valid JSON.")
+  })
+
+  it('rejects a file that is not a Lift Log backup', () => {
+    expect(() => parseBackup(JSON.stringify({ format: 'something-else' }))).toThrow(
+      "That doesn't look like a Lift Log backup.",
+    )
+  })
+
+  it('rejects a backup from a newer version', () => {
+    expect(() => parseBackup(serialize({ version: 3 }))).toThrow('That backup was made by a newer version')
+  })
+
+  describe('the v1 gate', () => {
+    it('restores a v1 backup, defaulting routines to an empty list', () => {
+      const raw = JSON.stringify({
+        format: 'lift-log-backup',
+        version: 1,
+        exportedAt: '2025-01-01T00:00:00.000Z',
+        workouts: [workout('w1', '2026-03-02')],
+        sets: [set('s1', 'w1')],
+      })
+
+      expect(parseBackup(raw).routines).toEqual([])
+    })
+
+    it('refuses a v1 backup whose workout points at a routine it cannot contain', () => {
+      const raw = JSON.stringify({
+        format: 'lift-log-backup',
+        version: 1,
+        exportedAt: '2025-01-01T00:00:00.000Z',
+        workouts: [workout('w1', '2026-03-02', 'full-body')],
+        sets: [],
+      })
+
+      expect(() => parseBackup(raw)).toThrow('That backup has workouts pointing at a routine it does not contain.')
+    })
+  })
+
+  describe('malformed records', () => {
+    it('rejects a workout missing a date', () => {
+      expect(() => parseBackup(serialize({ workouts: [{ id: 'w1' }] }))).toThrow('malformed workout records')
+    })
+
+    it('rejects a set missing reps', () => {
+      expect(() =>
+        parseBackup(serialize({ workouts: [workout('w1', '2026-03-02')], sets: [{ id: 's1', workoutId: 'w1', exerciseTypeId: 'squat', weight: 100, createdAt: 0 }] })),
+      ).toThrow('malformed set records')
+    })
+
+    it('rejects a routine whose exercises are bare strings', () => {
+      expect(() =>
+        parseBackup(serialize({ routines: [{ id: 'r1', name: 'R', exercises: ['squat'], createdAt: 0, updatedAt: 0 }] })),
+      ).toThrow('malformed routine records')
+    })
+  })
+
+  describe('integrity', () => {
+    it('rejects two workouts on the same day, which the unique date index would fail on', () => {
+      expect(() => parseBackup(serialize({ workouts: [workout('w1', '2026-03-02'), workout('w2', '2026-03-02')] }))).toThrow(
+        'more than one workout on the same day',
+      )
+    })
+
+    it('rejects duplicate workout ids', () => {
+      expect(() => parseBackup(serialize({ workouts: [workout('w1', '2026-03-02'), workout('w1', '2026-03-03')] }))).toThrow(
+        'more than one workout with the same id',
+      )
+    })
+
+    it('rejects duplicate set ids', () => {
+      expect(() =>
+        parseBackup(serialize({ workouts: [workout('w1', '2026-03-02')], sets: [set('s1', 'w1'), set('s1', 'w1')] })),
+      ).toThrow('more than one set with the same id')
+    })
+
+    it('rejects duplicate routine ids', () => {
+      expect(() => parseBackup(serialize({ routines: [routine('r1'), routine('r1')] }))).toThrow(
+        'more than one routine with the same id',
+      )
+    })
+
+    it('rejects an orphan set, which would restore invisibly', () => {
+      expect(() => parseBackup(serialize({ workouts: [], sets: [set('s1', 'missing')] }))).toThrow(
+        'sets belonging to a workout it does not contain',
+      )
+    })
+
+    it('rejects a dangling routineId', () => {
+      expect(() => parseBackup(serialize({ workouts: [workout('w1', '2026-03-02', 'gone')] }))).toThrow(
+        'workouts pointing at a routine it does not contain',
+      )
+    })
+  })
+
+  describe('settings', () => {
+    it('leaves settings undefined when the backup has none', () => {
+      expect(parseBackup(serialize({})).settings).toBeUndefined()
+    })
+
+    it('keeps a positive bodyweight', () => {
+      expect(parseBackup(serialize({ settings: { bodyweight: 78.5 } })).settings).toEqual({ bodyweight: 78.5 })
+    })
+
+    it('normalizes a non-positive or non-numeric bodyweight to null', () => {
+      expect(parseBackup(serialize({ settings: { bodyweight: 0 } })).settings).toEqual({ bodyweight: null })
+      expect(parseBackup(serialize({ settings: { bodyweight: -5 } })).settings).toEqual({ bodyweight: null })
+      expect(parseBackup(serialize({ settings: { bodyweight: '80' } })).settings).toEqual({ bodyweight: null })
+      expect(parseBackup(serialize({ settings: {} })).settings).toEqual({ bodyweight: null })
+    })
+  })
+
+  it('falls back to an empty exportedAt rather than carrying a non-string through', () => {
+    expect(parseBackup(serialize({ exportedAt: 12345 })).exportedAt).toBe('')
+  })
+})

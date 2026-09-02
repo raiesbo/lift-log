@@ -1,5 +1,7 @@
 # Lift Log
 
+[![CI](https://github.com/raiesbo/lift-log/actions/workflows/ci.yml/badge.svg)](https://github.com/raiesbo/lift-log/actions/workflows/ci.yml)
+
 LL, or Lift Log, is a simple app to track your lifts.
 
 After years of training without any kind of tracking system or progression logging, I decided, as a software
