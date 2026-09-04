@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The Go module went unmaintained by automation while the backend was paused.
+  - package-ecosystem: gomod
+    directory: /server
+    schedule:
+      interval: weekly
+    groups:
+      go-dependencies:
+        patterns: ['*']

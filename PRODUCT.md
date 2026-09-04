@@ -27,13 +27,16 @@ resenting it, and when the log is complete enough that a training decision can b
 
 ## Positioning
 
-**The log is yours, on your device.** No account, no cloud, no subscription, no telemetry, no data harvested.
-The entire training history is a local database on the phone, exportable to a file the user holds. Offline is
-not a degraded mode the app falls back to — it is the normal and only mode, and everything works in airplane
-mode in a basement gym.
+**The log is yours, on your device.** No subscription, no telemetry, no data harvested. The entire training
+history is a local database on the phone, exportable to a file the user holds. Offline is not a degraded mode
+the app falls back to — it is the normal mode, and everything works in airplane mode in a basement gym.
 
-That is the claim a Hevy or a Strong cannot truthfully copy, because their business requires the account and
-the server that Lift Log deliberately does without.
+An account is **optional and additive**: it buys a copy of the log on a server so a new phone can restore it.
+It is never the source of truth, nothing requires it, and an unreachable server changes nothing about how the
+app behaves. A user who never signs in has the product in full.
+
+That is still the claim a Hevy or a Strong cannot truthfully copy, because their business requires the account
+Lift Log makes optional — the difference is not whether a server exists, but whether the app needs one.
 
 ## Operating Context
 
@@ -43,8 +46,9 @@ the server that Lift Log deliberately does without.
   resumed rather than opened fresh. Connectivity at the moment of use is assumed absent.
 - **The plan-then-train loop.** A routine is assigned to a future date; on that date it appears as the day's
   checklist and the sets logged against it tick it off. Plan and log are the same record, not two.
-- **Portability is a file.** Export, restore, and clear over a backup file is the only way data leaves or
-  enters the device today.
+- **Portability is a file, or an account.** Export, restore, and clear over a backup file works with no
+  account at all. With one, the same document can be pushed to and pulled from the server — the wire format
+  *is* the backup file format. Both are explicit user actions; nothing syncs on its own.
 
 ## Capabilities and Constraints
 
@@ -59,33 +63,50 @@ the server that Lift Log deliberately does without.
 - A bodyweight setting that folds into load math so bodyweight exercises contribute real volume.
 - Explicit light/dark theme, remembered per device.
 - Backup export / validate / restore / clear (format version 2).
+- Optional account (email + password) with manual backup to and restore from a server. Uploads replace the
+  server's copy; the five most recent are kept so an overwrite from a stale device can be undone. Absent from
+  the build entirely when no server is configured.
 - Installable and fully functional offline.
 
 **Durable constraints**
 
-- **Zero network dependency.** No network calls, no assumption a round-trip will succeed. The app must work
-  with the device offline, indefinitely.
+- **Zero network dependency.** No feature may require a round-trip to succeed. The app must work with the
+  device offline, indefinitely. Sync is the one place network calls exist, it is always user-initiated, and
+  every failure is a message rather than a blocked screen.
 - **No AI in the product.** No generated programs, no form coaching, no suggestions. This is a permanent line,
   stated in the README.
 - **One-handed at the gym.** Every action that matters is reachable with a thumb on a phone: tap targets 44px
   and up, no hover-gated affordances, no drag-and-drop where touch would break it.
 - **Local device is the source of truth.** Application state is a reactive cache over the on-device database,
   never an independent authority.
-- **No accounts or sign-in — today.** There is no login screen and no email field, and identity is the device.
-  This one is explicitly a current-state constraint rather than a permanent principle: if Lift Log becomes a
-  real product, a real account system arrives with it.
+- **An account is never required.** Sign-in exists, but it is one optional section of the settings drawer.
+  No screen, no feature, and no first run may depend on having an account, and the app must never ask for one
+  to do something it could do locally.
 
 **Terminology**
 
 An *exercise* is a catalog entry. A *set* is one logged effort. A *workout* is one calendar day. A *routine*
 is a reusable, ordered list of exercises. *Planning* is assigning a routine to a date.
 
+**Settled decisions**
+
+- **The backend is revived and repurposed** (September 2026). The Go/Postgres server in `server/` stores
+  whole-database snapshots, not individual workouts — it never interprets what it holds. The old
+  exercise/set/workout schema, which predated the client and never matched it, was deleted rather than adapted.
+- **Accounts are email and password, and they buy exactly one thing: backup and restore.** They coexist with
+  local-first ownership by being optional and by holding a copy rather than the original. Uploading is a button,
+  never automatic, because the model is last-write-wins and a silent upload from a stale device would destroy
+  the other device's session.
+
 **Open decisions**
 
-- The shape and timing of a backend. A paused Go/Postgres server exists in `server/` for reference; nothing
-  integrates with it. Whether it is revived, replaced, or deleted is undecided.
-- What accounts look like when they arrive, and how they coexist with local-first ownership — undecided. Do
-  not design account surfaces or sync affordances until this is settled.
+- **Per-record sync.** Today two devices don't merge — the later upload replaces the earlier one, and snapshot
+  history is the safety net. Real merging needs per-record timestamps and tombstones the client doesn't have.
+  Undecided whether it's worth it for a product whose user has one phone.
+- **Hosting.** The server runs locally under Docker Compose. Where it would actually live, and who pays for it,
+  is undecided — which is why nothing in the product promises a server that is always reachable.
+- **Password reset and email verification.** Neither exists; both need an email provider. A forgotten password
+  today means the local log is still fine and the server copy is unreachable.
 - Monetization, pricing, and licensing: entirely undecided. Nothing may assume or imply any of them.
 
 ## Brand Commitments
@@ -111,7 +132,8 @@ is a reusable, ordered list of exercises. *Planning* is assigning a routine to a
 ## Product Principles
 
 1. **The device owns the data.** Any feature that makes the app less useful offline, or that moves the source
-   of truth off the phone, is working against the product's reason to exist.
+   of truth off the phone, is working against the product's reason to exist. The server holds a copy; a copy is
+   not ownership, and the moment the app starts reading from it by default that line has been crossed.
 2. **Friction between sets is the real cost.** The unit of design is the ten seconds between one set and the
    next. Taps, scrolls, and second-guessing in that window are more expensive than they look anywhere else.
 3. **Anything you can create, you can fix in place.** One-way data entry is a defect. Correcting a mistake

@@ -70,7 +70,18 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   parsing (v1 files still restore) but is always non-optional on the parsed result — a restore replaces everything,
   so "no routines field" genuinely means "no routines existed".
 - `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`, `planStore`)
-  or `localStorage` (`themeStore`, `settingsStore`).
+  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`).
+- `src/lib/api.ts` — the only module that calls `fetch`. Normalizes every failure, network rejections included,
+  into one `ApiError` carrying a message that is safe to show a user; `isOffline` (status 0) and `isUnauthorized`
+  are the two the callers branch on. `syncConfigured()` reads `VITE_API_URL` *lazily* rather than at module load,
+  so tests can stub it.
+- `src/store/syncStore.ts` — the account session and the backup/restore actions. Reuses `lib/backup.ts` wholesale:
+  `createBackup` produces the upload body and a download goes back through `parseBackup` before `restoreBackup`,
+  so a snapshot from a newer build is refused by the same gate a file import hits. Restore ends in
+  `window.location.reload()` for the same reason the file import does — three stores cache the replaced data.
+- `src/components/SyncSettings.tsx` — the Account section of the settings drawer, rendered only when
+  `syncConfigured()`. Restore and delete are `.hazard-zone`-armed; **backing up is never automatic**, because under
+  last-write-wins a silent upload from a stale device destroys the other device's session.
 - `src/pages/Plan.tsx` — the routine library and the schedule. `src/pages/RoutineEditor.tsx`
   (`/plan/routines/:routineId`) edits one routine; there's deliberately no `/plan/routines/new` route — a routine is
   created from a single name field on the Plan page, which then navigates into the editor, so backing out of a
@@ -387,10 +398,20 @@ UI work:
   assume a network round-trip will ever succeed.
 - Zustand stores are a reactive cache over Dexie, not an independent source of truth: read initial state from
   Dexie, write through to Dexie on every mutation, and avoid holding state in a store that isn't also persisted.
+  `syncStore` is the one deliberate exception — it holds remote session state, which has no Dexie row.
 - Keep offline-first/installable PWA properties in mind for every feature — service worker caching strategy and
   manifest correctness matter as much as the UI.
-- A backend/server sync layer is intentionally out of scope for now (see `../server/CLAUDE.md`) — don't add network
-  calls or assume a server exists.
+- **A sync server now exists (`../server/CLAUDE.md`), and it changes nothing about the rules above.** It holds an
+  optional *copy*; the device is still the source of truth. Three constraints follow, and they are not negotiable:
+  - **Network calls live only in `src/lib/api.ts` and `src/store/syncStore.ts`.** No feature, page or store may
+    fetch. If a new feature seems to need one, it belongs behind those two modules or it doesn't belong.
+  - **Every call fails soft.** Offline is the normal state, not an error path. A failed request produces a message
+    and nothing else — never a blocked UI, never a thrown rejection, never a signed-out user. `verifySession` is
+    the sharpest case: it signs out on a 401 and stays *silent* on a network failure, because signing someone out
+    for training in a basement would be the worst possible reading of that failure.
+  - **`VITE_API_URL` gates the whole feature.** Unset, `syncConfigured()` is false and no account UI renders — the
+    app is exactly the offline-only one. The component code is still bundled (the check is a runtime one, kept that
+    way so `api.test.ts` can stub the environment), so "unset" means *unreachable*, not *absent from the build*.
 
 ## Commands
 
@@ -402,6 +423,7 @@ bun run preview              # preview the production build
 bun run lint                 # eslint .
 bun run typecheck            # tsc -b on its own, without the vite build
 bun run test                 # vitest run (unit tests over src/lib/, node environment)
+VITE_API_URL=http://localhost:4001 bun run build   # build with sync enabled (unset = offline-only)
 bun run test:watch           # vitest in watch mode
 bun run check:pwa            # assert dist/ is a correct PWA build (run after `bun run build`)
 bun run generate-pwa-assets  # regenerate icons/favicon from public/logo.svg
@@ -421,8 +443,9 @@ changes). Two parallel jobs:
 **Tests are Vitest, configured in `vitest.config.ts` — deliberately separate from `vite.config.ts`,**
 which carries VitePWA and the React Compiler babel pass that a node-environment unit run doesn't want.
 Coverage today is the pure modules in `src/lib/` (`backup`, `load`, `heatmap`, `trends`, `date`,
-`groupSets`). The stores and `workoutDay.ts` are uncovered because they talk to Dexie and would need
-`fake-indexeddb`. Use explicit `import { describe, it, expect } from 'vitest'` rather than
+`groupSets`, `api`). The stores and `workoutDay.ts` are uncovered because they talk to Dexie or
+`localStorage` and would need `fake-indexeddb`; `syncStore` is uncovered for that reason too, which
+is why the failure handling it depends on lives in `api.ts` where it *can* be tested. Use explicit `import { describe, it, expect } from 'vitest'` rather than
 `globals: true` — `tsconfig.app.json` restricts ambient `types`, and test files are type-checked by
 `tsc -b` along with the rest of `src/`.
 

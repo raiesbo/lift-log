@@ -1,64 +1,97 @@
 package usecases
 
 import (
+	"context"
 	"errors"
-	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/raiesbo/lift-log/config"
 	"github.com/raiesbo/lift-log/internal/domain"
 )
 
+const minPasswordLength = 10
+
+// bcrypt refuses input longer than this, so an unbounded passphrase from a password manager
+// would otherwise reach HashPassword and come back as an unexplained 500.
+const maxPasswordBytes = 72
+
 type UserRepository interface {
-	Create(name, email, password string) error
-	FindById(userId int) (*domain.User, error)
-	Delete(userId int) error
+	Create(ctx context.Context, email, emailNorm, passwordHash string) (*domain.User, error)
+	FindById(ctx context.Context, userId string) (*domain.User, error)
+	FindByEmailNorm(ctx context.Context, emailNorm string) (*domain.User, error)
+	Delete(ctx context.Context, userId string) error
 }
 
 type UsersService struct {
 	userRepo UserRepository
 }
 
-// NewUsersService creates a new User Service instance
 func NewUsersService(repo UserRepository) *UsersService {
-	return &UsersService{
-		userRepo: repo,
-	}
+	return &UsersService{userRepo: repo}
 }
 
-func (us *UsersService) CreateUser(name, email, password string) error {
-	if name == "" {
-		return errors.New("name is required")
+func (us *UsersService) Register(ctx context.Context, email, password string) (*domain.User, error) {
+	email = strings.TrimSpace(email)
+
+	if err := validateEmail(email); err != nil {
+		return nil, err
+	}
+	if utf8.RuneCountInString(password) < minPasswordLength {
+		return nil, invalid("password must be at least 10 characters")
+	}
+	if len(password) > maxPasswordBytes {
+		return nil, invalid("password must be at most 72 bytes")
 	}
 
-	if password == "" {
-		return errors.New("password is required")
-	}
-
-	if email == "" {
-		return errors.New("email is required")
-	}
-
-	// Generate hash from password and use from now on
 	hash, err := config.HashPassword(password)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return us.userRepo.Create(name, email, hash)
+	return us.userRepo.Create(ctx, email, normalizeEmail(email), hash)
 }
 
-func (us *UsersService) FindById(userId int) (*domain.User, error) {
-	if userId < 1 {
-		return nil, fmt.Errorf("invalid user id: %d", userId)
+// Authenticate returns ErrInvalidCredentials for both an unknown address and a wrong password,
+// so the endpoint can't be used to discover which addresses have accounts.
+func (us *UsersService) Authenticate(ctx context.Context, email, password string) (*domain.User, error) {
+	user, err := us.userRepo.FindByEmailNorm(ctx, normalizeEmail(email))
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return nil, ErrInvalidCredentials
+		}
+		return nil, err
 	}
 
-	return us.userRepo.FindById(userId)
+	if !config.ValidatePassword(user.PasswordHash, password) {
+		return nil, ErrInvalidCredentials
+	}
+
+	return user, nil
 }
 
-func (us *UsersService) Delete(userId int) error {
-	if userId < 1 {
-		return fmt.Errorf("invalid user id: %d", userId)
+func (us *UsersService) FindById(ctx context.Context, userId string) (*domain.User, error) {
+	if userId == "" {
+		return nil, invalid("user id is required")
 	}
+	return us.userRepo.FindById(ctx, userId)
+}
 
-	return us.userRepo.Delete(userId)
+func (us *UsersService) Delete(ctx context.Context, userId string) error {
+	if userId == "" {
+		return invalid("user id is required")
+	}
+	return us.userRepo.Delete(ctx, userId)
+}
+
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
+func validateEmail(email string) error {
+	at := strings.Index(email, "@")
+	if at < 1 || at == len(email)-1 || strings.ContainsAny(email, " \t\r\n") {
+		return invalid("a valid email address is required")
+	}
+	return nil
 }

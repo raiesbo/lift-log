@@ -1,10 +1,67 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot: brings a fresh volume up to the current schema so `docker compose up` is the
+  # only command needed to get a working stack.
+  migrate:
+    image: migrate/migrate:v4.19.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./server/migrations:/migrations:ro
+    command:
+      - "-path=/migrations"
+      - "-database=postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable"
+      - "up"
+    restart: on-failure
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PORT: 4001
+      ENV: development
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      JWT_SECRET: development-only-insecure-secret
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+    ports:
+      - "4001:4001"
+    restart: unless-stopped
+
   client:
     build:
       context: ./client
       dockerfile: Dockerfile
+      args:
+        # Baked into the bundle at build time, so this is a build arg and not an environment
+        # variable. Override it with an empty value to build the offline-only app, which has
+        # no account UI at all: VITE_API_URL= docker compose build client
+        VITE_API_URL: ${VITE_API_URL-http://localhost:4001}
     ports:
       - "8080:80"
     restart: unless-stopped
 
-# The server/ backend is paused (see CLAUDE.md) and isn't wired up here yet.
+volumes:
+  postgres-data:

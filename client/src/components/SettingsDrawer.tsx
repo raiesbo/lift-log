@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
+import { syncConfigured } from '../lib/api'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
+import SyncSettings from './SyncSettings'
 import ThemeSetting from './ThemeSetting'
 import './SettingsDrawer.css'
 
@@ -75,6 +77,13 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
             <h3>Appearance</h3>
             <ThemeSetting />
           </section>
+
+          {syncConfigured() && (
+            <section>
+              <h3>Account</h3>
+              <SyncSettings />
+            </section>
+          )}
 
           <section>
             <h3>Data</h3>

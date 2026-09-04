@@ -1,9 +1,16 @@
 package infrastructure
 
-import "github.com/raiesbo/lift-log/internal/usecases"
+import (
+	"database/sql"
+
+	"github.com/raiesbo/lift-log/config"
+	"github.com/raiesbo/lift-log/internal/usecases"
+)
 
 type Application struct {
-	Cfg          Config
-	ExercisesSrv *usecases.ExercisesService
-	UsersSrv     *usecases.UsersService
+	Cfg        Config
+	DB         *sql.DB
+	Tokens     *config.TokenService
+	UsersSrv   *usecases.UsersService
+	BackupsSrv *usecases.BackupsService
 }

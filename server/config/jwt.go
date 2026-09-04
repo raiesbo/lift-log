@@ -1,69 +1,62 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/raiesbo/lift-log/internal/domain"
 )
 
-var tmpKey = []byte("tmp_key")
+// TokenTTL is deliberately long. Lift Log is an installed PWA that is suspended and resumed
+// rather than opened fresh, and an expired token only pauses backup — the app keeps working
+// offline either way, so a short expiry buys friction rather than safety at this scale.
+const TokenTTL = 30 * 24 * time.Hour
 
-// ValidateToken takes an existing token string and verifies it is still valid
-func ValidateToken(tokenString string) bool {
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
-		return tmpKey, nil
-	})
+var ErrInvalidToken = errors.New("invalid token")
 
-	if err != nil {
-		return false
-	}
-
-	return token.Valid
+type TokenService struct {
+	secret []byte
 }
 
-func CreateToken(user domain.User) (string, error) {
-	token := jwt.NewWithClaims(
-		jwt.SigningMethodHS256,
-		jwt.MapClaims{
-			"user_id":    user.Id,
-			"user_name":  user.Name,
-			"user_email": user.Email,
-			"exp":        time.Now().Add(time.Hour * 24).Unix(),
+func NewTokenService(secret string) *TokenService {
+	return &TokenService{secret: []byte(secret)}
+}
+
+// Create issues a token whose only claim about the user is their id. The email is deliberately
+// absent: it is mutable, and a handler that needs it can load the user.
+func (ts *TokenService) Create(userId string) (string, error) {
+	now := time.Now()
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+		Subject:   userId,
+		IssuedAt:  jwt.NewNumericDate(now),
+		ExpiresAt: jwt.NewNumericDate(now.Add(TokenTTL)),
+	})
+
+	return token.SignedString(ts.secret)
+}
+
+// UserId returns the subject of a valid token, or ErrInvalidToken.
+func (ts *TokenService) UserId(tokenString string) (string, error) {
+	token, err := jwt.Parse(
+		tokenString,
+		func(token *jwt.Token) (any, error) {
+			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
+			return ts.secret, nil
 		},
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 	)
-
-	return token.SignedString(tmpKey)
-}
-
-func GetTokenClaims(tokenString string) (*domain.User, error) {
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
-		return tmpKey, nil
-	})
-
-	if err != nil {
-		return nil, err
+	if err != nil || !token.Valid {
+		return "", ErrInvalidToken
 	}
 
-	if !token.Valid {
-		return nil, fmt.Errorf("invalid token")
+	subject, err := token.Claims.GetSubject()
+	if err != nil || subject == "" {
+		return "", ErrInvalidToken
 	}
 
-	claims := token.Claims.(jwt.MapClaims)
-
-	userName, ok := claims["user_name"].(string)
-	if !ok {
-		return nil, fmt.Errorf("error while parsing jwt claims: user_name")
-	}
-	userEmail, ok := claims["user_email"].(string)
-	if !ok {
-		return nil, fmt.Errorf("error while parsing jwt claims: user_email")
-	}
-	userId, ok := claims["user_id"].(float64)
-	if !ok {
-		return nil, fmt.Errorf("error while parsing jwt claims: user_id")
-	}
-
-	return domain.NewUser(int(userId), userName, userEmail, nil), nil
+	return subject, nil
 }

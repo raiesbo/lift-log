@@ -134,7 +134,7 @@ function DataSettings() {
         )}
         {armed === 'none' && status.kind === 'idle' && (
           <p className="setting-hint">
-            Your log lives only in this browser — there&apos;s no server copy. Export now and then to keep a backup.
+            A backup file is yours to keep, wherever you put it. Export now and then, or after a big session.
           </p>
         )}
         {status.kind === 'error' && <p className="setting-hint is-error">{status.message}</p>}

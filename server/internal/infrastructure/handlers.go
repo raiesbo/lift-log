@@ -1,218 +1,180 @@
 package infrastructure
 
 import (
-	"encoding/json"
-	"fmt"
+	"errors"
+	"io"
 	"net/http"
-	"strconv"
+
+	"github.com/raiesbo/lift-log/internal/domain"
+	"github.com/raiesbo/lift-log/internal/usecases"
 )
 
-func (app *Application) HealthcheckHandler(w http.ResponseWriter, r *http.Request) {
-	_, err := fmt.Fprintln(w, "first endpoint")
-	if err != nil {
-		// ...
-	}
+// maxBackupBytes caps an upload. A snapshot is the client's whole database as JSON; years of
+// logging is well under a megabyte, so this is a guard against abuse, not a real ceiling.
+const maxBackupBytes = 8 << 20
+
+// Credentials are tiny, and these are the only two endpoints reachable without a token — so
+// they are also the only ones where an unbounded body is an unauthenticated memory cost.
+const maxCredentialsBytes = 4 << 10
+
+type credentialsRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
-// GetExercise handler
-func (app *Application) GetExercise(w http.ResponseWriter, r *http.Request) {
-	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
-	if err != nil {
-		panic(err)
-	}
-
-	exercise, err := app.ExercisesSrv.GetExercise(exerciseId)
-	if err != nil {
-		panic(err)
-	}
-
-	js, err := json.Marshal(exercise)
-	if err != nil {
-		panic(err)
-	}
-
-	js = append(js, '\n')
-
-	w.Header().Add("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	if _, err = w.Write(js); err != nil {
-		panic(err)
-	}
+type authResponse struct {
+	Token string       `json:"token"`
+	User  *domain.User `json:"user"`
 }
 
-// CreateExercise handler
-func (app *Application) CreateExercise(w http.ResponseWriter, r *http.Request) {
-	type createExerciseBody struct {
-		ExerciseTypeId int `json:"typeId"`
-	}
+func (app *Application) Healthcheck(w http.ResponseWriter, r *http.Request) {
+	status := "ok"
+	code := http.StatusOK
 
-	var body createExerciseBody
-
-	err := json.NewDecoder(r.Body).Decode(&body)
-	if err != nil {
-		panic(err)
-	}
-
-	err = app.ExercisesSrv.CreateExercise(body.ExerciseTypeId)
-	if err != nil {
-		panic(err)
-	}
-
-	w.WriteHeader(http.StatusCreated)
-}
-
-// DeleteExercise handler
-func (app *Application) DeleteExercise(w http.ResponseWriter, r *http.Request) {
-	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
+	if app.DB == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "degraded", "env": app.Cfg.Env})
 		return
 	}
 
-	if err = app.ExercisesSrv.DeleteExercise(exerciseId); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		return
+	if err := app.DB.PingContext(r.Context()); err != nil {
+		status = "degraded"
+		code = http.StatusServiceUnavailable
 	}
 
-	w.WriteHeader(http.StatusCreated)
+	writeJSON(w, code, map[string]string{"status": status, "env": app.Cfg.Env})
 }
 
-// GetExercises serves as GetAllExercises handler
-func (app *Application) GetExercises(w http.ResponseWriter, r *http.Request) {
-	exercises, err := app.ExercisesSrv.GetAllExercises()
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
+func (app *Application) Register(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxCredentialsBytes)
+
+	var request credentialsRequest
+	if err := readJSON(w, r, &request); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	js, err := json.Marshal(exercises)
+	user, err := app.UsersSrv.Register(r.Context(), request.Email, request.Password)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
+		writeServiceError(w, err)
 		return
 	}
 
-	js = append(js, '\n')
-
-	w.Header().Add("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	if _, err = w.Write(js); err != nil {
-		panic(err)
-	}
+	app.respondWithToken(w, http.StatusCreated, user)
 }
 
-func (app *Application) CreateSet(w http.ResponseWriter, r *http.Request) {
-	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
+func (app *Application) Login(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxCredentialsBytes)
+
+	var request credentialsRequest
+	if err := readJSON(w, r, &request); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	user, err := app.UsersSrv.Authenticate(r.Context(), request.Email, request.Password)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		if _, err = fmt.Fprintf(w, "error while parsing the exercise id: %v\n", err); err != nil {
-			panic(err)
+		writeServiceError(w, err)
+		return
+	}
+
+	app.respondWithToken(w, http.StatusOK, user)
+}
+
+func (app *Application) Me(w http.ResponseWriter, r *http.Request) {
+	user, err := app.UsersSrv.FindById(r.Context(), userIdFrom(r))
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, user)
+}
+
+func (app *Application) DeleteMe(w http.ResponseWriter, r *http.Request) {
+	if err := app.UsersSrv.Delete(r.Context(), userIdFrom(r)); err != nil {
+		writeServiceError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (app *Application) UploadBackup(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBackupBytes)
+
+	payload, err := io.ReadAll(r.Body)
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, "that backup is too large to store")
+			return
 		}
+		writeError(w, http.StatusBadRequest, "couldn't read the request body")
 		return
 	}
 
-	type createSetBody struct {
-		Num    int `json:"num"`
-		Weight int `json:"weight"`
+	var deviceLabel *string
+	if label := r.Header.Get("X-Device-Label"); label != "" {
+		deviceLabel = &label
 	}
 
-	var body createSetBody
+	backup, err := app.BackupsSrv.Store(r.Context(), userIdFrom(r), payload, deviceLabel)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
 
-	if err = json.NewDecoder(r.Body).Decode(&body); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		if _, err = fmt.Fprintf(w, "error while decoding the body: %v\n", err); err != nil {
-			panic(err)
+	writeJSON(w, http.StatusCreated, backup)
+}
+
+func (app *Application) LatestBackup(w http.ResponseWriter, r *http.Request) {
+	backup, err := app.BackupsSrv.Latest(r.Context(), userIdFrom(r))
+	app.respondWithBackup(w, backup, err)
+}
+
+func (app *Application) GetBackup(w http.ResponseWriter, r *http.Request) {
+	backup, err := app.BackupsSrv.Get(r.Context(), userIdFrom(r), r.PathValue("backupId"))
+	app.respondWithBackup(w, backup, err)
+}
+
+func (app *Application) ListBackups(w http.ResponseWriter, r *http.Request) {
+	backups, err := app.BackupsSrv.List(r.Context(), userIdFrom(r))
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, backups)
+}
+
+func (app *Application) DeleteBackups(w http.ResponseWriter, r *http.Request) {
+	if err := app.BackupsSrv.DeleteAll(r.Context(), userIdFrom(r)); err != nil {
+		writeServiceError(w, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (app *Application) respondWithToken(w http.ResponseWriter, status int, user *domain.User) {
+	token, err := app.Tokens.Create(user.Id)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+
+	writeJSON(w, status, authResponse{Token: token, User: user})
+}
+
+func (app *Application) respondWithBackup(w http.ResponseWriter, backup *domain.Backup, err error) {
+	if err != nil {
+		if errors.Is(err, usecases.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "there's no backup stored for this account yet")
+			return
 		}
+		writeServiceError(w, err)
 		return
 	}
 
-	if err = app.ExercisesSrv.CreateSet(exerciseId, body.Num, body.Weight); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-	} else {
-		w.WriteHeader(http.StatusCreated)
-	}
-}
-
-// DeleteSet handler
-func (app *Application) DeleteSet(w http.ResponseWriter, r *http.Request) {
-	exerciseId, err := strconv.Atoi(r.PathValue("exerciseId"))
-	if err != nil {
-		panic(err)
-	}
-
-	setId, err := strconv.Atoi(r.PathValue("setId"))
-	if err != nil {
-		panic(err)
-	}
-
-	if err = app.ExercisesSrv.DeleteSet(exerciseId, setId); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-	} else {
-		w.WriteHeader(http.StatusCreated)
-	}
-}
-
-// CreateUser handler
-func (app *Application) CreateUser(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("Content-Type") != "application/json" {
-		http.Error(w, "Content-Type must be application/json", http.StatusUnsupportedMediaType)
-		return
-	}
-
-	var body struct {
-		Name     string `json:"name"`
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
-
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		panic(err)
-	}
-
-	if err := app.UsersSrv.CreateUser(body.Name, body.Email, body.Password); err != nil {
-		panic(err)
-	}
-
-	w.WriteHeader(http.StatusCreated)
-}
-
-// FindUser handler
-func (app *Application) FindUser(w http.ResponseWriter, r *http.Request) {
-	userId, err := strconv.Atoi(r.PathValue("userId"))
-	if err != nil {
-		panic(err)
-	}
-
-	user, err := app.UsersSrv.FindById(userId)
-	if err != nil {
-		panic(err)
-	}
-
-	js, err := json.Marshal(user)
-	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	js = append(js, '\n')
-
-	w.WriteHeader(http.StatusOK)
-	w.Header().Set("Content-Type", "application/json")
-	if _, err = w.Write(js); err != nil {
-		panic(err)
-	}
-}
-
-// DeleteUser handler
-func (app *Application) DeleteUser(w http.ResponseWriter, r *http.Request) {
-	userId, err := strconv.Atoi(r.PathValue("userId"))
-	if err != nil {
-		panic(err)
-	}
-
-	if err = app.UsersSrv.Delete(userId); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
+	writeJSON(w, http.StatusOK, backup)
 }

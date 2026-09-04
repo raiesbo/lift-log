@@ -1,237 +1,178 @@
 package config
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/raiesbo/lift-log/internal/domain"
 )
 
-func TestCreateToken_ReturnsNonEmptyString(t *testing.T) {
-	user := domain.User{Id: 1, Name: "Alice"}
-	token, err := CreateToken(user)
+const testSecret = "test-secret"
+const testUserId = "8f14e45f-ceea-467a-9f9c-6b2f1b3a1c77"
+
+func newTestService() *TokenService {
+	return NewTokenService(testSecret)
+}
+
+func TestCreate_ReturnsNonEmptyString(t *testing.T) {
+	token, err := newTestService().Create(testUserId)
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("Create returned an error: %v", err)
 	}
 	if token == "" {
-		t.Fatal("expected non-empty token string")
+		t.Fatal("Create returned an empty token")
+	}
+	if strings.Count(token, ".") != 2 {
+		t.Fatalf("expected a three-part JWT, got %q", token)
 	}
 }
 
-func TestCreateToken_ContainsExpectedClaims(t *testing.T) {
-	user := domain.User{Id: 42, Name: "Bob"}
-	tokenString, err := CreateToken(user)
+func TestCreate_SubjectIsTheUserId(t *testing.T) {
+	ts := newTestService()
+
+	token, err := ts.Create(testUserId)
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("Create returned an error: %v", err)
 	}
 
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
-		return tmpKey, nil
+	userId, err := ts.UserId(token)
+	if err != nil {
+		t.Fatalf("UserId returned an error: %v", err)
+	}
+	if userId != testUserId {
+		t.Fatalf("expected subject %q, got %q", testUserId, userId)
+	}
+}
+
+func TestCreate_CarriesNoPersonalData(t *testing.T) {
+	token, err := newTestService().Create(testUserId)
+	if err != nil {
+		t.Fatalf("Create returned an error: %v", err)
+	}
+
+	claims := jwt.MapClaims{}
+	if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err != nil {
+		t.Fatalf("could not parse token: %v", err)
+	}
+
+	// A token is readable by anyone holding it, and an email is both mutable and identifying.
+	for _, claim := range []string{"user_email", "user_name", "email", "name"} {
+		if _, present := claims[claim]; present {
+			t.Fatalf("token unexpectedly carries the %q claim", claim)
+		}
+	}
+}
+
+func TestCreate_ExpiresAfterTokenTTL(t *testing.T) {
+	token, err := newTestService().Create(testUserId)
+	if err != nil {
+		t.Fatalf("Create returned an error: %v", err)
+	}
+
+	claims := jwt.MapClaims{}
+	if _, _, err := jwt.NewParser().ParseUnverified(token, claims); err != nil {
+		t.Fatalf("could not parse token: %v", err)
+	}
+
+	expiry, err := claims.GetExpirationTime()
+	if err != nil {
+		t.Fatalf("could not read expiry: %v", err)
+	}
+
+	want := time.Now().Add(TokenTTL)
+	if delta := expiry.Time.Sub(want); delta > time.Minute || delta < -time.Minute {
+		t.Fatalf("expiry %v is not within a minute of %v", expiry.Time, want)
+	}
+}
+
+func TestUserId_RejectsTamperedToken(t *testing.T) {
+	ts := newTestService()
+
+	token, err := ts.Create(testUserId)
+	if err != nil {
+		t.Fatalf("Create returned an error: %v", err)
+	}
+
+	tampered := token[:len(token)-2] + "xy"
+	if _, err := ts.UserId(tampered); err == nil {
+		t.Fatal("expected a tampered token to be rejected")
+	}
+}
+
+func TestUserId_RejectsTokenSignedWithAnotherKey(t *testing.T) {
+	token, err := NewTokenService("a-different-secret").Create(testUserId)
+	if err != nil {
+		t.Fatalf("Create returned an error: %v", err)
+	}
+
+	if _, err := newTestService().UserId(token); err == nil {
+		t.Fatal("expected a token signed with another key to be rejected")
+	}
+}
+
+func TestUserId_RejectsExpiredToken(t *testing.T) {
+	expired := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+		Subject:   testUserId,
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Hour)),
 	})
+
+	token, err := expired.SignedString([]byte(testSecret))
 	if err != nil {
-		t.Fatalf("failed to parse token: %v", err)
+		t.Fatalf("could not sign token: %v", err)
 	}
 
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		t.Fatal("expected MapClaims")
-	}
-
-	if int(claims["user_id"].(float64)) != user.Id {
-		t.Errorf("user_id: got %v, want %v", claims["user_id"], user.Id)
-	}
-	if claims["user_name"] != user.Name {
-		t.Errorf("user_name: got %v, want %v", claims["user_name"], user.Name)
+	if _, err := newTestService().UserId(token); err == nil {
+		t.Fatal("expected an expired token to be rejected")
 	}
 }
 
-func TestCreateToken_ExpiryIsApprox24Hours(t *testing.T) {
-	user := domain.User{Id: 1, Name: "Alice"}
-	tokenString, err := CreateToken(user)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	token, _ := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
-		return tmpKey, nil
+// The classic JWT forgery: re-sign the token with alg "none" and hope the parser obliges.
+func TestUserId_RejectsUnsignedToken(t *testing.T) {
+	unsigned := jwt.NewWithClaims(jwt.SigningMethodNone, jwt.RegisteredClaims{
+		Subject:   testUserId,
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 	})
-	claims := token.Claims.(jwt.MapClaims)
 
-	exp := int64(claims["exp"].(float64))
-	expectedExp := time.Now().Add(24 * time.Hour).Unix()
-
-	diff := exp - expectedExp
-	if diff < -5 || diff > 5 {
-		t.Errorf("expiry differs by more than 5 seconds: got diff %d", diff)
-	}
-}
-
-func TestValidateToken_ValidToken(t *testing.T) {
-	user := domain.User{Id: 1, Name: "Alice"}
-	tokenString, err := CreateToken(user)
+	token, err := unsigned.SignedString(jwt.UnsafeAllowNoneSignatureType)
 	if err != nil {
-		t.Fatalf("unexpected error creating token: %v", err)
+		t.Fatalf("could not sign token: %v", err)
 	}
 
-	if !ValidateToken(tokenString) {
-		t.Error("expected valid token to pass validation")
-	}
-}
-
-func TestValidateToken_TamperedToken(t *testing.T) {
-	user := domain.User{Id: 1, Name: "Alice"}
-	tokenString, _ := CreateToken(user)
-
-	// Corrupt the signature
-	tampered := tokenString + "tampered"
-	if ValidateToken(tampered) {
-		t.Error("expected tampered token to fail validation")
+	if _, err := newTestService().UserId(token); err == nil {
+		t.Fatal("expected an unsigned token to be rejected")
 	}
 }
 
-func TestValidateToken_EmptyString(t *testing.T) {
-	if ValidateToken("") {
-		t.Error("expected empty string to fail validation")
-	}
-}
-
-func TestValidateToken_RandomGarbage(t *testing.T) {
-	if ValidateToken("not.a.jwt") {
-		t.Error("expected garbage string to fail validation")
-	}
-}
-
-func TestValidateToken_ExpiredToken(t *testing.T) {
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user_id": 1,
-		"exp":     time.Now().Add(-time.Hour).Unix(), // 1 hour in the past
+func TestUserId_RejectsTokenWithNoSubject(t *testing.T) {
+	subjectless := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
+		ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 	})
-	tokenString, err := token.SignedString(tmpKey)
+
+	token, err := subjectless.SignedString([]byte(testSecret))
 	if err != nil {
-		t.Fatalf("failed to sign expired token: %v", err)
+		t.Fatalf("could not sign token: %v", err)
 	}
 
-	if ValidateToken(tokenString) {
-		t.Error("expected expired token to fail validation")
+	if _, err := newTestService().UserId(token); err == nil {
+		t.Fatal("expected a token with no subject to be rejected")
 	}
 }
 
-func TestValidateToken_WrongKey(t *testing.T) {
-	wrongKey := []byte("wrong_key")
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user_id": 1,
-		"exp":     time.Now().Add(time.Hour).Unix(),
-	})
-	tokenString, err := token.SignedString(wrongKey)
-	if err != nil {
-		t.Fatalf("failed to sign token with wrong key: %v", err)
-	}
+func TestUserId_RejectsMalformedInput(t *testing.T) {
+	ts := newTestService()
 
-	if ValidateToken(tokenString) {
-		t.Error("expected token signed with wrong key to fail validation")
-	}
-}
-
-// --> GetTokenClaims
-
-func TestGetTokenClaims_ValidToken(t *testing.T) {
-	user := domain.User{Id: 42, Name: "Alice", Email: "alice@example.com"}
-	tokenString, err := CreateToken(user)
-	if err != nil {
-		t.Fatalf("unexpected error creating token: %v", err)
-	}
-
-	result, err := GetTokenClaims(tokenString)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if result == nil {
-		t.Fatal("expected non-nil user")
-	}
-	if result.Id != user.Id {
-		t.Errorf("Id: got %d, want %d", result.Id, user.Id)
-	}
-	if result.Name != user.Name {
-		t.Errorf("Name: got %q, want %q", result.Name, user.Name)
-	}
-	if result.Email != user.Email {
-		t.Errorf("Email: got %q, want %q", result.Email, user.Email)
-	}
-}
-
-func TestGetTokenClaims_InvalidToken(t *testing.T) {
-	_, err := GetTokenClaims("not.a.valid.token")
-	if err == nil {
-		t.Error("expected error for invalid token, got nil")
-	}
-}
-
-func TestGetTokenClaims_EmptyToken(t *testing.T) {
-	_, err := GetTokenClaims("")
-	if err == nil {
-		t.Error("expected error for empty token, got nil")
-	}
-}
-
-func TestGetTokenClaims_ExpiredToken(t *testing.T) {
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user_id":    float64(1),
-		"user_name":  "Alice",
-		"user_email": "alice@example.com",
-		"exp":        time.Now().Add(-time.Hour).Unix(),
-	})
-	tokenString, err := token.SignedString(tmpKey)
-	if err != nil {
-		t.Fatalf("failed to sign token: %v", err)
-	}
-
-	_, err = GetTokenClaims(tokenString)
-	if err == nil {
-		t.Error("expected error for expired token, got nil")
-	}
-}
-
-func TestGetTokenClaims_TamperedToken(t *testing.T) {
-	user := domain.User{Id: 1, Name: "Alice", Email: "alice@example.com"}
-	tokenString, _ := CreateToken(user)
-
-	_, err := GetTokenClaims(tokenString + "tampered")
-	if err == nil {
-		t.Error("expected error for tampered token, got nil")
-	}
-}
-
-func TestGetTokenClaims_MissingClaims(t *testing.T) {
-	// Token with no user fields at all
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"exp": time.Now().Add(time.Hour).Unix(),
-	})
-	tokenString, err := token.SignedString(tmpKey)
-	if err != nil {
-		t.Fatalf("failed to sign token: %v", err)
-	}
-
-	_, err = GetTokenClaims(tokenString)
-	if err == nil {
-		t.Error("expected error for token with missing claims, got nil")
-	}
-}
-
-func TestGetTokenClaims_WrongKey(t *testing.T) {
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"user_id":    float64(1),
-		"user_name":  "Alice",
-		"user_email": "alice@example.com",
-		"exp":        time.Now().Add(time.Hour).Unix(),
-	})
-	tokenString, err := token.SignedString([]byte("wrong_key"))
-	if err != nil {
-		t.Fatalf("failed to sign token: %v", err)
-	}
-
-	_, err = GetTokenClaims(tokenString)
-	if err == nil {
-		t.Error("expected error for token signed with wrong key, got nil")
+	for name, input := range map[string]string{
+		"empty":       "",
+		"garbage":     "not-a-token",
+		"two parts":   "aaa.bbb",
+		"whitespace":  "   ",
+		"bearer left": "Bearer aaa.bbb.ccc",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := ts.UserId(input); err == nil {
+				t.Fatalf("expected %q to be rejected", input)
+			}
+		})
 	}
 }

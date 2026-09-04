@@ -5,6 +5,11 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 COPY . .
+
+# The client is a static bundle, so the API URL is baked in at build time rather than read at
+# runtime. Left empty, the build ships with no sync UI at all — the offline-only app.
+ARG VITE_API_URL=""
+ENV VITE_API_URL=$VITE_API_URL
 RUN bun run build
 
 FROM nginx:alpine AS runtime

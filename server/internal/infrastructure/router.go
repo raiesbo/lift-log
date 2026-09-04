@@ -5,21 +5,19 @@ import "net/http"
 func (app *Application) Router() http.Handler {
 	mux := http.NewServeMux()
 
-	// Testing
-	mux.HandleFunc("GET /v1/healthcheck", app.HealthcheckHandler)
+	mux.HandleFunc("GET /v1/healthcheck", app.Healthcheck)
 
-	// Users
-	mux.HandleFunc("POST /v1/users", app.CreateUser)
-	mux.HandleFunc("GET /v1/users/{userId}", app.FindUser)
-	mux.HandleFunc("DELETE /v1/users/{userId}", app.DeleteUser)
+	mux.HandleFunc("POST /v1/auth/register", app.Register)
+	mux.HandleFunc("POST /v1/auth/login", app.Login)
 
-	// Exercises
-	mux.HandleFunc("GET /v1/exercises", app.GetExercises)
-	mux.HandleFunc("POST /v1/exercises", app.CreateExercise)
-	mux.HandleFunc("DELETE /v1/exercises/{exerciseId}", app.DeleteExercise)
-	mux.HandleFunc("GET /v1/exercises/{exerciseId}", app.GetExercise)
-	mux.HandleFunc("POST /v1/exercises/{exerciseId}/sets", app.CreateSet)
-	mux.HandleFunc("DELETE /v1/exercises/{exerciseId}/sets/{setId}", app.DeleteSet)
+	mux.HandleFunc("GET /v1/me", app.requireAuth(app.Me))
+	mux.HandleFunc("DELETE /v1/me", app.requireAuth(app.DeleteMe))
 
-	return mux
+	mux.HandleFunc("PUT /v1/backups/latest", app.requireAuth(app.UploadBackup))
+	mux.HandleFunc("GET /v1/backups/latest", app.requireAuth(app.LatestBackup))
+	mux.HandleFunc("GET /v1/backups", app.requireAuth(app.ListBackups))
+	mux.HandleFunc("GET /v1/backups/{backupId}", app.requireAuth(app.GetBackup))
+	mux.HandleFunc("DELETE /v1/backups", app.requireAuth(app.DeleteBackups))
+
+	return recoverPanic(logRequest(app.cors(mux)))
 }

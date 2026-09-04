@@ -1,0 +1,37 @@
+.sync-form,
+.sync-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sync-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sync-identity {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sync-email {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.sync-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sync-confirm {
+  display: flex;
+  gap: var(--space-2);
+}
