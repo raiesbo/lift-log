@@ -4,7 +4,7 @@ import { formatShortDate } from '../lib/formatDate'
 import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
 import './CalendarHeatmap.css'
 
-const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 function PrevIcon() {
   return (

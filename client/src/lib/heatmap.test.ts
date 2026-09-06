@@ -26,20 +26,28 @@ describe('levelForVolume', () => {
 
 describe('buildMonthGrid', () => {
   it('pads to whole weeks and offsets by the first weekday', () => {
-    // March 2026 starts on a Sunday and has 31 days: no leading pad, 5 weeks.
-    const grid = buildMonthGrid([], 2026, 2)
+    // June 2026 starts on a Monday and has 30 days: no leading pad, 5 weeks.
+    const grid = buildMonthGrid([], 2026, 5)
 
     expect(grid.weeks.every((week) => week.length === 7)).toBe(true)
-    expect(grid.weeks[0][0]?.date).toBe('2026-03-01')
-    expect(grid.weeks.flat().filter((cell) => cell !== null)).toHaveLength(31)
+    expect(grid.weeks[0][0]?.date).toBe('2026-06-01')
+    expect(grid.weeks.flat().filter((cell) => cell !== null)).toHaveLength(30)
   })
 
-  it('leads with nulls when the month does not start on a Sunday', () => {
+  it('leads with nulls when the month does not start on a Monday', () => {
     // April 2026 starts on a Wednesday.
     const grid = buildMonthGrid([], 2026, 3)
 
-    expect(grid.weeks[0].slice(0, 3)).toEqual([null, null, null])
-    expect(grid.weeks[0][3]?.date).toBe('2026-04-01')
+    expect(grid.weeks[0].slice(0, 2)).toEqual([null, null])
+    expect(grid.weeks[0][2]?.date).toBe('2026-04-01')
+  })
+
+  it('puts a Sunday in the last column', () => {
+    // March 2026 starts on a Sunday: six leading nulls, not none.
+    const grid = buildMonthGrid([], 2026, 2)
+
+    expect(grid.weeks[0].slice(0, 6)).toEqual([null, null, null, null, null, null])
+    expect(grid.weeks[0][6]?.date).toBe('2026-03-01')
   })
 
   it('attaches activity to its day and leaves the rest null', () => {

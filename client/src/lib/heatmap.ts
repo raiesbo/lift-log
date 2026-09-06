@@ -30,7 +30,8 @@ export interface MonthGrid {
 export function buildMonthGrid(activities: DailyActivity[], year: number, month: number): MonthGrid {
   const activityByDate = new Map(activities.map((activity) => [activity.date, activity]))
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const firstWeekday = new Date(year, month, 1).getDay()
+  // The grid runs Monday-first, so Sunday (getDay() === 0) is the last column, not the first.
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7
 
   const cells: (DayCell | null)[] = Array(firstWeekday).fill(null)
   for (let day = 1; day <= daysInMonth; day++) {

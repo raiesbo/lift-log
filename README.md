@@ -15,8 +15,15 @@ An **optional** backend handles backup and restore across devices. Creating an a
 log to the server and pull it back down on another device; without one, nothing changes. The device stays the
 source of truth, and the app never needs the network to work.
 
-As this project is mainly focused on learning, there is no AI involved, except for occasional back-and-forth
-discussions to explore the best ways to implement certain features and tradeoffs.
+## What it does
+
+- **Log a set** — exercise, weight and reps — against the calendar day you lifted it.
+- **Pick from a catalog of 83 exercises**, each with a schematic drawing so near-identical names are
+  distinguishable at a glance, plus a reference library grouped by muscle.
+- **Plan a day from a routine** — a reusable, ordered list of exercises. Assign one to a date and it becomes
+  that day's checklist, ticked off by the sets you log against it.
+- **Look back** — a calendar heatmap, per-workout detail, and trend charts of your best set per day.
+- **Own your data** — export the whole log to a backup file, restore it, or wipe it, with no account involved.
 
 ## Tech Stack
 
@@ -25,7 +32,7 @@ discussions to explore the best ways to implement certain features and tradeoffs
 - react-router (client-side routing)
 - vite-plugin-pwa (installable, offline-capable PWA — manifest + service worker)
 - Zustand (application state)
-- Dexie.js (IndexedDB wrapper — on-device source of truth for exercises, sets, workouts)
+- Dexie.js (IndexedDB wrapper — on-device source of truth for workouts, sets and routines)
 
 ### Server
 - Go
@@ -52,3 +59,15 @@ For the offline-only app — no account UI at all — build the client with an e
 ```bash
 VITE_API_URL= docker compose up --build client
 ```
+
+## Development
+
+`client/` and `server/` are independent projects with their own toolchains.
+
+```bash
+(cd client && bun install && bun run dev)   # http://localhost:5173, no service worker
+(cd server && make run)                     # needs Postgres and `make migrate` first
+```
+
+The client talks to the API only when `VITE_API_URL` is set at build time; unset, `bun run dev` gives you the
+offline-only app with no account UI.
