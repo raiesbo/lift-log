@@ -117,7 +117,8 @@ function Home() {
     setExerciseTypeId(nextId)
   }
 
-  function selectFromPlan(nextId: string) {
+  /** Both in-page ways of naming an exercise — the plan's rows and the log's own group marks. */
+  function selectAndFocus(nextId: string) {
     selectExercise(nextId)
     // Inside a tap handler, so iOS treats it as a user gesture and opens the keyboard.
     weightInput.current?.focus()
@@ -245,7 +246,12 @@ function Home() {
             <p>Nothing logged yet — pick an exercise above and add your first set.</p>
           </div>
         ) : (
-          <SessionSets exerciseGroups={exerciseGroups} onRemoveSet={removeSet} highlightId={justAddedId} />
+          <SessionSets
+            exerciseGroups={exerciseGroups}
+            onRemoveSet={removeSet}
+            onSelectExercise={selectAndFocus}
+            highlightId={justAddedId}
+          />
         )}
       </section>
 
@@ -254,7 +260,7 @@ function Home() {
           routine={todayRoutine}
           routines={routines}
           doneIds={doneIds}
-          onSelect={selectFromPlan}
+          onSelect={selectAndFocus}
           onApply={(routineId) => assignRoutine(todayISO(), routineId)}
           onClear={() => unassignDate(todayISO())}
         />

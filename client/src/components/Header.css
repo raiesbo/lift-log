@@ -11,16 +11,28 @@
   border-bottom: 1px solid var(--rule);
 }
 
+/*
+ * Sized like a nav tab rather than like the wordmark, because under 460px the word drops and
+ * the 24px mark is all that is left to hit — a brand that shrinks to below a thumb is a brand
+ * that stops being a link on the device this app is used on.
+ */
 .app-header-brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--space-10);
   font-family: var(--condensed);
   font-size: var(--text-md);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--tracking-label);
   color: var(--ink);
+  text-decoration: none;
+}
+
+.app-header-brand:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 
 .app-header-nav {

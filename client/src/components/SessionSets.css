@@ -28,6 +28,62 @@
   color: var(--ink);
 }
 
+/* The control carries its own height, so the mark needs less clear space under it. */
+.exercise-group h3.is-selectable {
+  margin-bottom: var(--space-2);
+}
+
+/*
+ * The section mark doubling as a control. It takes the set rows' own inset — the same -8px
+ * bleed and 2px corner — so its hover tint lands on exactly the band the stamp washes, and the
+ * two read as one column rather than as a heading and a list that happen to sit together.
+ */
+.exercise-group-select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--space-10);
+  padding-inline: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Right-aligned like the rows' remove buttons, so one column of marks runs down the group. */
+.exercise-group-select svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+.exercise-group-select:hover {
+  background: var(--placard-raised);
+}
+
+/* A key press, not a lift — the world's one button gesture. */
+.exercise-group-select:active {
+  transform: translateY(1px);
+}
+
+.exercise-group-select:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-group-select:active {
+    transform: none;
+  }
+}
+
 .set-list {
   list-style: none;
   margin: 0;

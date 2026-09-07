@@ -99,6 +99,18 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   created from a single name field on the Plan page, which then navigates into the editor, so backing out of a
   half-filled form can't leave a junk row behind. The editor has **no Save button**: every change writes through
   immediately, like logging a set does, so there's no unsaved state to lose on a back gesture.
+- `src/components/SessionSets.tsx` — the logged-sets list. Each group's section mark is a **button that
+  reloads that exercise into the form**, because alternating two movements is the ordinary shape of a
+  session and the second one is already named on this page — far shorter than 83 entries of dropdown.
+  It goes through `Home.tsx`'s `selectAndFocus`, the same handler the plan rows use, so the bodyweight
+  boundary guard still applies and the focus counts as a user gesture (unlike the cross-route
+  `?exercise` arrival). `onSelectExercise` is optional exactly as `onRemoveSet` is: `WorkoutDetail`
+  passes neither, so a past day stays a record you read rather than a rack you are standing at, and its
+  heading is still a plain `h3`. The mark takes the set rows' own -8px bleed and 2px corner so its
+  hover band lands on the same column the stamp washes.
+- `src/components/Header.tsx` — the brand is a `Link` to `/`. It carries an explicit `aria-label`
+  because the wordmark beside the logo is `display: none` under 460px, which would otherwise leave the
+  link unnamed on the device the app is actually used on.
 - `src/components/TodayPlan.tsx` — today's plan on the Log page, between the log form and the session list. Its
   done/pending state is derived from `todaySets`, never stored.
 - `src/components/SettingsDrawer.tsx` — settings are a right-side drawer, not a page. It's driven by the
