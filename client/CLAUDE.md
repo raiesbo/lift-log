@@ -47,9 +47,21 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   disclosure as a side effect of being clicked.
 - `src/assets/exercises/` — one schematic SVG drawing per exercise, keyed by catalog id, rendered by
   `src/components/ExerciseImage.tsx`. See "Exercise art" below before adding or editing a drawing.
-- `src/pages/Exercises.tsx` (`/exercises`) — the read-only reference library: every catalog entry as a
-  two-column grid of large drawings, grouped by muscle. Deliberately has no "log this" action on a
-  card; logging stays on the Log page so there's one path into `getOrCreateWorkoutForDate`.
+- `src/pages/Exercises.tsx` (`/exercises`) — the exercise library *and* the visual picker: every catalog
+  entry as a two-column grid of large drawings, grouped by muscle. An entry is a link to
+  `/?exercise=<id>`, which is the whole of the coupling between the two pages — **the library selects
+  and navigates, it never logs**, so `getOrCreateWorkoutForDate` keeps its single caller and there is
+  still exactly one path into it. The Log page's "Browse all" link points back at
+  `/exercises?exercise=<currentId>`, which seeds the muscle group that starts open; from then on the
+  `<details>` are ordinary local state. `Home.tsx` **seeds its initial state** from `?exercise`
+  and then strips the key in an effect (deleting just that key, so a co-present `?settings` survives).
+  The seed is a lazy `useState` initializer and deliberately not an effect: the page mounts fresh on
+  the navigation that carries the param, so applying it afterwards would be a cascading render — the
+  React Compiler's `set-state-in-effect` rule refuses it, correctly. Stripping matters because a param
+  left in place starts disagreeing with the picker the moment the next selection is made. An id the
+  catalog doesn't know is dropped, not selected — `lib/backup.ts` doesn't validate ids, so unknown ones
+  are reachable. The same effect focuses the weight field the way `selectFromPlan` does, but a
+  cross-route mount is not a user gesture, so iOS focuses it without raising the keyboard.
 - `src/db.ts` — the Dexie database (`workouts`, `sets` and `routines` tables) and `seedStarterRoutines`, which
   writes the shipped routines once per database. See "Planning" below before touching the version chain.
 - `src/lib/workoutDay.ts` — everything that creates, finds or retires the one `Workout` row for a calendar day:

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import { isBodyweightExercise } from '../lib/exerciseCatalog'
+import { getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { todayISO } from '../lib/workoutDay'
@@ -19,6 +20,14 @@ function formatSessionDate(date: string): string {
 
 function todayLabel(): string {
   return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 18l6-6-6-6" />
+    </svg>
+  )
 }
 
 function EmptyStateIcon() {
@@ -41,7 +50,18 @@ function Home() {
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
   const doneIds = useMemo(() => new Set(todaySets.map((workoutSet) => workoutSet.exerciseTypeId)), [todaySets])
 
-  const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedExerciseId = searchParams.get('exercise')
+
+  /*
+   * `?exercise` is a one-shot instruction from the library, and this page mounts fresh on the
+   * navigation that carries it — so it seeds the initial selection rather than being applied by an
+   * effect afterwards. An id the catalog doesn't know is dropped, not selected: `lib/backup.ts`
+   * doesn't validate ids, so unknown ones are reachable.
+   */
+  const [exerciseTypeId, setExerciseTypeId] = useState(
+    () => (requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : EXERCISE_CATALOG[0].id),
+  )
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [justAddedId, setJustAddedId] = useState<string | null>(null)
@@ -60,6 +80,26 @@ function Home() {
   useEffect(() => {
     loadLastSession(exerciseTypeId)
   }, [exerciseTypeId, loadLastSession])
+
+  /*
+   * Having seeded the selection, drop the key — left in the URL it would start disagreeing with the
+   * picker the moment the next selection is made. Only that key: a co-present `?settings` is the
+   * drawer's, and wiping the whole query would close it. The focus is the other half of the arrival
+   * and mirrors `selectFromPlan`, but a cross-route mount is not a user gesture, so iOS focuses the
+   * field without raising the keyboard.
+   */
+  useEffect(() => {
+    if (!requestedExerciseId) return
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('exercise')
+        return next
+      },
+      { replace: true },
+    )
+    if (getExercise(requestedExerciseId)) weightInput.current?.focus()
+  }, [requestedExerciseId, setSearchParams])
 
   useEffect(() => {
     if (!justAddedId) return
@@ -109,19 +149,29 @@ function Home() {
 
         <form className="log-form" onSubmit={handleSubmit}>
           <div className="log-subject">
-            <label>
-              <span className="stencil log-field-label">Exercise</span>
-              <div className="exercise-field">
-                <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
-                <select
-                  className="control exercise-select"
-                  value={exerciseTypeId}
-                  onChange={(event) => selectExercise(event.target.value)}
-                >
-                  <ExerciseOptions />
-                </select>
-              </div>
-            </label>
+            <div className="log-field-head">
+              <label className="stencil log-field-label" htmlFor="log-exercise">
+                Exercise
+              </label>
+              {/* The dropdown is the fast path for a movement you can name; the library is the one
+                  for a movement you have to recognise. */}
+              <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
+                Browse all
+                <ChevronIcon />
+              </Link>
+            </div>
+
+            <div className="exercise-field">
+              <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
+              <select
+                id="log-exercise"
+                className="control exercise-select"
+                value={exerciseTypeId}
+                onChange={(event) => selectExercise(event.target.value)}
+              >
+                <ExerciseOptions />
+              </select>
+            </div>
 
             {lastSessionSets.length > 0 && lastSessionDate && (
               <div className="last-session">

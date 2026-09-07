@@ -21,16 +21,56 @@
   gap: var(--space-4);
 }
 
-.log-form label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 /* The vinyl-cut label above a control: signage names the field, the field holds the data. */
 .log-field-label {
   font-size: var(--text-micro);
   color: var(--ink-3);
+}
+
+/*
+ * Signage pairing: the field's name on the left, the action that changes it on the right — the
+ * same split the plan placard's head strip uses. The row is sized by the link and not by the
+ * label, because a browse affordance reached for mid-set has to be a thumb target rather than a
+ * caption.
+ */
+.log-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/*
+ * Quiet on purpose. It sits two elements above ADD SET, which has to stay the one saturated
+ * thing on the page — so this is signage ink, a step up from the 11px field label beside it and
+ * well below the yellow bar.
+ */
+.log-browse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-10);
+  padding-left: var(--space-2);
+  font-family: var(--condensed);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.log-browse svg {
+  flex: none;
+}
+
+.log-browse:hover {
+  color: var(--ink);
+}
+
+.log-browse:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 
 .exercise-field {
@@ -60,6 +100,9 @@
  * figure inside reads as a value shown rather than a box to fill.
  */
 .log-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   position: relative;
   flex: 1;
   min-width: 0;

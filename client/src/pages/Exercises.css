@@ -71,13 +71,22 @@ details.exercise-library-group {
   font-feature-settings: 'tnum' 1;
 }
 
+/*
+ * The card now carries its own padding so the whole entry is one hit area, and the grid gives
+ * back exactly what the card took: 8px inside each card plus this gap and this gutter reproduce
+ * the 24/16 intervals and the 20px page edge the entries had when they were inert.
+ */
 .exercise-library-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-4);
+  gap: var(--space-2) 0;
   margin: 0;
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 var(--space-3) var(--space-3);
   list-style: none;
+}
+
+.exercise-library-grid li {
+  display: flex;
 }
 
 /*
@@ -86,11 +95,32 @@ details.exercise-library-group {
  * here. Separation is the grid gap. `margin-top: auto` on the badge lands every badge in a row
  * on one line however many lines its neighbour's name took.
  */
-.exercise-library-grid li {
+.exercise-library-card {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The same hover the group's own summary uses — a tint, not a second container. */
+.exercise-library-card:hover {
+  background: var(--placard-raised);
+}
+
+/* The badge is normally the raised fill, so under that hover it would sink into its own ground. */
+.exercise-library-card:hover .equipment-badge {
+  background: var(--placard);
+}
+
+/* Inset, like the summary's: the columns sit flush, so an offset ring would land on the neighbour. */
+.exercise-library-card:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
 }
 
 .exercise-library-grid .equipment-badge {
