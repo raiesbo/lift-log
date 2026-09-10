@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g class="exercise-art-rig" stroke-width="3">
+    <path d="M10 116H118" />
+    <circle cx="56" cy="50" r="13" />
+    <circle cx="56" cy="50" r="2.5" />
+  </g>
+  <path class="exercise-art-arc" stroke-width="3" stroke-dasharray="4 5" d="M30 90C22 76 24 62 30 50" />
+  <path class="exercise-art-arc" stroke-width="3" d="M26 56L30 48L35 54" />
+  <g class="exercise-art-limb">
+    <path stroke-width="8" d="M44 112H66" />
+    <path stroke-width="10" d="M52 112L68 88" />
+    <path stroke-width="12" d="M68 88L48 92" />
+    <path stroke-width="8" d="M62 56L48 68" />
+    <path stroke-width="7" d="M48 68L49 55" />
+  </g>
+  <path class="exercise-art-fill" d="M54 52L68 55L56 94L43 90Z" />
+  <circle class="exercise-art-fill" cx="72" cy="45" r="8.5" />
+  <path stroke-width="6" d="M63 52L69 47" />
+  <path class="exercise-art-accent" stroke-width="5" d="M64 89L51 92" />
+</svg>

@@ -1,5 +1,6 @@
 import { FALLBACK_ART, UNKNOWN_ART } from '../assets/exercises/fallback'
 import { EXERCISE_ART, type ExerciseArt } from '../assets/exercises/index'
+import { EXERCISE_ART_IMAGES } from '../assets/exercises/art/index'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { Equipment, ExerciseType, MuscleGroup } from '../types/workout'
 
@@ -33,6 +34,15 @@ export function getExerciseArt(id: string): ExerciseArt {
 
   const muscleGroup = getExercise(id)?.muscleGroup
   return muscleGroup ? FALLBACK_ART[muscleGroup] : UNKNOWN_ART
+}
+
+/**
+ * The illustrated drawing for an id, as SVG source to inline, or null when only the schematic
+ * exists. Two tiers rather than one because the illustrations are drawn by hand, a few at a time —
+ * `getExerciseArt` stays the floor that every id, including one from a restored backup, lands on.
+ */
+export function getExerciseArtImage(id: string): string | null {
+  return EXERCISE_ART_IMAGES[id] ?? null
 }
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {

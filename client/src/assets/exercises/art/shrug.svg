@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <g class="exercise-art-rig" stroke-width="3"><path d="M10 116H118" /><path d="M34 80H94" /><path d="M30 68V92" /><path d="M37 71V89" /><path d="M98 68V92" /><path d="M91 71V89" /></g>
+  <path class="exercise-art-arc" stroke-width="3" stroke-dasharray="4 5" d="M100 56V40" />
+  <path class="exercise-art-arc" stroke-width="3" d="M96 46L100 38L104 46" />
+  <g class="exercise-art-limb"><path stroke-width="8" d="M50 112H60" /><path stroke-width="8" d="M68 112H78" /><path stroke-width="10" d="M57 112V94" /><path stroke-width="10" d="M71 112V94" /><path stroke-width="12" d="M57 94V78" /><path stroke-width="12" d="M71 94V78" /><path stroke-width="8" d="M55 42L53 62" /><path stroke-width="7" d="M53 62L54 78" /><path stroke-width="8" d="M73 42L75 62" /><path stroke-width="7" d="M75 62L74 78" /></g>
+  <path class="exercise-art-fill" d="M55 40H73L70 80H58Z" />
+  <circle class="exercise-art-fill" cx="64" cy="28" r="9" />
+<path stroke-width="6" d="M64 36V42" />
+  <path class="exercise-art-accent" stroke-width="5" d="M57 42L64 37" />
+  <path class="exercise-art-accent" stroke-width="5" d="M71 42L64 37" />
+</svg>

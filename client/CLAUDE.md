@@ -304,10 +304,28 @@ or font-size — only tokens.
 
 ## Exercise art
 
-Every catalog entry has a small schematic drawing, so near-identical names (lying vs. seated leg
-curl, the seven chest-press variants) can be told apart at a glance. `src/assets/exercises/` holds
-one module per muscle group plus `primitives.tsx` (shared parts and the full conventions comment)
-and `fallback.tsx`. `getExerciseArt(id)` in `src/lib/exerciseCatalog.ts` is the only entry point.
+Every catalog entry has a small drawing, so near-identical names (lying vs. seated leg curl, the
+seven chest-press variants) can be told apart at a glance. There are **two tiers**, and
+`ExerciseImage` picks the richer one when it exists:
+
+1. **Illustrated** — `src/assets/exercises/art/*.svg`, a standalone file per exercise on a
+   `0 0 128 128` canvas, registered by catalog id in `art/index.ts`. Solid torso and head,
+   limbs one tone lighter, muted equipment, an accent on the worked muscle and a dashed motion
+   arc. **Every catalog id has one.**
+2. **Schematic** — `src/assets/exercises/` (one module per muscle group plus `primitives.tsx`
+   with the shared parts and the full conventions comment, and `fallback.tsx`), a `0 0 64 64`
+   line drawing. Now reached only by an id the catalog does not know, which `lib/backup.ts`
+   deliberately allows a restored backup to carry. Keep it: it is the floor under the tier
+   above, and `EXERCISE_ART` still covers ids this build has since renamed.
+
+`getExerciseArtImage(id)` and `getExerciseArt(id)` in `src/lib/exerciseCatalog.ts` are the only
+entry points; the first returns SVG source or null, the second always returns something.
+
+- **The illustrations are `.svg` files but are never loaded as files.** They are imported with
+  Vite's `?raw` and inlined with `dangerouslySetInnerHTML`. An `<img src="…svg">` is an isolated
+  document: `currentColor` and `var(--signal-line)` would not resolve, and the file's own
+  `prefers-color-scheme` would read the *OS* setting, which `themeStore` lets the user pin
+  against. Inlining also keeps them in the JS bundle, the only thing workbox precaches.
 
 - **The art is JSX compiled into the bundle, not files in `public/` — this is load-bearing.**
   `vite.config.ts` sets no `workbox.globPatterns`, so workbox's default `**/*.{js,wasm,css,html}`
@@ -325,6 +343,14 @@ and `fallback.tsx`. `getExerciseArt(id)` in `src/lib/exerciseCatalog.ts` is the 
   missing from the catalog falls back to a plain body. Keep it that way — `lib/backup.ts`
   deliberately doesn't validate `exerciseTypeId`, so a restored backup can carry unknown ids.
 - Adding a catalog entry needs no art change; it renders the silhouette until someone draws it.
+- **Two tones, not one.** A drawing's limbs are `exercise-art-limb` (one step lighter) against a
+  solid torso. This is not decoration: a limb crossing the body in a side view merges into it and
+  the figure reads as a blob, which is exactly what happens at the 32px `sm` size.
+- **A view is chosen per movement, not per family.** Most are side-on; front views are for
+  movements that are symmetric across the body (lateral raise, hip abduction). Where the two
+  disagree the movement wins — `calf-raise` is the lone side view among the standing drawings
+  because a front view cannot show a raised heel, and `overhead-tricep-extension` is side-on
+  because a front view hides the dumbbell behind the head.
 - **Size carries meaning, so keep the split.** `lg` is only for the library page, where the drawing
   *is* the content. Everywhere else it's a confirmation of something already named in text, so it
   stays out of the way: `md` sits inline beside the Log page's picker at the select's own height,
