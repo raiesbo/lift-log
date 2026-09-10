@@ -49,14 +49,12 @@
   stroke-width: 3;
 }
 
-.exercise-art-ghost {
-  opacity: 0.3;
-}
 
 /*
- * ── Illustrated tier (src/assets/exercises/art/) ───────────────────────────────
+ * ── The drawings (src/assets/exercises/art/) ───────────────────────────────────
  * A drawing is solid torso and head against one-tone-lighter limbs. The tone is the separator:
  * a limb crossing the body would otherwise merge into it, which is exactly what happens at 32px.
+ * `-head` and `-highlight` above belong to the fallback silhouette, which is drawn 64-wide.
  */
 .exercise-art-fill {
   fill: currentColor;

@@ -1,15 +1,27 @@
+/*
+ * The floor under the illustrated tier in `art/`: a plain body with one region washed in.
+ * Reached only through `getExerciseArt`, and every catalog id now has an illustration — so what
+ * arrives here is an id from a restored backup (`lib/backup.ts` deliberately does not validate
+ * `exerciseTypeId` against the catalog) or a catalog entry added before anyone drew it.
+ *
+ * Canvas is `viewBox="0 0 64 64"` and the <svg> root and stroke settings live on `ExerciseImage`,
+ * so an entry returns only the inner elements. No colours here: line work inherits `currentColor`
+ * and the washed region is styled by `.exercise-art-highlight` in `ExerciseImage.css`.
+ */
+import type { ReactNode } from 'react'
 import type { MuscleGroup } from '../../types/workout'
-import { Body, Head, Highlight, type ExerciseArt } from './primitives'
+
+export type ExerciseArt = () => ReactNode
 
 function torso() {
   return (
     <>
-      <Head cx={32} cy={11} r={5} />
-      <Body d="M25 20L27 39H37L39 20Z" />
-      <Body d="M24 20L20 33L19 43" />
-      <Body d="M40 20L44 33L45 43" />
-      <Body d="M28 39L27 53" />
-      <Body d="M36 39L37 53" />
+      <circle className="exercise-art-head" cx={32} cy={11} r={5} />
+      <path d="M25 20L27 39H37L39 20Z" />
+      <path d="M24 20L20 33L19 43" />
+      <path d="M40 20L44 33L45 43" />
+      <path d="M28 39L27 53" />
+      <path d="M36 39L37 53" />
     </>
   )
 }
@@ -28,7 +40,10 @@ function build(muscleGroup: MuscleGroup | undefined): ExerciseArt {
   return () => (
     <>
       {torso()}
-      {muscleGroup && REGION_HIGHLIGHTS[muscleGroup].map((d) => <Highlight key={d} d={d} />)}
+      {muscleGroup &&
+        REGION_HIGHLIGHTS[muscleGroup].map((d) => (
+          <path className="exercise-art-highlight" key={d} d={d} />
+        ))}
     </>
   )
 }

@@ -7,7 +7,7 @@
  * workbox precaches (see the note in `../index.ts`).
  *
  * Every catalog id has one. An id that does not — only a restored backup can carry one — falls
- * through to the schematic tier, which is why `getExerciseArt` still exists.
+ * through to the silhouette in `../fallback`, which is why `getExerciseArt` still exists.
  */
 import abCrunchMachine from './ab-crunch-machine.svg?raw'
 import abWheelRollout from './ab-wheel-rollout.svg?raw'
