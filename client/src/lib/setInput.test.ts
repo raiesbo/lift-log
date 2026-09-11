@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSetInput, weightInputValue } from './setInput'
+import { parseSetInput, validateSetInput, weightInputValue } from './setInput'
 
 describe('parseSetInput', () => {
   it('parses a weighted set', () => {
@@ -57,5 +57,42 @@ describe('weightInputValue', () => {
 
   it('keeps a genuine zero on a weighted exercise', () => {
     expect(weightInputValue(0, false)).toBe('0')
+  })
+})
+
+describe('validateSetInput', () => {
+  it('returns the values when the fields are good', () => {
+    expect(validateSetInput('82.5', '3', false)).toEqual({ values: { weight: 82.5, reps: 3 } })
+  })
+
+  it('names the weight field and what to do about it', () => {
+    expect(validateSetInput('', '5', false).error).toEqual({
+      field: 'weight',
+      message: 'Enter the weight you lifted.',
+    })
+    expect(validateSetInput('-5', '5', false).error).toEqual({
+      field: 'weight',
+      message: 'Weight has to be a number, 0 or more.',
+    })
+  })
+
+  it('names the reps field and what to do about it', () => {
+    expect(validateSetInput('80', '', false).error).toEqual({
+      field: 'reps',
+      message: 'Enter how many reps you did.',
+    })
+    expect(validateSetInput('80', '5.5', false).error).toEqual({
+      field: 'reps',
+      message: 'Reps has to be a whole number, 1 or more.',
+    })
+  })
+
+  it('reports the weight before the reps when both are wrong, so the first field is the one marked', () => {
+    expect(validateSetInput('', '', false).error?.field).toBe('weight')
+  })
+
+  it('lets a bodyweight set through with no weight, but still guards the reps', () => {
+    expect(validateSetInput('', '12', true)).toEqual({ values: { weight: 0, reps: 12 } })
+    expect(validateSetInput('', '0', true).error?.field).toBe('reps')
   })
 })

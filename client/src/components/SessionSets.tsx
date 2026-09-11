@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import { parseSetInput, weightInputValue, type SetValues } from '../lib/setInput'
+import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import type { WorkoutSet } from '../types/workout'
 import './SessionSets.css'
 
@@ -10,14 +10,6 @@ function RemoveIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
       <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 6L9 17l-5-5" />
     </svg>
   )
 }
@@ -45,64 +37,105 @@ interface SetEditorProps {
  * The two numbers of a logged set, in place. Mounted under the set's own id so switching rows
  * re-seeds the draft rather than carrying the previous row's figures into this one.
  *
- * There is no confirmation and no dialog: correcting a set is as low-stakes as logging one, and
- * the row it replaces is the record of what it is correcting.
+ * Two decisions here are load-bearing and were both bought the hard way:
+ *
+ * **The fields are labelled and the actions are named.** The first cut was two bare number
+ * boxes, a `×`, a ✓ and a ✕ — which is the default inline-edit pattern of every CRUD table on
+ * the web, and inside this world it also meant the row you were correcting lost its unit and
+ * both its field names. Which box was weight was pure recall from the row that had just
+ * vanished.
+ *
+ * **The actions sit on their own line.** Squeezing them beside the fields is what forced them
+ * to 32px, and it put the cancel ✕ five pixels above a remove ✕ of the same glyph, colour and
+ * class — one backing out of an edit, the other permanently deleting a *different* set with no
+ * confirmation. Stacking buys every control 40px and puts the whole width between abort and
+ * destroy.
  */
 function SetEditor({ workoutSet, isBodyweight, onSave, onCancel }: SetEditorProps) {
   const [weight, setWeight] = useState(() => weightInputValue(workoutSet.weight, isBodyweight))
   const [reps, setReps] = useState(() => String(workoutSet.reps))
+  const [error, setError] = useState<SetInputError | null>(null)
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const values = parseSetInput(weight, reps, isBodyweight)
+    const result = validateSetInput(weight, reps, isBodyweight)
     // Leaves the editor open rather than discarding the draft: the fields are still the only
     // place the half-typed correction exists.
-    if (values) onSave(values)
+    if (result.error) {
+      setError(result.error)
+      return
+    }
+    onSave(result.values)
   }
 
   return (
     <form
       className="set-edit"
+      /*
+       * The product validates, not the platform. A native constraint bubble is unstyled OS
+       * chrome rendered inside a placard, and `validateSetInput` is already the single gate
+       * every other form goes through.
+       */
+      noValidate
       onSubmit={handleSubmit}
       // Escape backs out of an edit the way a back gesture backs out of a page.
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel()
       }}
     >
-      <input
-        className="control set-edit-input"
-        type="number"
-        inputMode="decimal"
-        min="0"
-        step="0.5"
-        placeholder="—"
-        aria-label={isBodyweight ? 'Added weight in kilograms' : 'Weight in kilograms'}
-        value={weight}
-        onChange={(event) => setWeight(event.target.value)}
-        required={!isBodyweight}
-        autoFocus
-      />
-      <span className="set-edit-times" aria-hidden="true">
-        ×
-      </span>
-      <input
-        className="control set-edit-input"
-        type="number"
-        inputMode="numeric"
-        min="1"
-        step="1"
-        placeholder="—"
-        aria-label="Reps"
-        value={reps}
-        onChange={(event) => setReps(event.target.value)}
-        required
-      />
-      <button type="submit" className="icon-button set-edit-confirm" aria-label="Save set">
-        <CheckIcon />
-      </button>
-      <button type="button" className="icon-button" onClick={onCancel} aria-label="Cancel editing set">
-        <RemoveIcon />
-      </button>
+      <div className="set-edit-fields">
+        <label className="set-edit-field">
+          <span className="stencil field-label">{isBodyweight ? 'Added (kg)' : 'Weight (kg)'}</span>
+          <input
+            className="control set-edit-input"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.5"
+            placeholder="—"
+            value={weight}
+            onChange={(event) => {
+              setWeight(event.target.value)
+              setError(null)
+            }}
+            aria-invalid={error?.field === 'weight' || undefined}
+            autoFocus
+          />
+        </label>
+
+        <label className="set-edit-field">
+          <span className="stencil field-label">Reps</span>
+          <input
+            className="control set-edit-input"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            step="1"
+            placeholder="—"
+            value={reps}
+            onChange={(event) => {
+              setReps(event.target.value)
+              setError(null)
+            }}
+            aria-invalid={error?.field === 'reps' || undefined}
+          />
+        </label>
+      </div>
+
+      {error && (
+        <p className="set-edit-error" role="alert">
+          {error.message}
+        </p>
+      )}
+
+      <div className="set-edit-actions">
+        <button type="submit" className="btn is-primary set-edit-save">
+          Save
+        </button>
+        <button type="button" className="btn is-quiet" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
     </form>
   )
 }
@@ -114,7 +147,7 @@ interface SessionSetsProps {
    * Corrects a set in place. Optional like `onRemoveSet` — a caller that renders this list purely
    * as a readout can leave both off and get a plain, uneditable record.
    */
-  onEditSet?: (id: string, values: SetValues) => void
+  onEditSet?: (id: string, values: SetValues, exerciseTypeId: string) => void
   /** Reloads a group's exercise into whichever form the page in front of the list carries. */
   onSelectExercise?: (exerciseTypeId: string) => void
   highlightId?: string | null
@@ -122,6 +155,27 @@ interface SessionSetsProps {
 
 function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise, highlightId }: SessionSetsProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
+  const triggers = useRef(new Map<string, HTMLButtonElement>())
+  const returnFocusTo = useRef<string | null>(null)
+
+  /*
+   * Closing the editor used to drop focus on `<body>`, which returned a keyboard or switch user
+   * to the top of the document after correcting set 3 of 18. The figure that opened the editor
+   * is the right place to land — it is where the eye already is, and it carries the full label.
+   * A ref rather than state, so this is a plain read in the effect and not a second render.
+   */
+  useEffect(() => {
+    if (editingId !== null) return
+    const id = returnFocusTo.current
+    if (!id) return
+    returnFocusTo.current = null
+    triggers.current.get(id)?.focus()
+  }, [editingId])
+
+  function closeEditor(id: string) {
+    returnFocusTo.current = id
+    setEditingId(null)
+  }
 
   return (
     <div className="exercise-groups">
@@ -159,7 +213,11 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
                 const isEditing = editingId === workoutSet.id && !!onEditSet
 
                 return (
-                  <li key={workoutSet.id} className={workoutSet.id === highlightId ? 'is-new' : ''}>
+                  <li
+                    key={workoutSet.id}
+                    data-set-id={workoutSet.id}
+                    className={`${workoutSet.id === highlightId ? 'is-new' : ''}${isEditing ? ' is-editing' : ''}`.trim()}
+                  >
                     <span className="set-badge">{index + 1}</span>
 
                     {isEditing ? (
@@ -168,10 +226,10 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
                         workoutSet={workoutSet}
                         isBodyweight={isBodyweight}
                         onSave={(values) => {
-                          onEditSet?.(workoutSet.id, values)
-                          setEditingId(null)
+                          onEditSet?.(workoutSet.id, values, group.exerciseTypeId)
+                          closeEditor(workoutSet.id)
                         }}
-                        onCancel={() => setEditingId(null)}
+                        onCancel={() => closeEditor(workoutSet.id)}
                       />
                     ) : (
                       <>
@@ -181,6 +239,10 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
                           <button
                             type="button"
                             className="set-value set-value-edit"
+                            ref={(node) => {
+                              if (node) triggers.current.set(workoutSet.id, node)
+                              else triggers.current.delete(workoutSet.id)
+                            }}
                             onClick={() => setEditingId(workoutSet.id)}
                             aria-label={`Edit set ${index + 1} of ${exerciseName(group.exerciseTypeId)}, ${label} by ${workoutSet.reps} reps`}
                           >

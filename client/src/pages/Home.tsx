@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
+import LiveAnnouncer from '../components/LiveAnnouncer'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import { getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { exerciseName, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import { parseSetInput, type SetValues } from '../lib/setInput'
+import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
@@ -75,6 +76,8 @@ function Home() {
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [flashedSetId, setFlashedSetId] = useState<string | null>(null)
+  const [formError, setFormError] = useState<SetInputError | null>(null)
+  const [announcement, setAnnouncement] = useState('')
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
   const currentExercise = EXERCISE_CATALOG.find((entry) => entry.id === exerciseTypeId)?.name ?? 'Log a set'
   const weightInput = useRef<HTMLInputElement>(null)
@@ -126,6 +129,7 @@ function Home() {
   function selectExercise(nextId: string) {
     if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
     setExerciseTypeId(nextId)
+    setFormError(null)
   }
 
   /** Both in-page ways of naming an exercise — the plan's rows and the log's own group marks. */
@@ -137,23 +141,39 @@ function Home() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
+    if (!exerciseTypeId) return
 
-    const values = parseSetInput(weight, reps, isBodyweight)
-    if (!exerciseTypeId || !values) return
+    const result = validateSetInput(weight, reps, isBodyweight)
+    if (result.error) {
+      setFormError(result.error)
+      return
+    }
 
-    setFlashedSetId(await addSet(exerciseTypeId, values))
+    setFormError(null)
+    setFlashedSetId(await addSet(exerciseTypeId, result.values))
+    setAnnouncement(
+      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight)} by ${result.values.reps} reps.`,
+    )
     setWeight('')
     setReps('')
   }
 
   /** A correction stamps the row it landed on, the same way logging a new set stamps its own. */
-  async function handleEditSet(id: string, values: SetValues) {
+  async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateSet(id, values)
     setFlashedSetId(id)
+    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight)} by ${values.reps} reps.`)
+  }
+
+  async function handleRemoveSet(id: string) {
+    await removeSet(id)
+    setAnnouncement('Set removed.')
   }
 
   return (
     <main className="page">
+      <LiveAnnouncer message={announcement} />
+
       {/* The head strip is the rack label: it names the exercise you are about to load. */}
       <section className="placard">
         <h1>
@@ -161,10 +181,10 @@ function Home() {
           <span className="title-qualifier">· Log a set</span>
         </h1>
 
-        <form className="log-form" onSubmit={handleSubmit}>
+        <form className="log-form" noValidate onSubmit={handleSubmit}>
           <div className="log-subject">
             <div className="log-field-head">
-              <label className="stencil log-field-label" htmlFor="log-exercise">
+              <label className="stencil field-label" htmlFor="log-exercise">
                 Exercise
               </label>
               {/* The dropdown is the fast path for a movement you can name; the library is the one
@@ -206,7 +226,7 @@ function Home() {
           <div className="log-entry">
             <div className="log-form-row">
               <label className="log-field">
-                <span className="stencil log-field-label">Weight</span>
+                <span className="stencil field-label">Weight</span>
                 <input
                   ref={weightInput}
                   className="readout log-field-input"
@@ -216,14 +236,17 @@ function Home() {
                   step="0.5"
                   placeholder="—"
                   value={weight}
-                  onChange={(event) => setWeight(event.target.value)}
-                  required={!isBodyweight}
+                  onChange={(event) => {
+                    setWeight(event.target.value)
+                    setFormError(null)
+                  }}
+                  aria-invalid={formError?.field === 'weight' || undefined}
                 />
                 <span className="log-field-unit">kg</span>
               </label>
 
               <label className="log-field">
-                <span className="stencil log-field-label">Reps</span>
+                <span className="stencil field-label">Reps</span>
                 <input
                   className="readout log-field-input"
                   type="number"
@@ -232,11 +255,20 @@ function Home() {
                   step="1"
                   placeholder="—"
                   value={reps}
-                  onChange={(event) => setReps(event.target.value)}
-                  required
+                  onChange={(event) => {
+                    setReps(event.target.value)
+                    setFormError(null)
+                  }}
+                  aria-invalid={formError?.field === 'reps' || undefined}
                 />
               </label>
             </div>
+
+            {formError && (
+              <p className="log-error" role="alert">
+                {formError.message}
+              </p>
+            )}
 
             <button type="submit" className="btn is-primary log-submit">
               Add set
@@ -261,7 +293,7 @@ function Home() {
         ) : (
           <SessionSets
             exerciseGroups={exerciseGroups}
-            onRemoveSet={removeSet}
+            onRemoveSet={handleRemoveSet}
             onEditSet={handleEditSet}
             onSelectExercise={selectAndFocus}
             highlightId={flashedSetId}

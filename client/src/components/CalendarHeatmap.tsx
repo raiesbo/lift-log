@@ -96,11 +96,22 @@ function CalendarHeatmap({
             // is hover-only — so it can't be what carries the date on a phone.
             const dayNumber = Number(cell.date.slice(8))
 
-            // A future square is the one thing this grid can't open: the day page records what
-            // already happened, and the future is the Plan page's to assign.
+            /*
+             * A future square is the one thing this grid can't open: the day page records what
+             * already happened, and the future is the Plan page's to assign. It is drawn as a
+             * bare numeral on no fill so the grid *shows* where writable stops — the whole grid
+             * used to render identically and the only tell was `cursor: pointer`, which does
+             * not exist on the device this is used on.
+             */
             if (cell.date > today) {
               return (
-                <div key={key} className="heat-cell" data-level={level}>
+                <div
+                  key={key}
+                  className="heat-cell"
+                  data-level={level}
+                  data-future="true"
+                  aria-label={`${formatShortDate(cell.date)} — not yet`}
+                >
                   {dayNumber}
                 </div>
               )
@@ -112,6 +123,9 @@ function CalendarHeatmap({
                 type="button"
                 className="heat-cell"
                 data-level={level}
+                // Today takes the floor-tape stub the active nav tab wears: it is the boundary
+                // between a day you can write and a day you can only plan.
+                data-today={cell.date === today ? 'true' : undefined}
                 aria-label={
                   activity
                     ? `${formatShortDate(cell.date)} — ${activity.volume}kg, open this workout`

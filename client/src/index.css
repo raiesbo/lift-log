@@ -138,9 +138,21 @@
 
   /* Activity heat: the mat, then yellow arriving in four steps. */
   --heat-0: var(--mat-800);
-  --heat-1: rgba(245, 197, 24, 0.18);
-  --heat-2: rgba(245, 197, 24, 0.4);
-  --heat-3: rgba(245, 197, 24, 0.66);
+  /*
+   * Two constraints solved together, and the second one is why the alphas look arbitrary.
+   *
+   * The 0 -> 1 step is the only one that answers "did I train that day", so it is the widest
+   * gap on the ramp, not the narrowest — it read 1.36:1 before and reads 1.87:1 now.
+   *
+   * And the numeral has to stay legible on every fill. Bone ink clears 4.5:1 only up to ~0.40
+   * alpha; the dark signal ink only from ~0.55. So the ramp must *skip* the band between them
+   * — a fill at 0.5 leaves the day number at 3.81:1 with no ink that can rescue it, which is
+   * exactly where this ramp sat. Levels 1-2 stay under 0.40 and take bone; 3-4 clear 0.55 and
+   * take the dark ink. Re-solve both if you move these.
+   */
+  --heat-1: rgba(245, 197, 24, 0.26);
+  --heat-2: rgba(245, 197, 24, 0.38);
+  --heat-3: rgba(245, 197, 24, 0.62);
   --heat-4: var(--signal-500);
   --heat-ink-low: var(--ink);
   --heat-ink-high: var(--signal-ink);
@@ -178,10 +190,13 @@
     --hazard: var(--hazard-600);
     --backdrop: rgba(40, 36, 28, 0.42);
     --shadow: 0 2px 6px rgba(40, 36, 28, 0.18);
-    --heat-0: #e0ddd4;
-    --heat-1: rgba(181, 137, 0, 0.2);
-    --heat-2: rgba(181, 137, 0, 0.42);
-    --heat-3: rgba(181, 137, 0, 0.68);
+    --heat-0: #eceae4;
+    /* Light ran 1.01:1 between a rest day and the lightest trained day — the same colour. Light
+       has no ink constraint (both heat inks are dark here), so these are spread purely for even
+       adjacent steps, with the 0 -> 1 gap kept the widest. */
+    --heat-1: rgba(181, 137, 0, 0.34);
+    --heat-2: rgba(181, 137, 0, 0.58);
+    --heat-3: rgba(181, 137, 0, 0.82);
     --heat-ink-low: var(--ink);
   }
 }
@@ -201,10 +216,10 @@
   --hazard: var(--hazard-600);
   --backdrop: rgba(40, 36, 28, 0.42);
   --shadow: 0 2px 6px rgba(40, 36, 28, 0.18);
-  --heat-0: #e0ddd4;
-  --heat-1: rgba(181, 137, 0, 0.2);
-  --heat-2: rgba(181, 137, 0, 0.42);
-  --heat-3: rgba(181, 137, 0, 0.68);
+  --heat-0: #eceae4;
+  --heat-1: rgba(181, 137, 0, 0.34);
+  --heat-2: rgba(181, 137, 0, 0.58);
+  --heat-3: rgba(181, 137, 0, 0.82);
   --heat-ink-low: var(--ink);
 }
 
@@ -523,6 +538,33 @@ input[type='number'] {
   background-position: top left;
 }
 
+/*
+ * The vinyl-cut label above a control. Three forms set it now — the log form, the day form and
+ * the inline set editor — so it lives here rather than being redeclared per component. Always
+ * paired with `.stencil`, which carries the voice; this carries only the size and rank.
+ */
+.field-label {
+  font-size: var(--text-micro);
+  color: var(--ink-3);
+}
+
+/*
+ * For text that must reach a screen reader and nothing else — the live region that announces
+ * a logged, corrected or removed set. The stamp is this app's whole confirmation vocabulary
+ * and it is purely visual, so without this a screen-reader user gets no confirmation at all.
+ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ── Empty states ─────────────────────────────────────────────────────────────── */
 
 .empty {
@@ -564,9 +606,15 @@ input[type='number'] {
   color: var(--ink-3);
 }
 
+/*
+ * `--signal-line`, not `--signal`. A control's focus edge is a drawn mark rather than a fill,
+ * and raw safety yellow on the light theme's bone field is a hue shift with almost no
+ * luminance in it — measured 1.06:1 against the field, which fails WCAG 1.4.11's 3:1 for a
+ * non-text indicator. `--signal-line` is the token that remaps per theme for exactly this.
+ */
 .control:focus-visible {
   outline: none;
-  border-color: var(--signal);
+  border-color: var(--signal-line);
   box-shadow: 0 0 0 2px var(--signal-wash);
 }
 

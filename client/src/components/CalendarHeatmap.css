@@ -119,12 +119,45 @@ button.heat-cell {
   cursor: pointer;
 }
 
+/*
+ * A day that hasn't happened. Dropping the fill entirely — rather than dimming the whole cell
+ * with opacity, which takes the numeral's contrast down with it — is what separates "openable"
+ * from "not yet" without marking eleven live cells to mark nineteen dead ones.
+ */
+.heat-cell[data-future='true'] {
+  background: none;
+  color: var(--ink-3);
+}
+
+/*
+ * Today, wearing the same 2px floor-tape stub the active nav tab wears. It flips to the dark
+ * signal ink on the two strongest fills, where a yellow line on a yellow ground would be a
+ * marker you cannot see on precisely the day you most need to find.
+ */
+.heat-cell[data-today='true'] {
+  position: relative;
+}
+
+.heat-cell[data-today='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 3px;
+  width: var(--space-4);
+  height: 2px;
+  background: var(--signal-line);
+}
+
+.heat-cell[data-today='true'][data-level='3']::after,
+.heat-cell[data-today='true'][data-level='4']::after {
+  background: var(--heat-ink-high);
+}
+
 button.heat-cell:hover {
   outline: 2px solid var(--signal);
   outline-offset: -2px;
 }
-
-
 
 button.heat-cell:focus-visible {
   outline: 2px solid var(--signal);

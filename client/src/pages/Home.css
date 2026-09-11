@@ -21,12 +21,6 @@
   gap: var(--space-4);
 }
 
-/* The vinyl-cut label above a control: signage names the field, the field holds the data. */
-.log-field-label {
-  font-size: var(--text-micro);
-  color: var(--ink-3);
-}
-
 /*
  * Signage pairing: the field's name on the left, the action that changes it on the right — the
  * same split the plan placard's head strip uses. The row is sized by the link and not by the
@@ -91,6 +85,17 @@
   min-width: 0;
   font-size: var(--text-sm);
   color: var(--ink-2);
+}
+
+/* Names the field the message is about on the surface, not only in the sentence. */
+.log-field-input[aria-invalid='true'] {
+  border-color: var(--hazard);
+}
+
+.log-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--hazard);
 }
 
 /*

@@ -108,6 +108,16 @@
   border-radius: var(--radius-sm);
 }
 
+/* The editor is taller than a row, so its index badge sits at the top of it rather than
+   floating in the middle of a two-line block. */
+.set-list li.is-editing {
+  align-items: flex-start;
+}
+
+.set-list li.is-editing .set-badge {
+  margin-top: var(--space-3);
+}
+
 /* The set's ordinal is a stamped index, not a value: it stays quiet and monospaced in width. */
 .set-badge {
   display: flex;
@@ -144,7 +154,9 @@ button.set-value-edit {
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: var(--space-8);
+  /* A full-height row target: this is the only way into the editor, so it is not the place to
+     spend the tap floor. */
+  min-height: var(--space-10);
   padding-inline: var(--space-2);
   margin-inline: calc(-1 * var(--space-2));
   background: none;
@@ -181,24 +193,36 @@ button.set-value-edit:focus-visible {
 
 /*
  * The editor replaces the row's value in place, inside the row it is correcting — not in a
- * dialog over it. Everything is sized down to fit a 320px row beside the set's index: the two
- * fields shrink first (`min-width: 0`), and the two actions hold at the 32px floor rather than
- * the 40px one, which is the one place in the app that trade is worth making.
+ * dialog over it. It stacks: fields, then a named action pair. The first cut ran everything on
+ * one line, which is what forced the controls to 32px and parked a cancel `✕` five pixels above
+ * a remove `✕` of the same glyph and colour. Stacking buys 40px everywhere and puts the full
+ * row width between backing out and destroying a neighbour.
  */
 .set-edit {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   flex-grow: 1;
-  align-items: center;
+  min-width: 0;
+  /* Extra clearance below: the action pair's bottom edge is the nearest thing to the *next*
+     row's delete, and that neighbour destroys a different set with no confirmation. */
+  padding-block: var(--space-2) var(--space-4);
+}
+
+.set-edit-fields {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.set-edit-field {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
+  flex: 1;
   min-width: 0;
 }
 
 .set-edit-input {
-  flex: 1;
-  min-width: 0;
-  padding-inline: var(--space-2);
-  font-size: var(--text-sm);
-  text-align: center;
   font-variant-numeric: tabular-nums;
   /* The spinners fight a thumb and steal width the numeral needs. */
   -moz-appearance: textfield;
@@ -211,25 +235,29 @@ button.set-value-edit:focus-visible {
   margin: 0;
 }
 
-.set-edit-times {
-  flex: none;
-  color: var(--ink-3);
-  font-size: var(--text-sm);
+/* The field the message is about, marked on the surface rather than only in the sentence. */
+.set-edit-input[aria-invalid='true'] {
+  border-color: var(--hazard);
 }
 
-.set-edit .icon-button {
-  width: var(--space-8);
-  height: var(--space-8);
+.set-edit-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--hazard);
 }
 
-/* The one filled mark in the row: committing the correction is the action, backing out is not. */
-.set-edit-confirm {
-  color: var(--ink);
+.set-edit-actions {
+  display: flex;
+  gap: var(--space-2);
 }
 
-.set-edit-confirm:hover {
-  background: var(--signal);
-  color: var(--signal-ink);
+/*
+ * The commit action is a signal fill at rest, not on hover. It was an unfilled icon button
+ * whose yellow only arrived with a pointer — which never happens on the device this is used
+ * on, so on a phone the primary action was the least prominent thing in its own row.
+ */
+.set-edit-save {
+  flex: 1;
 }
 
 /*

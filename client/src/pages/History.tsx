@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
 import TrendCharts from '../components/TrendCharts'
 import { parseISODate, toISODate } from '../lib/date'
+import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
 import './History.css'
@@ -91,7 +92,10 @@ function History() {
           canGoNext={canGoNext}
           onPrevMonth={handlePrevMonth}
           onNextMonth={handleNextMonth}
-          onSelectDay={(date) => navigate(`/history/${date}`)}
+          /* Today routes to the Log page, not to the day page. Both can write to today, but
+             only one has the readouts, the plan checklist and the last-session card — sending a
+             tap on today to the lesser of two surfaces for the same date is a trap. */
+          onSelectDay={(date) => navigate(date === todayISO() ? '/' : `/history/${date}`)}
         />
       </section>
 

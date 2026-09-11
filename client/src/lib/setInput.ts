@@ -3,26 +3,57 @@ export interface SetValues {
   reps: number
 }
 
+/** Which field to mark, and what to say about it. Errors name the problem and the recovery. */
+export interface SetInputError {
+  field: 'weight' | 'reps'
+  message: string
+}
+
+export type SetInputResult = { values: SetValues; error?: undefined } | { values?: undefined; error: SetInputError }
+
 /**
- * The log form's two fields as stored values, or `null` when they don't describe a set.
+ * The same gate as `parseSetInput`, but it says which field failed and why. Forms use this
+ * rather than the browser's constraint validation: a native bubble is unstyled OS chrome
+ * rendered inside a placard, and on iOS Safari it is unreliable enough that the real behaviour
+ * on the target device is often a silent no-op — a submit that does nothing and explains
+ * nothing.
+ */
+export function validateSetInput(weight: string, reps: string, isBodyweight: boolean): SetInputResult {
+  const weightText = weight.trim()
+  if (!isBodyweight && weightText === '') {
+    return { error: { field: 'weight', message: 'Enter the weight you lifted.' } }
+  }
+
+  const weightValue = weightText === '' ? 0 : Number(weightText)
+  if (!Number.isFinite(weightValue) || weightValue < 0) {
+    return { error: { field: 'weight', message: 'Weight has to be a number, 0 or more.' } }
+  }
+
+  const repsText = reps.trim()
+  if (repsText === '') {
+    return { error: { field: 'reps', message: 'Enter how many reps you did.' } }
+  }
+
+  const repsValue = Number(repsText)
+  if (!Number.isInteger(repsValue) || repsValue <= 0) {
+    return { error: { field: 'reps', message: 'Reps has to be a whole number, 1 or more.' } }
+  }
+
+  return { values: { weight: weightValue, reps: repsValue } }
+}
+
+/**
+ * The log form's two fields as stored values, or `null` when they don't describe a set. The
+ * message-free form of `validateSetInput`, for callers that only need the gate.
  *
  * A blank weight is only meaningful for a bodyweight exercise, where it means "no added
  * weight" — everywhere else it is an unfilled field rather than a logged zero, which is the
  * one asymmetry every caller has to share. See `lib/load.ts` for what the number then means.
+ * Reps must be a whole number: `<input step="1">` only guards the spinner, so a pasted or
+ * keyed "5.5" reaches here unchanged.
  */
 export function parseSetInput(weight: string, reps: string, isBodyweight: boolean): SetValues | null {
-  const weightText = weight.trim()
-  if (!isBodyweight && weightText === '') return null
-
-  const weightValue = weightText === '' ? 0 : Number(weightText)
-  if (!Number.isFinite(weightValue) || weightValue < 0) return null
-
-  // Integer, not just positive: a half rep is a typo, and `<input step="1">` only guards the
-  // spinner — a pasted or keyed "5.5" reaches here unchanged.
-  const repsValue = Number(reps.trim())
-  if (!Number.isInteger(repsValue) || repsValue <= 0) return null
-
-  return { weight: weightValue, reps: repsValue }
+  return validateSetInput(weight, reps, isBodyweight).values ?? null
 }
 
 /**

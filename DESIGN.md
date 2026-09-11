@@ -311,7 +311,15 @@ Two gestures only. **Stamp**: the 2.6s hold above. **Tape-pull**: the 250ms draw
 - **Do** set numbers in Barlow with tabular figures, and labels in Barlow Condensed caps at 0.09em.
 - **Do** divide regions inside a placard with a floor-tape rule and open space; use `.section-break` when a page changes register.
 - **Do** give every animation a `prefers-reduced-motion` branch that keeps the *information* and drops only the movement.
-- **Do** keep tap targets at 40px minimum, 48px for primary actions, and check the layout at 320px.
+- **Do** keep tap targets at 40px minimum, 48px for primary actions, and check the layout at 320px. The calendar's
+  day cells are the one forced exception (~39px at 320px): a seven-column grid of fluid squares cannot reach 44px
+  on a 320px screen at any gutter.
+- **Do** re-solve *both* constraints together when touching the `--heat-*` ramp. It carries two at once: adjacent
+  levels must be distinguishable, and the day numeral must clear 4.5:1 on every fill. In dark, bone ink clears
+  4.5:1 only up to ~0.40 alpha and the dark signal ink only from ~0.55, so **the ramp has to skip the band between
+  them** — a level sitting at 0.5 leaves the numeral at 3.81:1 with no ink that can rescue it. Levels 1-2 stay
+  under 0.40 and take `--heat-ink-low`; 3-4 clear 0.55 and take `--heat-ink-high`. Light has no ink constraint
+  (both heat inks are dark there) and is spread purely for even steps.
 - **Do** reuse the shared primitives in `index.css` rather than redefining borders, radius, shadow or focus rings per component.
 - **Do** theme the browser's own surfaces — selection, caret, scrollbar, focus rings, underline offset. Left alone they ship a blue highlight from no world at all.
 

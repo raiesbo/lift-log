@@ -124,8 +124,19 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   since the fields are the only place the half-typed correction exists. The three callbacks
   (`onRemoveSet`, `onEditSet`, `onSelectExercise`) stay optional so the list can still be a plain readout,
   but **both pages that render it now pass all three** — a past day is as editable as today, which is the
-  whole point of the day route. Note the editor's two actions hold at the 32px tap floor rather than 40px;
-  that is the one place in the app that trade is made, and it is what makes the row fit 320px.
+  whole point of the day route.
+  **The editor stacks: labelled fields, then a named action pair, every control at the 40px floor.** The first
+  cut ran everything on one line — two bare number boxes, a `×`, a ✓ and a ✕ — and every problem with it came
+  from that one decision. It forced the controls to 32px. It put the cancel `✕` five pixels above a remove `✕` of
+  the same glyph, colour and class, where one backs out of an edit and the other permanently deletes a *different*
+  set with no confirmation. It clipped its own digits at 320px (48.5px fields). And it dropped the unit and both
+  field names, so which box was weight was pure recall from the row that had just vanished. Stacking fixes all
+  four at once. Don't re-flatten it to save vertical space.
+  Validation is the product's, not the platform's: the form is `noValidate` and goes through `validateSetInput`,
+  because a native constraint bubble is unstyled OS chrome inside a placard and is unreliable on iOS Safari.
+- `src/components/LiveAnnouncer.tsx` — the `role="status"` region every mutation writes to. **The stamp is this
+  app's entire confirmation vocabulary and it is purely visual**, so without this a screen-reader user logs a set
+  and is told nothing at all. One per page that mutates sets; never two on screen at once.
 - `src/components/Header.tsx` — the brand is a `Link` to `/`. It carries an explicit `aria-label`
   because the wordmark beside the logo is `display: none` under 460px, which would otherwise leave the
   link unnamed on the device the app is actually used on.
@@ -254,9 +265,23 @@ tracker is the difference between a record and an anecdote.
 - **Every mutation refreshes what derives from it** (`refreshDerived`): the heatmap and trend charts hold their
   own copies of these rows, and `workoutStore` holds today's. Editing a past day is rare enough that recomputing
   the loaded range beats tracking which of them a single set touched.
-- **The heatmap is now navigation, not only a picture.** Every cell up to today is a button, logged or not, and
-  History renders the calendar even when nothing has been logged at all — hiding it on an empty log would hide
-  the entry point from exactly the person who needs it. Future cells stay plain `div`s.
+- **The heatmap is now navigation, not only a picture, and it has to *look* like it.** Every cell up to today is
+  a button, logged or not, and History renders the calendar even when nothing has been logged at all — hiding it
+  on an empty log would hide the entry point from exactly the person who needs it. That conversion originally
+  shipped with no visual change at all: openable and inert cells rendered identically and the only tell was
+  `cursor: pointer`, which does not exist on the device this app is used on. Three marks carry it now — a future
+  cell drops its fill entirely (`data-future`), today wears the 2px floor-tape stub the active nav tab wears
+  (`data-today`, flipping to `--heat-ink-high` on the two strongest fills where a yellow line on a yellow ground
+  would vanish), and the `--heat-*` ramp's 0→1 step was widened so "did I train that day" is legible in both
+  themes. **Today routes to `/`, not to its own day page** — both can write to today, but only the Log page has
+  the readouts, the plan checklist and the last-session card.
+- **The form leads and the record follows, exactly as the Log page reads.** The session placard used to sit
+  first, which meant the list grew *away* from the submit button: on an 18-set day the stamped row landed 419px
+  above the fold, so the signature confirmation of the whole design system fired entirely off screen — and for the
+  one journey this route exists to serve (reconstructing a session afterwards, set after set) every set was
+  confirmed by nothing. It also put an empty placard between you and the form on precisely the day you came here
+  to fill in. A new set still lands inside its exercise group rather than at the bottom, so the page also
+  `scrollIntoView({ block: 'nearest' })`s the stamped row — which does nothing when it is already visible.
 - **The add-set form on this page is deliberately not the Log page's instrument.** `.readout` is sized to be read
   at arm's length in a dim room between sets; this form is filled in afterwards, from memory, sitting down. It
   uses ordinary `.control` fields (`WorkoutDetail.css`), and copying the readouts here would spend the loudest
@@ -348,7 +373,8 @@ or font-size — only tokens.
 - Shared primitives live in `index.css`, not in component files: `.placard`, `.placard-footer`, `.page`,
   `.page-head`, `.page-group`, `.section-break`, `.title-qualifier`, `.stencil`, `.readout`, `.tabular`,
   `.empty`, `.control`, `.btn` (+ `is-primary` / `is-danger` / `is-danger-quiet` / `is-quiet`), `.icon-button`
-  (+ `is-framed`), `.back-link`, `.setting-hint`, `.equipment-badge`, `.hazard-zone`. Reuse them rather than
+  (+ `is-framed`), `.back-link`, `.setting-hint`, `.equipment-badge`, `.hazard-zone`, `.field-label` (the 11px
+  label above a control, always paired with `.stencil`), `.sr-only`. Reuse them rather than
   redefining borders, radius, shadow or focus rings per component.
 - **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined
   in both `Plan.css` and `RoutineEditor.css`, and the editor's `flex-direction: column` silently reached the
@@ -432,8 +458,15 @@ UI work:
   there* and *record what was missed* — are both covered; don't reintroduce a surface that only appends.
 - **Design empty and loading states deliberately** — they're not afterthoughts. A blank "no data" screen is often
   the first thing a new user sees; give it an icon and a next action, not just a status sentence.
-- **Mobile-first ergonomics.** Tap targets sized for thumbs (44px+, i.e. `--space-10`/`--space-12` scale, never
-  smaller than `--space-8`), and no hover-only affordances for actions that matter on mobile (delete, expand,
+- **Mobile-first ergonomics. The tap floor is `--space-10` (40px), and there are no exceptions in app chrome.**
+  Aim for 44px+ (`--space-10`/`--space-12`) and use `--space-12` for a primary action. This used to read "never
+  smaller than `--space-8`", which contradicted DESIGN.md's "40px minimum" — and the cost of that disagreement was
+  real: two reviewers measured the same controls and reached opposite verdicts, and a 32px row of controls shipped
+  because one of the two documents permitted it. `--space-8` is a spacing step, not a tap target.
+  The single standing exception is the calendar's day cells, which are fluid squares in a seven-column grid: 7×44
+  plus gaps needs 332px before any gutter, so 320px cannot hold them. They measure ~45px at 390px and ~39px at
+  320px, and `History.css` trims the gutters at 360px to buy that. Anything that is *not* geometrically forced
+  holds 40px. And no hover-only affordances for actions that matter on mobile (delete, expand,
   etc.) — hover can enhance an affordance but must never gate it on a touch device. `title` counts as hover-only:
   the heatmap's cells carry their day number as real content because a tooltip is dead on a phone.
 - **320px is a supported width**, not just 390px. The header tightens its gutters and nav gaps under 360px; without

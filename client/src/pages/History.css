@@ -14,3 +14,25 @@
     padding-inline: var(--space-3);
   }
 }
+
+/*
+ * A seven-column grid cannot hold 44px cells at 320px — 7x44 plus gaps needs 332px of content
+ * before any gutter at all — so the narrowest phones trade gutter for cell. This lifts them
+ * from 32.7px to just under 40px, which is the floor the rest of the app holds. The cells stay
+ * fluid squares (see CalendarHeatmap.css) rather than taking a min-height, which would transfer
+ * through `aspect-ratio` into a min-width and overflow the card.
+ */
+@media (max-width: 360px) {
+  .history {
+    padding-inline: var(--space-2);
+  }
+
+  .history-calendar {
+    padding-inline: var(--space-2);
+  }
+
+  .calendar-heatmap-grid,
+  .calendar-heatmap-weekdays {
+    gap: 2px;
+  }
+}

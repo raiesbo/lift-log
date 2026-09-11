@@ -18,10 +18,13 @@
   min-width: 0;
 }
 
-/* The vinyl-cut label above a control, at the same weight the Log page's fields carry. */
-.day-log-label {
-  font-size: var(--text-micro);
-  color: var(--ink-3);
+/* Signage names the field on the left, the action that changes it on the right — the same
+   split the Log page's picker uses. */
+.day-log-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .day-log-exercise {
@@ -53,6 +56,17 @@
 .day-log-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* Names the field the message is about on the surface, not only in the sentence. */
+.day-log-input[aria-invalid='true'] {
+  border-color: var(--hazard);
+}
+
+.day-log-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--hazard);
 }
 
 .day-log-submit {
