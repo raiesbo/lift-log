@@ -2,11 +2,14 @@ import { create } from 'zustand'
 import { db } from '../db'
 import { addDays, addMonths, toISODate } from '../lib/date'
 import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
-import { groupSetsByExercise, type ExerciseGroup } from '../lib/groupSets'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
+import type { SetValues } from '../lib/setInput'
 import { progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
-import type { Workout } from '../types/workout'
+import { findWorkoutByDate, getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
+import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
+import type { Workout, WorkoutSet } from '../types/workout'
 import { useSettingsStore } from './settingsStore'
+import { useWorkoutStore } from './workoutStore'
 
 const INITIAL_MONTHS = 6
 const LOAD_MORE_MONTHS = 6
@@ -18,6 +21,7 @@ let loadMoreInFlight = false
 // months that were just paged in.
 let activityRequestId = 0
 let progressRequestId = 0
+let dayRequestId = 0
 
 async function fetchActivityRange(start: string, end: string): Promise<DailyActivity[]> {
   const workouts = await db.workouts.where('date').between(start, end, true, true).toArray()
@@ -39,9 +43,20 @@ interface HistoryState {
   loadRecentActivity: () => Promise<void>
   loadMoreActivity: () => Promise<void>
 
-  detailWorkout: Workout | null
-  detailExerciseGroups: ExerciseGroup[]
-  loadWorkoutDetail: (workoutId: string) => Promise<void>
+  /**
+   * The day the detail page is showing, set before its data arrives — both so mutations know
+   * which date to write to, and so the page can tell "these sets are mine" from "these sets are
+   * the day I was looking at a moment ago", which is what the store still holds on arrival.
+   */
+  dayDate: string | null
+  daySets: WorkoutSet[]
+  /** Separates "still reading" from "that day is empty"; the two want different screens. */
+  dayLoaded: boolean
+  loadDay: (date: string) => Promise<void>
+  /** Resolves with the new set's id so the day page can flash the row, exactly as the Log page does. */
+  addDaySet: (exerciseTypeId: string, values: SetValues) => Promise<string | undefined>
+  updateDaySet: (id: string, values: SetValues) => Promise<void>
+  removeDaySet: (id: string) => Promise<void>
 
   progressTrend: ProgressPoint[]
   /** Which metric `progressTrend` holds — the chart's title and units follow it. */
@@ -98,17 +113,54 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     }
   },
 
-  detailWorkout: null,
-  detailExerciseGroups: [],
+  dayDate: null,
+  daySets: [],
+  dayLoaded: false,
 
-  loadWorkoutDetail: async (workoutId) => {
-    set({ detailWorkout: null, detailExerciseGroups: [] })
+  loadDay: async (date) => {
+    const requestId = ++dayRequestId
+    set({ dayDate: date, daySets: [], dayLoaded: false })
 
-    const workout = await db.workouts.get(workoutId)
-    if (!workout) return
+    const workout = await findWorkoutByDate(date)
+    const sets = workout ? await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt') : []
+    if (requestId !== dayRequestId) return
 
-    const sets = await db.sets.where('workoutId').equals(workoutId).sortBy('createdAt')
-    set({ detailWorkout: workout, detailExerciseGroups: groupSetsByExercise(sets) })
+    set({ daySets: sets, dayLoaded: true })
+  },
+
+  addDaySet: async (exerciseTypeId, values) => {
+    const date = get().dayDate
+    if (!date) return undefined
+
+    // The `Workout` row is created here and not when the page opened: a day you looked at and
+    // logged nothing against must not leave a row behind, since `hasWorkoutsBefore` counts rows
+    // to decide whether History has another month to page into.
+    const workout = await getOrCreateWorkoutForDate(date)
+    const entry = await addWorkoutSet(workout.id, exerciseTypeId, values)
+    dayRequestId++
+
+    // Guarded on the date: the page can be navigated away from while the write is in flight,
+    // and the set belongs to the day it was written to, not to whichever one is on screen now.
+    set((state) => (state.dayDate === date ? { daySets: [...state.daySets, entry] } : {}))
+    await refreshDerived(date)
+    return entry.id
+  },
+
+  updateDaySet: async (id, values) => {
+    const updated = await updateWorkoutSet(id, values)
+    if (!updated) return
+    dayRequestId++
+
+    set((state) => ({ daySets: state.daySets.map((workoutSet) => (workoutSet.id === id ? updated : workoutSet)) }))
+    await refreshDerived(get().dayDate)
+  },
+
+  removeDaySet: async (id) => {
+    await db.sets.delete(id)
+    dayRequestId++
+
+    set((state) => ({ daySets: state.daySets.filter((workoutSet) => workoutSet.id !== id) }))
+    await refreshDerived(get().dayDate)
   },
 
   progressTrend: [],
@@ -138,3 +190,13 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     }
   },
 }))
+
+/**
+ * Everything a day's sets feed that isn't the day itself: the heatmap and the trend charts read
+ * their own copies of the same rows, and the Log page holds today's. Editing a past day is rare
+ * enough that recomputing the loaded range beats tracking which of them a single set touched.
+ */
+async function refreshDerived(date: string | null): Promise<void> {
+  await useHistoryStore.getState().loadRecentActivity()
+  if (date === todayISO()) await useWorkoutStore.getState().loadToday()
+}

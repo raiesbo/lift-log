@@ -8,6 +8,7 @@ import { EXERCISE_CATALOG } from '../data/exercises'
 import { getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
+import { parseSetInput, type SetValues } from '../lib/setInput'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
@@ -39,8 +40,17 @@ function EmptyStateIcon() {
 }
 
 function Home() {
-  const { todaySets, todayRoutine, lastSessionSets, lastSessionDate, loadToday, addSet, removeSet, loadLastSession } =
-    useWorkoutStore()
+  const {
+    todaySets,
+    todayRoutine,
+    lastSessionSets,
+    lastSessionDate,
+    loadToday,
+    addSet,
+    updateSet,
+    removeSet,
+    loadLastSession,
+  } = useWorkoutStore()
   const routines = usePlanStore((state) => state.routines)
   const loadPlan = usePlanStore((state) => state.loadPlan)
   // Planning today goes through `planStore` so the Plan page's schedule stays in step; it calls
@@ -64,7 +74,7 @@ function Home() {
   )
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
-  const [justAddedId, setJustAddedId] = useState<string | null>(null)
+  const [flashedSetId, setFlashedSetId] = useState<string | null>(null)
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
   const currentExercise = EXERCISE_CATALOG.find((entry) => entry.id === exerciseTypeId)?.name ?? 'Log a set'
   const weightInput = useRef<HTMLInputElement>(null)
@@ -101,11 +111,12 @@ function Home() {
     if (getExercise(requestedExerciseId)) weightInput.current?.focus()
   }, [requestedExerciseId, setSearchParams])
 
+  // Matches `set-stamped` in SessionSets.css; change one and change the other.
   useEffect(() => {
-    if (!justAddedId) return
-    const timeout = setTimeout(() => setJustAddedId(null), 2600)
+    if (!flashedSetId) return
+    const timeout = setTimeout(() => setFlashedSetId(null), 2600)
     return () => clearTimeout(timeout)
-  }, [justAddedId])
+  }, [flashedSetId])
 
   /**
    * The only way to change the selected exercise. `weight` means total load on one side of the
@@ -127,16 +138,18 @@ function Home() {
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
 
-    // Blank weight is only meaningful for bodyweight exercises, where it means "no added weight".
-    if (!isBodyweight && weight === '') return
+    const values = parseSetInput(weight, reps, isBodyweight)
+    if (!exerciseTypeId || !values) return
 
-    const weightValue = weight === '' ? 0 : Number(weight)
-    const repsValue = Number(reps)
-    if (!exerciseTypeId || !Number.isFinite(weightValue) || weightValue < 0 || !(repsValue > 0)) return
-
-    setJustAddedId(await addSet(exerciseTypeId, weightValue, repsValue))
+    setFlashedSetId(await addSet(exerciseTypeId, values))
     setWeight('')
     setReps('')
+  }
+
+  /** A correction stamps the row it landed on, the same way logging a new set stamps its own. */
+  async function handleEditSet(id: string, values: SetValues) {
+    await updateSet(id, values)
+    setFlashedSetId(id)
   }
 
   return (
@@ -249,8 +262,9 @@ function Home() {
           <SessionSets
             exerciseGroups={exerciseGroups}
             onRemoveSet={removeSet}
+            onEditSet={handleEditSet}
             onSelectExercise={selectAndFocus}
-            highlightId={justAddedId}
+            highlightId={flashedSetId}
           />
         )}
       </section>

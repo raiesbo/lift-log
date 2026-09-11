@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonths, parseISODate, toISODate } from './date'
+import { addDays, addMonths, isValidISODate, parseISODate, toISODate } from './date'
 
 describe('parseISODate / toISODate', () => {
   it('round-trips a date string', () => {
@@ -49,5 +49,25 @@ describe('addMonths', () => {
   it('crosses a year boundary in both directions', () => {
     expect(addMonths('2026-12-15', 1)).toBe('2027-01-15')
     expect(addMonths('2026-01-15', -1)).toBe('2025-12-15')
+  })
+})
+
+describe('isValidISODate', () => {
+  it('accepts a real calendar date', () => {
+    expect(isValidISODate('2026-09-11')).toBe(true)
+    expect(isValidISODate('2024-02-29')).toBe(true)
+  })
+
+  it('rejects a day that string-matches but does not exist', () => {
+    expect(isValidISODate('2026-02-30')).toBe(false)
+    expect(isValidISODate('2026-13-01')).toBe(false)
+    expect(isValidISODate('2025-02-29')).toBe(false)
+  })
+
+  it('rejects anything that is not the exact shape', () => {
+    expect(isValidISODate('2026-9-11')).toBe(false)
+    expect(isValidISODate('11/09/2026')).toBe(false)
+    expect(isValidISODate('')).toBe(false)
+    expect(isValidISODate('not-a-date')).toBe(false)
   })
 })

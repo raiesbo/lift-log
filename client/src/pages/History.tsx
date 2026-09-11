@@ -76,36 +76,40 @@ function History() {
         <p>Every day you trained, and whether the numbers are moving.</p>
       </div>
 
-      {activityByDate.size === 0 ? (
-        <div className="placard">
-          <div className="empty">
-            <EmptyStateIcon />
-            <p>No workouts logged yet — sets you add will show up here.</p>
-            <Link to="/" className="btn">
-              Log your first set
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <section className="placard history-calendar">
-          <CalendarHeatmap
-            activityByDate={activityByDate}
-            year={viewed.year}
-            month={viewed.month}
-            canGoPrev={canGoPrev}
-            canGoNext={canGoNext}
-            onPrevMonth={handlePrevMonth}
-            onNextMonth={handleNextMonth}
-            onSelectDay={(workoutId) => navigate(`/history/${workoutId}`)}
-          />
-        </section>
-      )}
+      {/*
+        The calendar renders whether or not anything has been logged. It is no longer only a
+        picture of the past — every square up to today is the way into that day's record, which
+        is how a session you forgot to log at the time gets entered. Hiding it on an empty log
+        would hide the entry point from exactly the person who needs it.
+      */}
+      <section className="placard history-calendar">
+        <CalendarHeatmap
+          activityByDate={activityByDate}
+          year={viewed.year}
+          month={viewed.month}
+          canGoPrev={canGoPrev}
+          canGoNext={canGoNext}
+          onPrevMonth={handlePrevMonth}
+          onNextMonth={handleNextMonth}
+          onSelectDay={(date) => navigate(`/history/${date}`)}
+        />
+      </section>
 
-      {activityByDate.size > 0 && (
-        <div className="page-group section-break">
+      <div className="page-group section-break">
+        {activityByDate.size === 0 ? (
+          <div className="placard">
+            <div className="empty">
+              <EmptyStateIcon />
+              <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
+              <Link to="/" className="btn">
+                Log your first set
+              </Link>
+            </div>
+          </div>
+        ) : (
           <TrendCharts activityByDate={activityByDate} />
-        </div>
-      )}
+        )}
+      </div>
     </main>
   )
 }

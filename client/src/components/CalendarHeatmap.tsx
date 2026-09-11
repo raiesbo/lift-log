@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatShortDate } from '../lib/formatDate'
 import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
+import { todayISO } from '../lib/workoutDay'
 import './CalendarHeatmap.css'
 
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -30,7 +31,9 @@ interface CalendarHeatmapProps {
   canGoNext: boolean
   onPrevMonth: () => void
   onNextMonth: () => void
-  onSelectDay: (workoutId: string) => void
+  /** Opens a day. Every day up to today is openable, logged or not — an unlogged one is where
+   *  a session you forgot to record gets entered. */
+  onSelectDay: (date: string) => void
 }
 
 function CalendarHeatmap({
@@ -49,6 +52,7 @@ function CalendarHeatmap({
     () => grid.weeks.flat().reduce((max, cell) => Math.max(max, cell?.activity?.volume ?? 0), 0),
     [grid],
   )
+  const today = todayISO()
 
   return (
     <div className="calendar-heatmap">
@@ -92,7 +96,9 @@ function CalendarHeatmap({
             // is hover-only — so it can't be what carries the date on a phone.
             const dayNumber = Number(cell.date.slice(8))
 
-            if (!activity) {
+            // A future square is the one thing this grid can't open: the day page records what
+            // already happened, and the future is the Plan page's to assign.
+            if (cell.date > today) {
               return (
                 <div key={key} className="heat-cell" data-level={level}>
                   {dayNumber}
@@ -106,8 +112,12 @@ function CalendarHeatmap({
                 type="button"
                 className="heat-cell"
                 data-level={level}
-                aria-label={`${formatShortDate(cell.date)} — ${activity.volume}kg, open this workout`}
-                onClick={() => onSelectDay(activity.workoutId)}
+                aria-label={
+                  activity
+                    ? `${formatShortDate(cell.date)} — ${activity.volume}kg, open this workout`
+                    : `${formatShortDate(cell.date)} — nothing logged, open this day`
+                }
+                onClick={() => onSelectDay(cell.date)}
               >
                 {dayNumber}
               </button>

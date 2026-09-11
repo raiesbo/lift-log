@@ -17,7 +17,9 @@ export const router = createBrowserRouter([
       { path: 'plan/routines/:routineId', element: <RoutineEditor /> },
       { path: 'exercises', element: <Exercises /> },
       { path: 'history', element: <History /> },
-      { path: 'history/:workoutId', element: <WorkoutDetail /> },
+      // Keyed by date, not by workout id: a day you never logged against has no `Workout` row
+      // yet, and that is exactly the day you open in order to record one.
+      { path: 'history/:date', element: <WorkoutDetail /> },
       // Settings is a drawer now; keep old links/bookmarks working.
       { path: 'settings', element: <Navigate to="/?settings" replace /> },
     ],

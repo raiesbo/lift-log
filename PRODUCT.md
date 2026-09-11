@@ -54,7 +54,8 @@ Lift Log makes optional — the difference is not whether a server exists, but w
 
 **Confirmed capabilities**
 
-- Log a set (exercise + weight + reps) against the current calendar day; one `Workout` row per date.
+- Log a set (exercise + weight + reps) against any day up to today; one `Workout` row per date. A logged set is
+  editable and removable in place, from the current day and from any past one — the future stays plannable only.
 - A static catalog of 83 exercises, each with a schematic drawing so near-identical names are distinguishable
   at a glance; a read-only reference library groups them by muscle.
 - Reusable routines — ordered exercise lists. Six ship seeded into every database and are ordinary, deletable

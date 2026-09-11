@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { db } from '../db'
+import type { SetValues } from '../lib/setInput'
 import { getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
+import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Routine, WorkoutSet } from '../types/workout'
 
 function getOrCreateTodayWorkout() {
@@ -14,7 +16,9 @@ interface WorkoutState {
   lastSessionDate: string | null
   loadToday: () => Promise<void>
   /** Resolves with the new set's id, which the Log page uses to flash the row it just added. */
-  addSet: (exerciseTypeId: string, weight: number, reps: number) => Promise<string>
+  addSet: (exerciseTypeId: string, values: SetValues) => Promise<string>
+  /** Corrects a logged set in place. A set that no longer exists is a no-op, not an error. */
+  updateSet: (id: string, values: SetValues) => Promise<void>
   removeSet: (id: string) => Promise<void>
   loadLastSession: (exerciseTypeId: string) => Promise<void>
 }
@@ -32,20 +36,19 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
     set({ todaySets: sets, todayRoutine: routine })
   },
 
-  addSet: async (exerciseTypeId, weight, reps) => {
+  addSet: async (exerciseTypeId, values) => {
     const workout = await getOrCreateTodayWorkout()
-    const entry: WorkoutSet = {
-      id: crypto.randomUUID(),
-      workoutId: workout.id,
-      exerciseTypeId,
-      weight,
-      reps,
-      createdAt: Date.now(),
-    }
-
-    await db.sets.add(entry)
+    const entry = await addWorkoutSet(workout.id, exerciseTypeId, values)
     set((state) => ({ todaySets: [...state.todaySets, entry] }))
     return entry.id
+  },
+
+  updateSet: async (id, values) => {
+    const updated = await updateWorkoutSet(id, values)
+    if (!updated) return
+    set((state) => ({
+      todaySets: state.todaySets.map((workoutSet) => (workoutSet.id === id ? updated : workoutSet)),
+    }))
   },
 
   removeSet: async (id) => {

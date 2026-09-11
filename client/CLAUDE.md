@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Scaffolded with Vite's React + TypeScript template (via bun) and cleaned of template boilerplate. Routing, the PWA
 setup (installable + offline), a first working feature, and a themed design system are in place: the home page logs
 sets (exercise + weight + reps) against a Dexie-backed, Zustand-fronted store, grouped by exercise, with an explicit
-light/dark toggle. A Plan page holds reusable routines — six ship seeded into the database, and you can build more — and lets you
+light/dark toggle. A logged set is **correctable in place** rather than delete-and-retype, and any past day is
+writable through the date-keyed day route — see "The day route". A Plan page holds reusable routines — six ship seeded into the database, and you can build more — and lets you
 assign one to a day, which the home page then shows as a done/pending checklist. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
 system" before adding UI that hardcodes colors, spacing, or font sizes.
 
@@ -66,9 +67,19 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   writes the shipped routines once per database. See "Planning" below before touching the version chain.
 - `src/lib/workoutDay.ts` — everything that creates, finds or retires the one `Workout` row for a calendar day:
   `getOrCreateWorkoutForDate`, `assignRoutineToDate`, `releaseWorkoutDay`, `prunePastEmptyWorkouts`. It lives in
-  `lib/` rather than in a store because both `workoutStore` (today) and `planStore` (scheduled days) need it, and
-  `planStore` also calls back into `workoutStore` — importing the other way round would be a cycle.
+  `lib/` rather than in a store because `workoutStore` (today), `planStore` (scheduled days) and `historyStore`
+  (the day route) all need it, and `planStore` also calls back into `workoutStore` — importing the other way
+  round would be a cycle.
 - `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
+- `src/lib/setInput.ts` — `parseSetInput` turns the two form fields into stored values or `null`. Three forms
+  share it now (the Log page, the day page, and the inline row editor), and the asymmetry it carries is the
+  reason it is shared: a blank weight means "no added weight" on a bodyweight exercise and "unfilled" on every
+  other one, so a caller that reimplements the check gets it subtly wrong. It also rejects a non-integer rep
+  count — `<input step="1">` only guards the spinner, and a pasted "5.5" reaches the store unchanged.
+- `src/lib/workoutSets.ts` — `addWorkoutSet` / `updateWorkoutSet`, the writes to the `sets` table. In `lib/` for
+  exactly the reason `workoutDay.ts` is: `workoutStore` (today) and `historyStore` (any other day) both need
+  them. **`updateWorkoutSet` leaves `createdAt` alone** — it is the order the sets were performed in and every
+  list sorts by it, so fixing a typo must not move the set to the bottom of the session.
 - `src/lib/load.ts` — what a set's weight *means*: `effectiveLoad` (for analytics) and `formatLoad` (for
   display). See "Bodyweight exercises" below.
 - `src/lib/trends.ts` — `progressSeries` charts the best set per day by `ProgressMetric` (`'weight'` or
@@ -104,15 +115,24 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   session and the second one is already named on this page — far shorter than 83 entries of dropdown.
   It goes through `Home.tsx`'s `selectAndFocus`, the same handler the plan rows use, so the bodyweight
   boundary guard still applies and the focus counts as a user gesture (unlike the cross-route
-  `?exercise` arrival). `onSelectExercise` is optional exactly as `onRemoveSet` is: `WorkoutDetail`
-  passes neither, so a past day stays a record you read rather than a rack you are standing at, and its
-  heading is still a plain `h3`. The mark takes the set rows' own -8px bleed and 2px corner so its
+  `?exercise` arrival). The mark takes the set rows' own -8px bleed and 2px corner so its
   hover band lands on the same column the stamp washes.
+  **A set's figure is itself the button that corrects it** (`onEditSet`): tapping `100kg × 5` swaps the
+  row for two fields and a confirm, in place, with no dialog — the thing you are looking at when you spot
+  the typo is the shortest way to fix it. `SetEditor` is mounted under the set's own id so switching rows
+  re-seeds the draft; a save that doesn't parse leaves the editor open rather than discarding the draft,
+  since the fields are the only place the half-typed correction exists. The three callbacks
+  (`onRemoveSet`, `onEditSet`, `onSelectExercise`) stay optional so the list can still be a plain readout,
+  but **both pages that render it now pass all three** — a past day is as editable as today, which is the
+  whole point of the day route. Note the editor's two actions hold at the 32px tap floor rather than 40px;
+  that is the one place in the app that trade is made, and it is what makes the row fit 320px.
 - `src/components/Header.tsx` — the brand is a `Link` to `/`. It carries an explicit `aria-label`
   because the wordmark beside the logo is `display: none` under 460px, which would otherwise leave the
   link unnamed on the device the app is actually used on.
 - `src/components/TodayPlan.tsx` — today's plan on the Log page, between the log form and the session list. Its
   done/pending state is derived from `todaySets`, never stored.
+- `src/pages/WorkoutDetail.tsx` (`/history/:date`) — one calendar day, editable. See "The day route" before
+  touching it, the `historyStore.day*` state, or `CalendarHeatmap`'s `onSelectDay`.
 - `src/components/SettingsDrawer.tsx` — settings are a right-side drawer, not a page. It's driven by the
   `?settings` query param (opened by the header gear, closed by `AppLayout`), so the browser and Android
   back buttons dismiss it and the underlying route **stays mounted**. `/settings` redirects to `/?settings`
@@ -201,9 +221,46 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   pruning is load-bearing, not tidiness: `historyStore.hasWorkoutsBefore` decides whether History offers another
   month of paging by counting *workout rows*, not sets — so a skipped plan would leave the "previous month" arrow
   enabled and paging back six months at a time returning nothing.
-- Two stores now own `Workout` rows — `workoutStore` (today) and `planStore` (scheduled days). `planStore` calls
-  `useWorkoutStore.getState().loadToday()` whenever a mutation lands on today; don't "simplify" that away on the
-  grounds that Home remounts on route change. It does today, but that's incidental.
+- Three stores now own `Workout` rows — `workoutStore` (today), `planStore` (scheduled days) and `historyStore`
+  (the day route). `planStore` calls `useWorkoutStore.getState().loadToday()` whenever a mutation lands on today;
+  don't "simplify" that away on the grounds that Home remounts on route change. It does today, but that's
+  incidental. `historyStore` does the same through `refreshDerived`.
+
+## The day route
+
+`/history/:date` (`pages/WorkoutDetail.tsx`) is one calendar day, and it is **writable**: sets can be added,
+corrected and removed there. It is what closes the "I trained yesterday and forgot to log it" hole, which for a
+tracker is the difference between a record and an anecdote.
+
+- **The route is keyed by date, not by workout id.** It used to be `/history/:workoutId`, which cannot address
+  the case the page now exists for: a day you never logged against has no `Workout` row to name. `workouts.date`
+  is already a unique index, so the date is a real key. Old `/history/<uuid>` links no longer resolve — they land
+  on the "isn't a day this log can show" state rather than 404ing, and nothing in the app ever linked to one
+  except the heatmap.
+- **The route parameter is validated in the page, both halves.** `isValidISODate` (`lib/date.ts`) round-trips the
+  string, because `2026-02-30` matches the shape and isn't February; and `date <= todayISO()` refuses the future,
+  because a day that hasn't happened is something you *plan*, not something you log. That is the same boundary
+  `planStore.assignRoutine` enforces from the other side: planning owns the future, this page owns the past.
+- **The `Workout` row is created on the first set, not when the page opens.** `addDaySet` calls
+  `getOrCreateWorkoutForDate` at write time. Opening a day and logging nothing must not leave a row behind —
+  `historyStore.hasWorkoutsBefore` counts *rows* to decide whether History can page back another month, so a
+  speculative row would make the arrow lie. Deleting a day's last set does leave an empty row until the next
+  `loadPlan()` prunes it, which is the pre-existing `prunePastEmptyWorkouts` contract and the reason it exists.
+- **`dayDate` is what makes the page safe to arrive at.** The store outlives the page, so on mount it still holds
+  whichever day was open last. The page renders `daySets` only when `dayDate === date`; without that guard the
+  previous day's sets flash under the new day's title for one frame, which on a record you are about to edit is
+  the worst possible thing to paint. `addDaySet` carries the same guard at write time, so a set lands on the day
+  it was written to rather than whichever one is on screen when the write resolves.
+- **Every mutation refreshes what derives from it** (`refreshDerived`): the heatmap and trend charts hold their
+  own copies of these rows, and `workoutStore` holds today's. Editing a past day is rare enough that recomputing
+  the loaded range beats tracking which of them a single set touched.
+- **The heatmap is now navigation, not only a picture.** Every cell up to today is a button, logged or not, and
+  History renders the calendar even when nothing has been logged at all — hiding it on an empty log would hide
+  the entry point from exactly the person who needs it. Future cells stay plain `div`s.
+- **The add-set form on this page is deliberately not the Log page's instrument.** `.readout` is sized to be read
+  at arm's length in a dim room between sets; this form is filled in afterwards, from memory, sitting down. It
+  uses ordinary `.control` fields (`WorkoutDetail.css`), and copying the readouts here would spend the loudest
+  thing in the design system on the quietest moment it has.
 
 ## Design system
 
@@ -368,9 +425,11 @@ UI work:
   animation/highlight over a toast for this kind of frequent, low-stakes confirmation. `workoutStore.addSet`
   returns the id it created so the Log page can flash exactly the row it just added; it used to hold the
   *exercise* id against `SessionSets`' set id, so the confirmation never actually played.
-- **Support correcting mistakes.** If a user can create a record (a set, eventually a workout), they need an
-  obvious, low-friction way to undo/delete it inline — don't ship one-way data entry. Skip confirmation dialogs for
-  low-stakes, easily-repeated actions like removing a single set.
+- **Support correcting mistakes.** If a user can create a record, they need an obvious, low-friction way to fix
+  or undo it inline — don't ship one-way data entry. Skip confirmation dialogs for low-stakes, easily-repeated
+  actions like removing a single set. A logged set is editable in place from both pages that list one, and a
+  session can be entered against any past day (see "The day route"), so the two halves of this — *fix what is
+  there* and *record what was missed* — are both covered; don't reintroduce a surface that only appends.
 - **Design empty and loading states deliberately** — they're not afterthoughts. A blank "no data" screen is often
   the first thing a new user sees; give it an icon and a next action, not just a status sentence.
 - **Mobile-first ergonomics.** Tap targets sized for thumbs (44px+, i.e. `--space-10`/`--space-12` scale, never

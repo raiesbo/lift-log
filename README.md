@@ -17,12 +17,13 @@ source of truth, and the app never needs the network to work.
 
 ## What it does
 
-- **Log a set** — exercise, weight and reps — against the calendar day you lifted it.
+- **Log a set** — exercise, weight and reps — against the calendar day you lifted it. Mistyped it? Tap the
+  number and fix it in place. Forgot to log yesterday? Open that day from the calendar and enter it.
 - **Pick from a catalog of 83 exercises**, each with a schematic drawing so near-identical names are
   distinguishable at a glance, plus a reference library grouped by muscle.
 - **Plan a day from a routine** — a reusable, ordered list of exercises. Assign one to a date and it becomes
   that day's checklist, ticked off by the sets you log against it.
-- **Look back** — a calendar heatmap, per-workout detail, and trend charts of your best set per day.
+- **Look back** — a calendar heatmap, per-day detail you can still edit, and trend charts of your best set per day.
 - **Own your data** — export the whole log to a backup file, restore it, or wipe it, with no account involved.
 
 ## Tech Stack

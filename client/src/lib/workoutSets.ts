@@ -1,0 +1,46 @@
+import { db } from '../db'
+import type { WorkoutSet } from '../types/workout'
+import type { SetValues } from './setInput'
+
+/**
+ * Writes to the `sets` table, shared by the two stores that own them — `workoutStore` for
+ * today and `historyStore` for any other day. Here rather than in either store for the same
+ * reason `workoutDay.ts` is: both need them, and one importing the other would be a cycle.
+ */
+
+export async function addWorkoutSet(
+  workoutId: string,
+  exerciseTypeId: string,
+  values: SetValues,
+): Promise<WorkoutSet> {
+  const entry: WorkoutSet = {
+    id: crypto.randomUUID(),
+    workoutId,
+    exerciseTypeId,
+    weight: values.weight,
+    reps: values.reps,
+    createdAt: Date.now(),
+  }
+
+  await db.sets.add(entry)
+  return entry
+}
+
+/**
+ * Corrects a logged set's numbers. `createdAt` is deliberately left alone: it is the order the
+ * sets were performed in, which every list sorts by, and fixing a typo must not move the set
+ * to the bottom of the session.
+ *
+ * Resolves with `undefined` when the row is gone — two tabs, or a restore that landed while
+ * the editor was open — so the caller can drop the change rather than resurrect it.
+ */
+export async function updateWorkoutSet(id: string, values: SetValues): Promise<WorkoutSet | undefined> {
+  return db.transaction('rw', db.sets, async () => {
+    const current = await db.sets.get(id)
+    if (!current) return undefined
+
+    const updated: WorkoutSet = { ...current, weight: values.weight, reps: values.reps }
+    await db.sets.put(updated)
+    return updated
+  })
+}

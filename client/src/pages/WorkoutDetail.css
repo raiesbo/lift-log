@@ -1,0 +1,61 @@
+/*
+ * The backfill form. It uses ordinary controls rather than the Log page's readouts on purpose:
+ * `.readout` is sized for a glance at arm's length between sets, and this form is filled in
+ * from memory after the fact. Copying the instrument here would spend the loudest thing in the
+ * design system on the quietest moment it has.
+ */
+.day-log-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.day-log-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+/* The vinyl-cut label above a control, at the same weight the Log page's fields carry. */
+.day-log-label {
+  font-size: var(--text-micro);
+  color: var(--ink-3);
+}
+
+.day-log-exercise {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.day-log-exercise .exercise-select {
+  flex: 1;
+  /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.day-log-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.day-log-input {
+  font-variant-numeric: tabular-nums;
+  /* The spinners fight a thumb and steal width the numeral needs. */
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.day-log-input::-webkit-outer-spin-button,
+.day-log-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.day-log-submit {
+  width: 100%;
+  min-height: var(--space-12);
+}

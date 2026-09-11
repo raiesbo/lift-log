@@ -135,14 +135,114 @@
 }
 
 /*
+ * The figure doubling as the control that corrects it — the same move the section mark above
+ * makes, and for the same reason: the thing you are looking at when you spot the typo is the
+ * shortest way to fix it. It takes the row's own inset so its hover band lands on the band the
+ * stamp washes rather than on a rectangle of its own.
+ */
+button.set-value-edit {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--space-8);
+  padding-inline: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.set-value-edit:hover {
+  background: var(--placard-raised);
+}
+
+/* A key press, not a lift — the world's one button gesture. */
+button.set-value-edit:active {
+  transform: translateY(1px);
+}
+
+button.set-value-edit:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.set-value-edit:active {
+    transform: none;
+  }
+}
+
+/*
+ * The editor replaces the row's value in place, inside the row it is correcting — not in a
+ * dialog over it. Everything is sized down to fit a 320px row beside the set's index: the two
+ * fields shrink first (`min-width: 0`), and the two actions hold at the 32px floor rather than
+ * the 40px one, which is the one place in the app that trade is worth making.
+ */
+.set-edit {
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.set-edit-input {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  font-size: var(--text-sm);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  /* The spinners fight a thumb and steal width the numeral needs. */
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.set-edit-input::-webkit-outer-spin-button,
+.set-edit-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.set-edit-times {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.set-edit .icon-button {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
+/* The one filled mark in the row: committing the correction is the action, backing out is not. */
+.set-edit-confirm {
+  color: var(--ink);
+}
+
+.set-edit-confirm:hover {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+
+/*
  * THE STAMP — the run's signature interaction.
  *
  * A logged set does not fade in and vanish; it lands lit and *holds* until you have seen it,
  * which is the whole point of the gesture. You are mid-set, arm still shaking, glancing at a
  * phone in a dim room: a 200ms confirmation you might blink through is not a confirmation.
  * So the row arrives washed in signal with its index filled solid, sits there for two full
- * seconds, then releases over half a second. `Home.tsx` holds `justAddedId` for the same span;
- * change one and change the other or the row goes dark while the state still says it is new.
+ * seconds, then releases over half a second. Both pages that own this list hold `flashedSetId`
+ * for the same span; change one and change the others or the row goes dark while the state
+ * still says it is new. A corrected set takes the same stamp as a new one — the confirmation is
+ * "this row now holds what you meant", which is the same claim either way.
  */
 .set-list li.is-new {
   animation: set-stamped 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
