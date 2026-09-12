@@ -155,6 +155,20 @@ describe('parseBackup', () => {
       expect(parseBackup(serialize({ settings: { bodyweight: '80' } })).settings).toEqual({ bodyweight: null })
       expect(parseBackup(serialize({ settings: {} })).settings).toEqual({ bodyweight: null })
     })
+
+    it('carries the weight unit', () => {
+      expect(parseBackup(serialize({ settings: { bodyweight: 80, unit: 'lb' } })).settings).toEqual({
+        bodyweight: 80,
+        unit: 'lb',
+      })
+    })
+
+    it('omits the unit rather than defaulting it, so a file without one leaves the device alone', () => {
+      expect(parseBackup(serialize({ settings: { bodyweight: 80 } })).settings).not.toHaveProperty('unit')
+      expect(parseBackup(serialize({ settings: { bodyweight: 80, unit: 'stone' } })).settings).not.toHaveProperty(
+        'unit',
+      )
+    })
   })
 
   it('falls back to an empty exportedAt rather than carrying a non-string through', () => {

@@ -81,19 +81,30 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   them. **`updateWorkoutSet` leaves `createdAt` alone** — it is the order the sets were performed in and every
   list sorts by it, so fixing a typo must not move the set to the bottom of the session.
 - `src/lib/load.ts` — what a set's weight *means*: `effectiveLoad` (for analytics) and `formatLoad` (for
-  display). See "Bodyweight exercises" below.
+  display). See "Bodyweight exercises" and "Units" below.
+- `src/lib/units.ts` — **the only module that leaves kilograms.** `toDisplayWeight` / `toStoredWeight` /
+  `formatWeight` / `formatVolume` / `weightStep`, plus `roundTo`, which exists because `72.3 * 7` is
+  `506.09999999999997` and the heatmap label used to print exactly that. See "Units" below.
 - `src/lib/trends.ts` — `progressSeries` charts the best set per day by `ProgressMetric` (`'weight'` or
   `'reps'`). The store picks `'reps'` for bodyweight exercises, since their load is a constant and
   charting it draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
 - `src/lib/backup.ts` — export/validate/restore/clear over the Dexie tables, behind the Settings page's
-  Data section. The backup also carries the bodyweight setting (optional, so pre-existing backups still
-  parse) — without it a restored bodyweight set silently reads as zero volume. **Format version is 2**: routines
+  Data section. The backup also carries the bodyweight setting and the weight unit (both optional, so
+  pre-existing backups still parse) — without bodyweight a restored bodyweight set silently reads as zero
+  volume, and without the unit a restore hands a pounds lifter a log in kilograms. **Adding `settings.unit` did
+  not need a format-version bump**: weights are kilograms whatever the unit says, so an older build reading a
+  newer file ignores the field and is still correct. Bump the version only for a change that would make an
+  older build read the data *wrongly*. **Format version is 2**: routines
   arrived, and a v1 build's `isWorkout` would have accepted a workout carrying `routineId` and written it into a
   database with no `routines` table, so the version gate has to refuse it. `routines` is tolerated as *absent* when
   parsing (v1 files still restore) but is always non-optional on the parsed result — a restore replaces everything,
   so "no routines field" genuinely means "no routines existed".
 - `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`, `planStore`)
-  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`).
+  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`). `settingsStore` also exports
+  `currentBackupSettings` / `applyBackupSettings` — the gather/apply pair both the file export and the sync
+  upload go through. They live together because the failure mode is asymmetry: a settings field added to the
+  export and forgotten in the restore reads as data loss, and there were two hand-rolled copies of this before
+  the unit setting nearly shipped export-only.
 - `src/lib/api.ts` — the only module that calls `fetch`. Normalizes every failure, network rejections included,
   into one `ApiError` carrying a message that is safe to show a user; `isOffline` (status 0) and `isUnauthorized`
   are the two the callers branch on. `syncConfigured()` reads `VITE_API_URL` *lazily* rather than at module load,
@@ -134,6 +145,10 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   four at once. Don't re-flatten it to save vertical space.
   Validation is the product's, not the platform's: the form is `noValidate` and goes through `validateSetInput`,
   because a native constraint bubble is unstyled OS chrome inside a placard and is unreliable on iOS Safari.
+- `src/components/UnitSetting.tsx` — the kg/lb toggle, first in the drawer because the unit governs how the
+  bodyweight field beneath it is read. `SettingsDrawer` renders `<BodyweightSetting key={unit}>` so a toggle
+  re-seeds that field by **remounting**, not by writing state from an effect — the same cascading-render rule
+  `Home.tsx`'s `?exercise` seed documents.
 - `src/components/LiveAnnouncer.tsx` — the `role="status"` region every mutation writes to. **The stamp is this
   app's entire confirmation vocabulary and it is purely visual**, so without this a screen-reader user logs a set
   and is told nothing at all. One per page that mutates sets; never two on screen at once.
@@ -177,10 +192,24 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `equipment: 'bodyweight'` it means *added* weight (a plate or vest), and `0` means none. The weight input
   is optional for those exercises only, and they render as `BW` / `BW+10kg` rather than `0kg`. Route both
   display and math through `src/lib/load.ts` (`formatLoad` / `effectiveLoad`) rather than reading
-  `set.weight` directly, so the two can't drift. `effectiveLoad` folds in the user's bodyweight from
+  `set.weight` directly, so the two can't drift. `formatLoad` takes the display unit; `effectiveLoad` does not,
+  because analytics stay in kilograms. `effectiveLoad` folds in the user's bodyweight from
   `settingsStore` so these sets contribute real volume; when that setting is `null` they contribute 0.
   Note this keys strictly off `equipment === 'bodyweight'` — pull-ups, dips and other
   tagged-by-apparatus exercises are deliberately excluded, since people genuinely load those.
+- **Units: weights are stored in kilograms, always.** `WorkoutSet.weight`, `Routine` targets when they arrive,
+  `settingsStore.bodyweight` and every number in `dailyActivity`/`trends` are kilograms. The unit is a *display*
+  preference on `settingsStore`, and `src/lib/units.ts` is the only module that converts. Three consequences:
+  - **Switching the unit rewrites nothing.** It re-reads the same history, so a lifter who changes their mind
+    loses no precision and a backup restored onto a device set to the other unit is still correct. Don't ever
+    "migrate" stored weights to pounds.
+  - **Conversion happens at two edges only**: `formatLoad`/`formatWeight` on the way out and `validateSetInput`
+    on the way in. `toStoredWeight` rounds to four decimals so a pound entry round-trips to itself — 225lb
+    stores as 102.0583kg and reads back as exactly 225lb, where an unrounded store drifts a tenth on the way out.
+  - **Components subscribe to `settingsStore.unit`**, they don't read it once. The settings drawer opens *over*
+    a live page without unmounting it, so the same rule `History.tsx` follows for bodyweight applies here.
+  - Volume carries the weight unit and needs no unit of its own: reps is a count, not a dimension, so weight ×
+    reps is still a weight. It only needs rounding.
 - The bodyweight setting is a single current value applied retroactively to all history — there's no
   per-date bodyweight tracking. Analytics read it via `useSettingsStore.getState()` at compute time rather
   than subscribing, so callers must refetch when it changes.
@@ -374,7 +403,9 @@ or font-size — only tokens.
   `.page-head`, `.page-group`, `.section-break`, `.title-qualifier`, `.stencil`, `.readout`, `.tabular`,
   `.empty`, `.control`, `.btn` (+ `is-primary` / `is-danger` / `is-danger-quiet` / `is-quiet`), `.icon-button`
   (+ `is-framed`), `.back-link`, `.setting-hint`, `.equipment-badge`, `.hazard-zone`, `.field-label` (the 11px
-  label above a control, always paired with `.stencil`), `.sr-only`. Reuse them rather than
+  label above a control, always paired with `.stencil`), `.sr-only`, `.segmented` (the all-options-visible
+  choice used by the theme and unit toggles; its buttons were 32px while it lived in `ThemeSetting.css`, which
+  predated the tap floor being settled). Reuse them rather than
   redefining borders, radius, shadow or focus rings per component.
 - **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined
   in both `Plan.css` and `RoutineEditor.css`, and the editor's `flex-direction: column` silently reached the

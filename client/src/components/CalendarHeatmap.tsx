@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatShortDate } from '../lib/formatDate'
 import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
+import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
+import { useSettingsStore } from '../store/settingsStore'
 import './CalendarHeatmap.css'
 
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -53,6 +55,7 @@ function CalendarHeatmap({
     [grid],
   )
   const today = todayISO()
+  const unit = useSettingsStore((state) => state.unit)
 
   return (
     <div className="calendar-heatmap">
@@ -128,7 +131,7 @@ function CalendarHeatmap({
                 data-today={cell.date === today ? 'true' : undefined}
                 aria-label={
                   activity
-                    ? `${formatShortDate(cell.date)} — ${activity.volume}kg, open this workout`
+                    ? `${formatShortDate(cell.date)} — ${formatVolume(activity.volume, unit)}, open this workout`
                     : `${formatShortDate(cell.date)} — nothing logged, open this day`
                 }
                 onClick={() => onSelectDay(cell.date)}

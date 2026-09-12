@@ -12,6 +12,8 @@ import { formatWorkoutDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
+import { weightStep } from '../lib/units'
+import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import './WorkoutDetail.css'
@@ -75,6 +77,7 @@ function WorkoutDetail() {
   const loaded = isCurrentDay && dayLoaded
   const sets = useMemo(() => (isCurrentDay ? daySets : []), [isCurrentDay, daySets])
   const exerciseGroups = useMemo(() => groupSetsByExercise(sets), [sets])
+  const unit = useSettingsStore((state) => state.unit)
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
   const [weight, setWeight] = useState('')
@@ -126,7 +129,7 @@ function WorkoutDetail() {
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
 
-    const result = validateSetInput(weight, reps, isBodyweight)
+    const result = validateSetInput(weight, reps, isBodyweight, unit)
     if (result.error) {
       setFormError(result.error)
       return
@@ -136,7 +139,7 @@ function WorkoutDetail() {
     const id = await addDaySet(exerciseTypeId, result.values)
     if (id) setFlashedSetId(id)
     setAnnouncement(
-      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight)} by ${result.values.reps} reps.`,
+      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
     )
     setWeight('')
     setReps('')
@@ -145,7 +148,7 @@ function WorkoutDetail() {
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateDaySet(id, values)
     setFlashedSetId(id)
-    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight)} by ${values.reps} reps.`)
+    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 
   async function handleRemoveSet(id: string) {
@@ -245,14 +248,14 @@ function WorkoutDetail() {
 
           <div className="day-log-row">
             <label className="day-log-field">
-              <span className="stencil field-label">{isBodyweight ? 'Added (kg)' : 'Weight (kg)'}</span>
+              <span className="stencil field-label">{isBodyweight ? `Added (${unit})` : `Weight (${unit})`}</span>
               <input
                 ref={weightInput}
                 className="control day-log-input"
                 type="number"
                 inputMode="decimal"
                 min="0"
-                step="0.5"
+                step={weightStep(unit)}
                 placeholder="—"
                 value={weight}
                 onChange={(event) => {

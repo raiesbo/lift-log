@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import { ApiError } from '../lib/api'
 import { createBackup, parseBackup, restoreBackup } from '../lib/backup'
-import { useSettingsStore } from './settingsStore'
+import { applyBackupSettings, currentBackupSettings } from './settingsStore'
 
 const STORAGE_KEY = 'lift-log:auth'
 
@@ -126,7 +126,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
 
     backUpNow: () =>
       authenticated(async (token) => {
-        const backup = await createBackup({ bodyweight: useSettingsStore.getState().bodyweight })
+        const backup = await createBackup(currentBackupSettings())
         const stored = await api.uploadBackup(token, backup, deviceLabel())
         set({ lastBackupAt: stored.createdAt })
         return {
@@ -142,7 +142,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         // file import gets, so a snapshot from a newer build is refused before it reaches Dexie.
         const backup = parseBackup(JSON.stringify(stored.payload))
         await restoreBackup(backup)
-        if (backup.settings) useSettingsStore.getState().setBodyweight(backup.settings.bodyweight)
+        applyBackupSettings(backup.settings)
         // Three stores cache this data; a reload is the honest way to get them all back in sync.
         window.location.reload()
         return null

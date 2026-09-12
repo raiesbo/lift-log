@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { syncConfigured } from '../lib/api'
+import { useSettingsStore } from '../store/settingsStore'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
 import SyncSettings from './SyncSettings'
 import ThemeSetting from './ThemeSetting'
+import UnitSetting from './UnitSetting'
 import './SettingsDrawer.css'
 
 function CloseIcon() {
@@ -21,6 +23,7 @@ interface SettingsDrawerProps {
 
 function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const drawerRef = useRef<HTMLElement>(null)
+  const unit = useSettingsStore((state) => state.unit)
 
   useEffect(() => {
     if (!open) return
@@ -69,8 +72,15 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
 
         <div className="settings-drawer-body">
           <section>
+            <h3>Units</h3>
+            <UnitSetting />
+          </section>
+
+          <section>
             <h3>Bodyweight</h3>
-            <BodyweightSetting />
+            {/* Keyed on the unit so a toggle re-seeds the field by remounting rather than by
+                writing state from an effect. */}
+            <BodyweightSetting key={unit} />
           </section>
 
           <section>

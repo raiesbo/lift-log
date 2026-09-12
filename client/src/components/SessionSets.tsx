@@ -3,6 +3,8 @@ import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerci
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
+import { weightStep, type WeightUnit } from '../lib/units'
+import { useSettingsStore } from '../store/settingsStore'
 import type { WorkoutSet } from '../types/workout'
 import './SessionSets.css'
 
@@ -29,6 +31,7 @@ function exerciseName(id: string) {
 interface SetEditorProps {
   workoutSet: WorkoutSet
   isBodyweight: boolean
+  unit: WeightUnit
   onSave: (values: SetValues) => void
   onCancel: () => void
 }
@@ -51,14 +54,14 @@ interface SetEditorProps {
  * confirmation. Stacking buys every control 40px and puts the whole width between abort and
  * destroy.
  */
-function SetEditor({ workoutSet, isBodyweight, onSave, onCancel }: SetEditorProps) {
-  const [weight, setWeight] = useState(() => weightInputValue(workoutSet.weight, isBodyweight))
+function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEditorProps) {
+  const [weight, setWeight] = useState(() => weightInputValue(workoutSet.weight, isBodyweight, unit))
   const [reps, setReps] = useState(() => String(workoutSet.reps))
   const [error, setError] = useState<SetInputError | null>(null)
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    const result = validateSetInput(weight, reps, isBodyweight)
+    const result = validateSetInput(weight, reps, isBodyweight, unit)
     // Leaves the editor open rather than discarding the draft: the fields are still the only
     // place the half-typed correction exists.
     if (result.error) {
@@ -85,13 +88,13 @@ function SetEditor({ workoutSet, isBodyweight, onSave, onCancel }: SetEditorProp
     >
       <div className="set-edit-fields">
         <label className="set-edit-field">
-          <span className="stencil field-label">{isBodyweight ? 'Added (kg)' : 'Weight (kg)'}</span>
+          <span className="stencil field-label">{isBodyweight ? `Added (${unit})` : `Weight (${unit})`}</span>
           <input
             className="control set-edit-input"
             type="number"
             inputMode="decimal"
             min="0"
-            step="0.5"
+            step={weightStep(unit)}
             placeholder="—"
             value={weight}
             onChange={(event) => {
@@ -154,6 +157,8 @@ interface SessionSetsProps {
 }
 
 function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise, highlightId }: SessionSetsProps) {
+  // Subscribed, not read once: the drawer changes this over the top of a live page.
+  const unit = useSettingsStore((state) => state.unit)
   const [editingId, setEditingId] = useState<string | null>(null)
   const triggers = useRef(new Map<string, HTMLButtonElement>())
   const returnFocusTo = useRef<string | null>(null)
@@ -207,7 +212,7 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
             </h3>
             <ul className="set-list">
               {group.sets.map((workoutSet, index) => {
-                const label = formatLoad(group.exerciseTypeId, workoutSet.weight)
+                const label = formatLoad(group.exerciseTypeId, workoutSet.weight, unit)
                 // Derived rather than trusted: the row being edited can be deleted from another
                 // tab, and a stale id would leave the editor mounted over a set that is gone.
                 const isEditing = editingId === workoutSet.id && !!onEditSet
@@ -225,6 +230,7 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
                         key={workoutSet.id}
                         workoutSet={workoutSet}
                         isBodyweight={isBodyweight}
+                        unit={unit}
                         onSave={(values) => {
                           onEditSet?.(workoutSet.id, values, group.exerciseTypeId)
                           closeEditor(workoutSet.id)

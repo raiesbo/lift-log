@@ -733,6 +733,54 @@ input[type='number'] {
   letter-spacing: 0.05em;
 }
 
+/*
+ * A two-or-three way choice that is small enough to show all its options at once — the theme,
+ * the weight unit. Shared because a second one arrived; the selected option takes the signal
+ * fill, which is the palette law's "active" assignment rather than a decorative highlight.
+ *
+ * Buttons hold `--space-10`. They were `--space-8` when this lived in `ThemeSetting.css`, which
+ * predated the tap floor being settled at 40px.
+ */
+.segmented {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--mat);
+}
+
+.segmented button {
+  min-height: var(--space-10);
+  padding: var(--space-1) var(--space-4);
+  font: inherit;
+  font-family: var(--condensed);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.segmented button:hover:not(.is-active) {
+  background: var(--placard-raised);
+}
+
+.segmented button.is-active {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+
+.segmented button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
 /* Icon-only actions, sized for a thumb rather than for the glyph. */
 .icon-button {
   display: flex;

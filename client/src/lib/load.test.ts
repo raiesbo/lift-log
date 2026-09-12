@@ -33,16 +33,27 @@ describe('effectiveLoad', () => {
 
 describe('formatLoad', () => {
   it('renders a loaded exercise in kg', () => {
-    expect(formatLoad('squat', 100)).toBe('100kg')
-    expect(formatLoad('squat', 0)).toBe('0kg')
+    expect(formatLoad('squat', 100, 'kg')).toBe('100kg')
+    expect(formatLoad('squat', 0, 'kg')).toBe('0kg')
   })
 
   it('renders a bodyweight exercise as BW rather than 0kg', () => {
-    expect(formatLoad('push-up', 0)).toBe('BW')
-    expect(formatLoad('push-up', 10)).toBe('BW+10kg')
+    expect(formatLoad('push-up', 0, 'kg')).toBe('BW')
+    expect(formatLoad('push-up', 10, 'kg')).toBe('BW+10kg')
   })
 
   it('is independent of whether a bodyweight is configured', () => {
-    expect(formatLoad('plank', 0)).toBe('BW')
+    expect(formatLoad('plank', 0, 'kg')).toBe('BW')
+  })
+})
+
+describe('formatLoad in pounds', () => {
+  it('converts the stored kilograms for display', () => {
+    expect(formatLoad('squat', 100, 'lb')).toBe('220.5lb')
+  })
+
+  it('keeps the bodyweight forms, converting only the added weight', () => {
+    expect(formatLoad('push-up', 0, 'lb')).toBe('BW')
+    expect(formatLoad('push-up', 10, 'lb')).toBe('BW+22lb')
   })
 })

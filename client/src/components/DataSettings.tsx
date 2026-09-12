@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { backupFilename, clearAllData, createBackup, parseBackup, restoreBackup } from '../lib/backup'
-import { useSettingsStore } from '../store/settingsStore'
+import { applyBackupSettings, currentBackupSettings } from '../store/settingsStore'
 import './DataSettings.css'
 
 type Status = { kind: 'idle' } | { kind: 'error'; message: string } | { kind: 'done'; message: string }
@@ -16,7 +16,7 @@ function DataSettings() {
   async function handleExport() {
     setArmed('none')
     try {
-      const backup = await createBackup({ bodyweight: useSettingsStore.getState().bodyweight })
+      const backup = await createBackup(currentBackupSettings())
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
@@ -42,7 +42,7 @@ function DataSettings() {
       const backup = parseBackup(await file.text())
       await restoreBackup(backup)
       // Older backups carry no settings; leave the current ones alone rather than clearing them.
-      if (backup.settings) useSettingsStore.getState().setBodyweight(backup.settings.bodyweight)
+      applyBackupSettings(backup.settings)
       // Three stores cache this data; a reload is the honest way to get them all back in sync.
       window.location.reload()
     } catch (error) {

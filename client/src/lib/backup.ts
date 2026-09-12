@@ -1,6 +1,7 @@
 import { db } from '../db'
 import type { Routine, Workout, WorkoutSet } from '../types/workout'
 import { toISODate } from './date'
+import { isWeightUnit, type WeightUnit } from './units'
 
 const FORMAT = 'lift-log-backup'
 // 2 since routines arrived: a v1 build's `isWorkout` would accept a workout carrying `routineId`
@@ -8,12 +9,18 @@ const FORMAT = 'lift-log-backup'
 const VERSION = 2
 
 /**
- * Settings that change how stored sets are interpreted. Bodyweight is part of the backup
- * because without it every bodyweight set silently reads as zero volume after a restore.
- * Optional so backups written before this field still parse.
+ * Settings that change how stored sets are interpreted or read. Bodyweight is part of the backup
+ * because without it every bodyweight set silently reads as zero volume after a restore; the
+ * unit rides along so a restore doesn't hand a pounds lifter a log in kilograms.
+ *
+ * Optional, and each field optional within it, so backups written before either existed still
+ * parse. **This does not need a format-version bump**: weights are stored in kilograms whatever
+ * the unit says, so an older build reading a newer file ignores the field and is still correct.
+ * A bump is for changes that would make an older build read the data *wrongly*.
  */
 export interface BackupSettings {
   bodyweight: number | null
+  unit?: WeightUnit
 }
 
 export interface Backup {
@@ -153,9 +160,11 @@ export function parseBackup(raw: string): Backup {
 /** Returns `undefined` for backups written before settings were included, so a restore leaves them alone. */
 function parseSettings(value: unknown): BackupSettings | undefined {
   if (!isRecord(value)) return undefined
-  const { bodyweight } = value
+  const { bodyweight, unit } = value
   return {
     bodyweight: typeof bodyweight === 'number' && Number.isFinite(bodyweight) && bodyweight > 0 ? bodyweight : null,
+    // Absent rather than defaulted: a file with no unit must leave the device's own setting be.
+    ...(isWeightUnit(unit) ? { unit } : {}),
   }
 }
 

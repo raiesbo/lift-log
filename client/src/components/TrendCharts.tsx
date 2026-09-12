@@ -6,7 +6,9 @@ import { EXERCISE_CATALOG } from '../data/exercises'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatShortDate } from '../lib/formatDate'
 import { bucketActivityByPeriod } from '../lib/trends'
+import { formatNumber, toDisplayWeight } from '../lib/units'
 import { useHistoryStore } from '../store/historyStore'
+import { useSettingsStore } from '../store/settingsStore'
 import './TrendCharts.css'
 
 const TOOLTIP_STYLE = {
@@ -26,8 +28,14 @@ interface TrendChartsProps {
 }
 
 function TrendCharts({ activityByDate }: TrendChartsProps) {
+  const unit = useSettingsStore((state) => state.unit)
   const activities = useMemo(() => [...activityByDate.values()], [activityByDate])
-  const weeklyTrend = useMemo(() => bucketActivityByPeriod(activities, 'week'), [activities])
+  // Series stay in the stored unit and convert at the axis, so switching units re-reads the same
+  // numbers rather than recomputing anything.
+  const weeklyTrend = useMemo(
+    () => bucketActivityByPeriod(activities, 'week').map((p) => ({ ...p, volume: toDisplayWeight(p.volume, unit) })),
+    [activities, unit],
+  )
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
   const { progressTrend, progressMetric, loadProgressTrend } = useHistoryStore(
@@ -62,7 +70,8 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
               labelStyle={TOOLTIP_LABEL_STYLE}
               itemStyle={{ color: 'var(--ink-2)' }}
               labelFormatter={(value) => formatShortDate(String(value))}
-              formatter={(value) => [`${value}kg`, 'Volume']}
+              // Already converted by `weeklyTrend`; this only rounds and names the unit.
+              formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, 'Volume']}
             />
             <Line type="monotone" dataKey="volume" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
           </LineChart>
@@ -114,7 +123,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
                 labelStyle={TOOLTIP_LABEL_STYLE}
                 itemStyle={{ color: 'var(--ink-2)' }}
                 labelFormatter={(value) => formatShortDate(String(value))}
-                formatter={(value) => [isReps ? `${value} reps` : `${value}kg`, progressTitle]}
+                formatter={(value) => [isReps ? `${value} reps` : `${value}${unit}`, progressTitle]}
               />
               <Line
                 type="monotone"

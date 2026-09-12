@@ -62,6 +62,8 @@ Lift Log makes optional — the difference is not whether a server exists, but w
   routines from then on; more can be authored. A routine assigned to a date drives that day's checklist.
 - History: a calendar heatmap, per-workout detail, and trend charts of best set per day by weight or reps.
 - A bodyweight setting that folds into load math so bodyweight exercises contribute real volume.
+- Kilograms or pounds, switchable at any time. Weights are stored once, in kilograms, and read in whichever
+  unit is set — switching rewrites nothing and loses nothing.
 - Explicit light/dark theme, remembered per device.
 - Backup export / validate / restore / clear (format version 2).
 - Optional account (email + password) with manual backup to and restore from a server. Uploads replace the

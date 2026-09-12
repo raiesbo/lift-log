@@ -24,6 +24,8 @@ source of truth, and the app never needs the network to work.
 - **Plan a day from a routine** — a reusable, ordered list of exercises. Assign one to a date and it becomes
   that day's checklist, ticked off by the sets you log against it.
 - **Look back** — a calendar heatmap, per-day detail you can still edit, and trend charts of your best set per day.
+- **Train in kg or lb** — a display setting, not a migration. The log is stored once and read in whichever unit
+  you pick, so switching back and forth costs nothing.
 - **Own your data** — export the whole log to a backup file, restore it, or wipe it, with no account involved.
 
 ## Tech Stack

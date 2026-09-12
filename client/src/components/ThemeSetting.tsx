@@ -1,6 +1,5 @@
 import { useThemeStore } from '../store/themeStore'
 import type { Theme } from '../store/themeStore'
-import './ThemeSetting.css'
 
 const OPTIONS: { value: Theme; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -15,7 +14,7 @@ function ThemeSetting() {
       <span className="setting-row-label" id="theme-setting-label">
         Theme
       </span>
-      <div className="theme-segmented" role="group" aria-labelledby="theme-setting-label">
+      <div className="segmented" role="group" aria-labelledby="theme-setting-label">
         {OPTIONS.map((option) => (
           <button
             key={option.value}

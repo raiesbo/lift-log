@@ -1,23 +1,34 @@
 import { useState } from 'react'
+import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import './BodyweightSetting.css'
 
 function BodyweightSetting() {
   const bodyweight = useSettingsStore((state) => state.bodyweight)
   const setBodyweight = useSettingsStore((state) => state.setBodyweight)
-  const [draft, setDraft] = useState(bodyweight === null ? '' : String(bodyweight))
+  const unit = useSettingsStore((state) => state.unit)
+  const shown = (kg: number | null) => (kg === null ? '' : formatNumber(toDisplayWeight(kg, unit)))
+  /*
+   * The draft is seeded once. The unit toggle sits directly above this field, so the number has
+   * to follow it — but that re-seed is a *remount* (`SettingsDrawer` keys this on the unit),
+   * not an effect: writing state from an effect to mirror a prop is the cascading render the
+   * React Compiler refuses, and the same trap `Home.tsx`'s `?exercise` seed documents.
+   */
+  const [draft, setDraft] = useState(() => shown(bodyweight))
 
   function commit() {
     // Only a blank field clears the setting. A non-blank but unusable entry ('0', '-5', 'abc')
     // is rejected without touching the stored value — silently wiping it would zero out the
     // volume of every bodyweight set in the user's history.
-    const parsed = draft.trim() === '' ? null : Number(draft)
-    const isValid = parsed !== null && Number.isFinite(parsed) && parsed > 0
-    const next = parsed === null || isValid ? parsed : bodyweight
+    const typed = draft.trim() === '' ? null : Number(draft)
+    const isValid = typed !== null && Number.isFinite(typed) && typed > 0
+    // The field is read in the user's unit; the store is kilograms.
+    const parsed = isValid ? toStoredWeight(typed, unit) : null
+    const next = typed === null || isValid ? parsed : bodyweight
 
     if (next !== bodyweight) setBodyweight(next)
     // Snap the field back to what is actually stored, so a rejected entry doesn't linger.
-    setDraft(next === null ? '' : String(next))
+    setDraft(shown(next))
   }
 
   return (
@@ -30,7 +41,7 @@ function BodyweightSetting() {
             type="number"
             inputMode="decimal"
             min="1"
-            step="0.5"
+            step={weightStep(unit)}
             placeholder="—"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -42,7 +53,7 @@ function BodyweightSetting() {
               }
             }}
           />
-          kg
+          {unit}
         </span>
       </label>
 

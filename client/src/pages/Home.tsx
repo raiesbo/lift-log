@@ -10,6 +10,8 @@ import { exerciseName, getExercise, isBodyweightExercise } from '../lib/exercise
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
+import { weightStep } from '../lib/units'
+import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
@@ -52,6 +54,7 @@ function Home() {
     removeSet,
     loadLastSession,
   } = useWorkoutStore()
+  const unit = useSettingsStore((state) => state.unit)
   const routines = usePlanStore((state) => state.routines)
   const loadPlan = usePlanStore((state) => state.loadPlan)
   // Planning today goes through `planStore` so the Plan page's schedule stays in step; it calls
@@ -143,7 +146,7 @@ function Home() {
     event.preventDefault()
     if (!exerciseTypeId) return
 
-    const result = validateSetInput(weight, reps, isBodyweight)
+    const result = validateSetInput(weight, reps, isBodyweight, unit)
     if (result.error) {
       setFormError(result.error)
       return
@@ -152,7 +155,7 @@ function Home() {
     setFormError(null)
     setFlashedSetId(await addSet(exerciseTypeId, result.values))
     setAnnouncement(
-      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight)} by ${result.values.reps} reps.`,
+      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
     )
     setWeight('')
     setReps('')
@@ -162,7 +165,7 @@ function Home() {
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateSet(id, values)
     setFlashedSetId(id)
-    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight)} by ${values.reps} reps.`)
+    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 
   async function handleRemoveSet(id: string) {
@@ -213,7 +216,7 @@ function Home() {
                 <ul className="last-session-sets">
                   {lastSessionSets.map((workoutSet) => (
                     <li key={workoutSet.id}>
-                      {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight)} × {workoutSet.reps}
+                      {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit)} × {workoutSet.reps}
                     </li>
                   ))}
                 </ul>
@@ -233,7 +236,7 @@ function Home() {
                   type="number"
                   inputMode="decimal"
                   min="0"
-                  step="0.5"
+                  step={weightStep(unit)}
                   placeholder="—"
                   value={weight}
                   onChange={(event) => {
@@ -242,7 +245,7 @@ function Home() {
                   }}
                   aria-invalid={formError?.field === 'weight' || undefined}
                 />
-                <span className="log-field-unit">kg</span>
+                <span className="log-field-unit">{unit}</span>
               </label>
 
               <label className="log-field">
