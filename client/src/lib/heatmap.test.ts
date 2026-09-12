@@ -3,7 +3,7 @@ import type { DailyActivity } from './dailyActivity'
 import { buildMonthGrid, levelForVolume } from './heatmap'
 
 function activity(date: string, volume: number): DailyActivity {
-  return { date, workoutId: `w-${date}`, volume, setCount: 1 }
+  return { date, workoutId: `w-${date}`, volume, setCount: 1, volumeByMuscle: { chest: volume } }
 }
 
 describe('levelForVolume', () => {

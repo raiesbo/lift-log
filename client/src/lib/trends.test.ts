@@ -12,7 +12,7 @@ function set(id: string, workoutId: string, exerciseTypeId: string, weight: numb
 }
 
 function activity(date: string, volume: number): DailyActivity {
-  return { date, workoutId: `w-${date}`, volume, setCount: 1 }
+  return { date, workoutId: `w-${date}`, volume, setCount: 1, volumeByMuscle: { chest: volume } }
 }
 
 describe('progressSeries', () => {

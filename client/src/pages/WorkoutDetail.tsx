@@ -18,11 +18,6 @@ import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import './WorkoutDetail.css'
 
-// Read once at module load, like TrendCharts does: this scroll is JS and knows nothing about
-// the CSS media query the rest of the app's motion honours.
-const REDUCED_MOTION =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
 function ChevronIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -82,35 +77,14 @@ function WorkoutDetail() {
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
-  const [flashedSetId, setFlashedSetId] = useState<string | null>(null)
   const [formError, setFormError] = useState<SetInputError | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
   const weightInput = useRef<HTMLInputElement>(null)
-  const sessionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (isLoggable && date) loadDay(date)
   }, [date, isLoggable, loadDay])
-
-  // Matches `set-stamped` in SessionSets.css; change one and change the other.
-  useEffect(() => {
-    if (!flashedSetId) return
-    const timeout = setTimeout(() => setFlashedSetId(null), 2600)
-    return () => clearTimeout(timeout)
-  }, [flashedSetId])
-
-  /*
-   * Bring the stamped row into view. A new set lands inside its exercise group rather than at
-   * the bottom of the list, so on a long session the confirmation can be well off screen — and
-   * an unseen confirmation is the same as none. `block: 'nearest'` means this does nothing at
-   * all when the row is already visible, which is the common case.
-   */
-  useEffect(() => {
-    if (!flashedSetId) return
-    const row = sessionRef.current?.querySelector(`[data-set-id="${flashedSetId}"]`)
-    row?.scrollIntoView({ block: 'nearest', behavior: REDUCED_MOTION ? 'auto' : 'smooth' })
-  }, [flashedSetId])
 
   /** The bodyweight boundary guard the Log page carries, for the same reason: `weight` means
    *  total load on one side of it and added load on the other. */
@@ -137,7 +111,7 @@ function WorkoutDetail() {
 
     setFormError(null)
     const id = await addDaySet(exerciseTypeId, result.values)
-    if (id) setFlashedSetId(id)
+    stamp(id)
     setAnnouncement(
       `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
     )
@@ -147,7 +121,7 @@ function WorkoutDetail() {
 
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateDaySet(id, values)
-    setFlashedSetId(id)
+    stamp(id)
     setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 

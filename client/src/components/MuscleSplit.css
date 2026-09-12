@@ -1,0 +1,131 @@
+/*
+ * A balance readout: seven channels cut into the placard, one per muscle group, filled to what
+ * each one carried. ACHROMATIC FIELD rules out a colour per group, and a signal fill on the
+ * heaviest or the lightest channel would be the app grading a number it only means to report —
+ * so the one yellow here is the active window in the segmented control, where it encodes state.
+ */
+.muscle-split-window {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* No gap: the rows are a taped run, like the plan checklist. */
+.muscle-split-list {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * Placement is declared rather than inferred. `grid-column: 1 / -1` alone put the channel in
+ * *row 1*: grid auto-placement positions items with a definite column before auto-placed ones,
+ * so the bar claimed the first row and pushed its own label below it, reading as a broken top
+ * border on every row. Named areas state the two-line shape outright and cannot regress to that.
+ *
+ * Full bleed to the placard edges so the tape between rows meets both sides. `box-sizing` is not
+ * optional here and there is no universal reset in this app: content-box would add the 20px
+ * padding *on top* of `100% + 40px`, pushing every row 20px past both placard edges and the tape
+ * rules out with them. `.today-plan-row` gets away without the line only because it is a
+ * <button>, and form controls take border-box from the UA stylesheet.
+ */
+.muscle-split-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name figure'
+    'trough trough';
+  align-items: baseline;
+  /* Tight between a group's label and its own channel, generous between one group and the next:
+     the pairing has to win over the separation or the run reads as fourteen things, not seven. */
+  row-gap: var(--space-1);
+  column-gap: var(--space-3);
+  width: calc(100% + 2 * var(--space-5));
+  margin-inline: calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5);
+  box-sizing: border-box;
+}
+
+.muscle-split-list > li + li {
+  border-top: 1px solid var(--rule-row);
+}
+
+.muscle-split-name {
+  grid-area: name;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.muscle-split-figure {
+  grid-area: figure;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+/* The share is the balance number, so it takes the ink; the load grounds it and stays quiet. */
+.muscle-split-share {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.muscle-split-volume {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.muscle-split-absent {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+/*
+ * A channel machined into the placard, not a bar laid on top of it — the same recessed field
+ * `.control` is cut from, `--mat` behind a `--rule-strong` edge, which is how a measure belongs
+ * to this world.
+ *
+ * The edge is load-bearing, not trim. `--mat` alone reads 1.12:1 against the placard in dark and
+ * 1.32:1 in light, so an unfilled channel would be invisible — and an unfilled channel is the
+ * entire reading for a group that got nothing, which is the row this placard exists to show.
+ */
+.muscle-split-trough {
+  grid-area: trough;
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule-strong);
+  background: var(--mat);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/*
+ * Scaled rather than widthed, so re-lengthing seven channels at once is a compositor job and
+ * not seven layout passes. The fill carries no radius of its own: the trough clips it, which
+ * rounds the closed end of the channel and leaves the fill's own end a square machined cut.
+ */
+.muscle-split-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left center;
+  /* The surface's one authored moment: switching the window re-lengths all seven channels at
+     once, and seeing which ones grow is the comparison. */
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* A group that was never trained is quieted, never marked. Its empty channel is the reading. */
+.muscle-split-row[data-untrained] .muscle-split-name {
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muscle-split-fill {
+    transition: none;
+  }
+}

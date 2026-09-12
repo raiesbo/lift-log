@@ -155,11 +155,11 @@ button.heat-cell {
 }
 
 button.heat-cell:hover {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
 button.heat-cell:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }

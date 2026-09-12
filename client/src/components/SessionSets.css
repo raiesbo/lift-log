@@ -74,7 +74,7 @@
 }
 
 .exercise-group-select:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -181,7 +181,7 @@ button.set-value-edit:active {
 }
 
 button.set-value-edit:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 

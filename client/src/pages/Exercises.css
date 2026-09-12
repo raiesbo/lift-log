@@ -33,7 +33,7 @@ details.exercise-library-group {
 }
 
 .exercise-library-summary:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -119,7 +119,7 @@ details.exercise-library-group {
 
 /* Inset, like the summary's: the columns sit flush, so an offset ring would land on the neighbour. */
 .exercise-library-card:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 

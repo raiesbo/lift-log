@@ -52,6 +52,15 @@
   --signal-500: #f5c518;
   --signal-600: #d4a800;
   --signal-700: #b58900;
+  /*
+   * The focus ring's light-theme value, and it exists because the ramp above could not reach
+   * 3:1. WCAG 1.4.11 wants 3:1 for a non-text indicator against every ground it can land on;
+   * measured on the light theme, raw `--signal` reads 1.08:1 on the field fill and
+   * `--signal-700` — the token introduced to fix exactly this — still only reaches 2.12:1.
+   * This clears 3.42:1 on `--mat`, 4.54:1 on `--placard` and 4.03:1 on `--placard-raised`.
+   * R >= B holds (138 >= 0), so it stays under the one illuminant.
+   */
+  --signal-800: #8a6800;
 
   /* Primitives — hazard red, destructive actions only */
   --hazard-400: #f2705a;
@@ -124,6 +133,13 @@
   --ink-3: var(--mat-500);
 
   --signal: var(--signal-500);
+  /*
+   * Every focus indicator in the app draws in this and nothing else. It is separate from
+   * `--signal` because a focus ring is a drawn mark on an arbitrary ground rather than a fill
+   * with its own ink, so it is the one signal value that must clear a contrast floor in both
+   * themes. Dark can hold the safety yellow itself; light cannot.
+   */
+  --focus-ring: var(--signal);
   --signal-ink: #1a1a14;
   --signal-line: var(--signal-500);
   --signal-wash: rgba(245, 197, 24, 0.14);
@@ -186,6 +202,7 @@
     --ink-2: #4a463f;
     --ink-3: #5c5852;
     --signal-line: var(--signal-700);
+    --focus-ring: var(--signal-800);
     --signal-wash: rgba(181, 137, 0, 0.16);
     --hazard: var(--hazard-600);
     --backdrop: rgba(40, 36, 28, 0.42);
@@ -212,6 +229,7 @@
   --ink-2: #4a463f;
   --ink-3: #5c5852;
   --signal-line: var(--signal-700);
+  --focus-ring: var(--signal-800);
   --signal-wash: rgba(181, 137, 0, 0.16);
   --hazard: var(--hazard-600);
   --backdrop: rgba(40, 36, 28, 0.42);
@@ -614,7 +632,7 @@ input[type='number'] {
  */
 .control:focus-visible {
   outline: none;
-  border-color: var(--signal-line);
+  border-color: var(--focus-ring);
   box-shadow: 0 0 0 2px var(--signal-wash);
 }
 
@@ -660,7 +678,7 @@ input[type='number'] {
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -777,7 +795,7 @@ input[type='number'] {
 }
 
 .segmented button:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -805,7 +823,7 @@ input[type='number'] {
 }
 
 .icon-button:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -861,7 +879,7 @@ input[type='number'] {
 }
 
 .back-link:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

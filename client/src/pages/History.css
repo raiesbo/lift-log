@@ -1,16 +1,19 @@
 /*
  * The heatmap is seven columns wide, so every pixel of horizontal gutter comes straight out
  * of tap-target size. Trimming both gutters on phones keeps its cells around 44px — without
- * this, a 390px viewport gives ~41px cells. Only the calendar's card is trimmed: the trend
- * cards have no such pressure and reading them at a narrower gutter than everything else on
- * the page just made them look misaligned.
+ * this, a 390px viewport gives ~41px cells.
+ *
+ * **Only the calendar's card is trimmed.** The trend cards have no such pressure, and reading
+ * them at a narrower gutter than every other page in the app just made them look misaligned.
+ * That is why the width comes out of a negative margin on this one card rather than out of
+ * `.page`'s padding: page padding is shared by everything on the route, so trimming it moved
+ * the head, the trend placards and the muscle split in with the calendar. The card still lands
+ * exactly where it used to — the margin gives back precisely what the page padding used to
+ * drop — so the cells keep their size and nothing else does.
  */
 @media (max-width: 430px) {
-  .history {
-    padding-inline: var(--space-3);
-  }
-
   .history-calendar {
+    margin-inline: calc(-1 * var(--space-2));
     padding-inline: var(--space-3);
   }
 }
@@ -23,11 +26,8 @@
  * through `aspect-ratio` into a min-width and overflow the card.
  */
 @media (max-width: 360px) {
-  .history {
-    padding-inline: var(--space-2);
-  }
-
   .history-calendar {
+    margin-inline: calc(-1 * var(--space-3));
     padding-inline: var(--space-2);
   }
 

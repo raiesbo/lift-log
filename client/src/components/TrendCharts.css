@@ -2,11 +2,11 @@
  * The charts are a run of readings under the calendar, not three more page sections — their
  * headings step down from the page title so the region reads as one block of support.
  */
-.trend-card h2 {
+.trend-placard h2 {
   font-size: var(--text-md);
 }
 
-.trend-card .recharts-cartesian-axis-tick text {
+.trend-placard .recharts-cartesian-axis-tick text {
   fill: var(--ink-2);
 }
 

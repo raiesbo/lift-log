@@ -16,6 +16,7 @@ import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
+import { useSetStamp } from '../hooks/useSetStamp'
 import './Home.css'
 
 function formatSessionDate(date: string): string {
@@ -78,9 +79,9 @@ function Home() {
   const [exerciseTypeId, setExerciseTypeId] = useState(
     () => (requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : EXERCISE_CATALOG[0].id),
   )
+  const { sessionRef, flashedSetId, stamp } = useSetStamp()
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
-  const [flashedSetId, setFlashedSetId] = useState<string | null>(null)
   const [formError, setFormError] = useState<SetInputError | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
@@ -118,13 +119,6 @@ function Home() {
     )
     if (getExercise(requestedExerciseId)) weightInput.current?.focus()
   }, [requestedExerciseId, setSearchParams])
-
-  // Matches `set-stamped` in SessionSets.css; change one and change the other.
-  useEffect(() => {
-    if (!flashedSetId) return
-    const timeout = setTimeout(() => setFlashedSetId(null), 2600)
-    return () => clearTimeout(timeout)
-  }, [flashedSetId])
 
   /**
    * The only way to change the selected exercise. `weight` means total load on one side of the
@@ -180,7 +174,7 @@ function Home() {
     }
 
     setFormError(null)
-    setFlashedSetId(await addSet(exerciseTypeId, result.values))
+    stamp(await addSet(exerciseTypeId, result.values))
     setAnnouncement(
       `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
     )
@@ -191,7 +185,7 @@ function Home() {
   /** A correction stamps the row it landed on, the same way logging a new set stamps its own. */
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateSet(id, values)
-    setFlashedSetId(id)
+    stamp(id)
     setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 

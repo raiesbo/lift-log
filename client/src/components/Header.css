@@ -31,7 +31,7 @@
 }
 
 .app-header-brand:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -68,7 +68,7 @@
 }
 
 .app-header-nav a:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

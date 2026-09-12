@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseOptions from './ExerciseOptions'
+import MuscleSplit from './MuscleSplit'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatShortDate } from '../lib/formatDate'
@@ -96,6 +97,8 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
           </BarChart>
         </ResponsiveContainer>
       </section>
+
+      <MuscleSplit activityByDate={activityByDate} />
 
       <section className="placard trend-placard">
         <h2>{progressTitle}</h2>

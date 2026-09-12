@@ -63,7 +63,7 @@
 }
 
 .log-browse:focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -152,7 +152,7 @@
 
 .log-field-input:focus-visible {
   outline: none;
-  border-color: var(--signal);
+  border-color: var(--focus-ring);
   box-shadow: 0 0 0 2px var(--signal-wash);
 }
 
