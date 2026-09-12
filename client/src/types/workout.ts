@@ -20,9 +20,32 @@ export interface ExerciseType {
   equipment: Equipment
 }
 
-/** An object rather than a bare string so targets (sets/reps/weight) can be added without a migration. */
+/**
+ * One prescribed set. Both fields are optional, so `{}` is a real value meaning "a set, numbers
+ * unspecified" — which is what a routine saying only "three sets of squats" prescribes.
+ */
+export interface RoutineSetTarget {
+  reps?: number
+  /** Kilograms, like every stored weight. See `lib/units.ts`. */
+  weight?: number
+}
+
+/**
+ * An object rather than a bare string so targets could be added without a migration — which is
+ * what `targets` is.
+ *
+ * **A list, not a sets/reps pair.** A single `targetReps` would assert every set is identical,
+ * which rules out 5/5/3, a 12/10/8 pyramid, and ramping weight — most structured programming.
+ * The array's *length* is the prescribed set count, so there is no separate `targetSets` to keep
+ * in step with it.
+ *
+ * Targets are a **starting point, not a verdict.** They prefill the log form and count progress;
+ * nothing anywhere marks a set as short of its target. That line is deliberate — scoring a
+ * session against a prescription is the judging this product refuses.
+ */
 export interface RoutineExercise {
   exerciseTypeId: string
+  targets?: RoutineSetTarget[]
 }
 
 export interface Routine {

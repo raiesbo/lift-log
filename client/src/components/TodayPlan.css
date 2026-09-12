@@ -152,3 +152,17 @@
   margin-left: var(--space-2);
   vertical-align: baseline;
 }
+
+/*
+ * The set tally, right-aligned so the counts line up down the list and can be read as a column
+ * rather than hunted for at the end of each name. Quiet: it is a readout of what happened, not
+ * the row's subject.
+ */
+.today-plan-tally {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}

@@ -1,8 +1,10 @@
 import { create } from 'zustand'
 import { db } from '../db'
 import { assignRoutineToDate, prunePastEmptyWorkouts, releaseWorkoutDay, todayISO } from '../lib/workoutDay'
-import type { Routine, RoutineExercise } from '../types/workout'
+import type { Routine, RoutineExercise, RoutineSetTarget } from '../types/workout'
 import { useWorkoutStore } from './workoutStore'
+
+export type RoutineTargetField = 'reps' | 'weight'
 
 /** Holds `routineId`, not a copy of the routine — an embedded copy would go stale on every edit. */
 export interface PlannedDay {
@@ -47,6 +49,15 @@ interface PlanState {
   addRoutineExercise: (routineId: string, exerciseTypeId: string) => Promise<void>
   removeRoutineExercise: (routineId: string, exerciseTypeId: string) => Promise<void>
   moveRoutineExercise: (routineId: string, from: number, to: number) => Promise<void>
+  addRoutineTargetSet: (routineId: string, exerciseTypeId: string) => Promise<void>
+  removeRoutineTargetSet: (routineId: string, exerciseTypeId: string, index: number) => Promise<void>
+  setRoutineTargetField: (
+    routineId: string,
+    exerciseTypeId: string,
+    index: number,
+    field: RoutineTargetField,
+    value: number | undefined,
+  ) => Promise<void>
   assignRoutine: (date: string, routineId: string) => Promise<void>
   unassignDate: (date: string) => Promise<void>
 }
@@ -133,6 +144,57 @@ export const usePlanStore = create<PlanState>((set) => ({
       exercises.splice(to, 0, moved)
       return { ...routine, exercises }
     })
+  },
+
+  /**
+   * Appends a set, **copying the one before it**. Uniform prescriptions are the common case —
+   * 3x5 at 100kg — and without the copy they would cost the same two numbers typed three times.
+   * With it, uniform is three taps and two numbers, and a pyramid is three taps and two edits.
+   */
+  addRoutineTargetSet: async (routineId, exerciseTypeId) => {
+    await writeRoutine(routineId, set, (routine) => ({
+      ...routine,
+      exercises: routine.exercises.map((entry) => {
+        if (entry.exerciseTypeId !== exerciseTypeId) return entry
+        const targets = entry.targets ?? []
+        const previous = targets[targets.length - 1]
+        return { ...entry, targets: [...targets, previous ? { ...previous } : {}] }
+      }),
+    }))
+  },
+
+  removeRoutineTargetSet: async (routineId, exerciseTypeId, index) => {
+    await writeRoutine(routineId, set, (routine) => ({
+      ...routine,
+      exercises: routine.exercises.map((entry) => {
+        if (entry.exerciseTypeId !== exerciseTypeId) return entry
+        const targets = (entry.targets ?? []).filter((_, i) => i !== index)
+        // An emptied list drops the key: "prescribes nothing" and "prescribes zero sets" are the
+        // same thing, and only one of them should be representable.
+        const next: RoutineExercise = { ...entry, targets }
+        if (targets.length === 0) delete next.targets
+        return next
+      }),
+    }))
+  },
+
+  setRoutineTargetField: async (routineId, exerciseTypeId, index, field, value) => {
+    await writeRoutine(routineId, set, (routine) => ({
+      ...routine,
+      exercises: routine.exercises.map((entry) => {
+        if (entry.exerciseTypeId !== exerciseTypeId) return entry
+        const targets = (entry.targets ?? []).map((target, i) => {
+          if (i !== index) return target
+          const next: RoutineSetTarget = { ...target }
+          // Deleted rather than set to `undefined`: "no number here" has to be an absent key, or
+          // the backup carries `"reps": null` shaped holes for `isRoutine` to tolerate.
+          if (value === undefined) delete next[field]
+          else next[field] = value
+          return next
+        })
+        return { ...entry, targets }
+      }),
+    }))
   },
 
   assignRoutine: async (date, routineId) => {

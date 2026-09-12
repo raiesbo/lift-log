@@ -140,6 +140,62 @@ describe('parseBackup', () => {
     })
   })
 
+  describe('routine targets', () => {
+    const withTargets = (exercise: Record<string, unknown>) => ({
+      routines: [{ id: 'r1', name: 'Legs', exercises: [exercise], createdAt: 1, updatedAt: 1 }],
+    })
+    const parseEntry = (exercise: Record<string, unknown>) =>
+      parseBackup(serialize(withTargets(exercise))).routines[0].exercises[0]
+
+    it('accepts an exercise with no targets at all', () => {
+      expect(parseEntry({ exerciseTypeId: 'squat' })).toEqual({ exerciseTypeId: 'squat' })
+    })
+
+    it('accepts a list of prescribed sets', () => {
+      const entry = { exerciseTypeId: 'squat', targets: [{ reps: 12, weight: 60 }, { reps: 8, weight: 80 }] }
+      expect(parseEntry(entry)).toEqual(entry)
+    })
+
+    it('accepts a set that prescribes no numbers — "three sets, unspecified"', () => {
+      const entry = { exerciseTypeId: 'chest-dip', targets: [{}, {}, {}] }
+      expect(parseEntry(entry)).toEqual(entry)
+    })
+
+    it('accepts each number independently', () => {
+      expect(parseEntry({ exerciseTypeId: 'squat', targets: [{ reps: 5 }] })).toEqual({
+        exerciseTypeId: 'squat',
+        targets: [{ reps: 5 }],
+      })
+      expect(parseEntry({ exerciseTypeId: 'squat', targets: [{ weight: 100 }] })).toEqual({
+        exerciseTypeId: 'squat',
+        targets: [{ weight: 100 }],
+      })
+    })
+
+    it('rejects a rep count that is not a whole positive number', () => {
+      for (const bad of [0, -1, 2.5, '3', null]) {
+        expect(() => parseEntry({ exerciseTypeId: 'squat', targets: [{ reps: bad }] })).toThrow()
+      }
+    })
+
+    it('allows a zero target weight, since that is a real bodyweight prescription', () => {
+      const entry = { exerciseTypeId: 'push-up', targets: [{ weight: 0 }] }
+      expect(parseEntry(entry)).toEqual(entry)
+    })
+
+    it('rejects a negative or unreadable target weight', () => {
+      for (const bad of [-1, '100', null]) {
+        expect(() => parseEntry({ exerciseTypeId: 'squat', targets: [{ weight: bad }] })).toThrow()
+      }
+    })
+
+    it('rejects targets that are not a list of objects', () => {
+      expect(() => parseEntry({ exerciseTypeId: 'squat', targets: 3 })).toThrow()
+      expect(() => parseEntry({ exerciseTypeId: 'squat', targets: [5] })).toThrow()
+      expect(() => parseEntry({ exerciseTypeId: 'squat', targets: [null] })).toThrow()
+    })
+  })
+
   describe('settings', () => {
     it('leaves settings undefined when the backup has none', () => {
       expect(parseBackup(serialize({})).settings).toBeUndefined()

@@ -71,6 +71,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   (the day route) all need it, and `planStore` also calls back into `workoutStore` — importing the other way
   round would be a cycle.
 - `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
+- `src/lib/planProgress.ts` — how far through a planned day you are, per exercise. Derived from today's sets and
+  the routine's targets, never stored. **An exercise is never un-done by exceeding its target**: a sixth set on
+  a five-set prescription is a good session, not an error.
 - `src/lib/setInput.ts` — `parseSetInput` turns the two form fields into stored values or `null`. Three forms
   share it now (the Log page, the day page, and the inline row editor), and the asymmetry it carries is the
   reason it is shared: a blank weight means "no added weight" on a bodyweight exercise and "unfilled" on every
@@ -124,9 +127,10 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/components/SessionSets.tsx` — the logged-sets list. Each group's section mark is a **button that
   reloads that exercise into the form**, because alternating two movements is the ordinary shape of a
   session and the second one is already named on this page — far shorter than 83 entries of dropdown.
-  It goes through `Home.tsx`'s `selectAndFocus`, the same handler the plan rows use, so the bodyweight
-  boundary guard still applies and the focus counts as a user gesture (unlike the cross-route
-  `?exercise` arrival). The mark takes the set rows' own -8px bleed and 2px corner so its
+  It goes through `Home.tsx`'s `selectAndFocus`, so the bodyweight boundary guard still applies and the focus
+  counts as a user gesture (unlike the cross-route `?exercise` arrival). The plan's rows go through
+  `selectFromPlan` instead — same guard and focus, plus the target prefill; a group mark in the log has no
+  routine entry behind it and nothing to prefill from. The mark takes the set rows' own -8px bleed and 2px corner so its
   hover band lands on the same column the stamp washes.
   **A set's figure is itself the button that corrects it** (`onEditSet`): tapping `100kg × 5` swaps the
   row for two fields and a confirm, in place, with no dialog — the thing you are looking at when you spot
@@ -156,7 +160,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   because the wordmark beside the logo is `display: none` under 460px, which would otherwise leave the
   link unnamed on the device the app is actually used on.
 - `src/components/TodayPlan.tsx` — today's plan on the Log page, between the log form and the session list. Its
-  done/pending state is derived from `todaySets`, never stored.
+  state is derived from `todaySets` via `lib/planProgress.ts`, never stored. It takes the computed
+  `PlanExerciseProgress[]` rather than a `Set` of done ids, because a tally needs the count and the target, not
+  a boolean.
 - `src/pages/WorkoutDetail.tsx` (`/history/:date`) — one calendar day, editable. See "The day route" before
   touching it, the `historyStore.day*` state, or `CalendarHeatmap`'s `onSelectDay`.
 - `src/components/SettingsDrawer.tsx` — settings are a right-side drawer, not a page. It's driven by the
@@ -228,9 +234,34 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `routineExercises` table whose rows would carry only `{id, routineId, exerciseTypeId, position}` — an entity with
   no fields of its own, existing purely to model a list. Array order *is* the exercise order; there's no `position`
   field, and no `id` on `RoutineExercise`.
-- Keeping it an array of objects rather than a `string[]` is deliberate: `targetSets`/`targetReps`/`targetWeight`
-  go on `RoutineExercise` when prescriptions arrive, which is then a pure type change with **no Dexie version
-  bump**.
+- Keeping it an array of objects rather than a `string[]` is what let `targets` arrive as a pure type change
+  with **no Dexie version bump**.
+- **Targets are a list of sets, not a sets/reps pair** (`RoutineExercise.targets?: RoutineSetTarget[]`). A single
+  `targetReps` would assert every set is identical, which rules out 5/5/3, a 12/10/8 pyramid, and ramping weight
+  — most structured programming. **The array's length is the prescribed set count**, so there is no separate
+  `targetSets` that could fall out of step with it. `{}` is a valid element: "a set, numbers unspecified", which
+  is what "three sets of squats" prescribes. An *empty* array is not — `removeRoutineTargetSet` deletes the key
+  when the last set goes, because "prescribes nothing" and "prescribes zero sets" are the same thing and only
+  one of them should be representable.
+- **Targets are a starting point, not a verdict.** They prefill the log form (`Home.selectFromPlan`) and drive
+  the per-exercise tally in `TodayPlan`. Nothing anywhere marks a set as *short* of its target, and nothing
+  should: scoring a session against a prescription is the judging this product refuses (PRODUCT.md principle 5).
+  `TodayPlan` shows "2 of 4 sets" only where a count is prescribed — inventing a denominator for an unprescribed
+  exercise would turn it into one you are behind on.
+- **Prefill follows the next unlogged set** (`planProgress`'s `nextTarget`), so a 12/10/8 pyramid hands you 12,
+  then 10 once the first is in, then 8. Past the end it holds the *last* target rather than nothing, so a bonus
+  set beyond a finished prescription still arrives loaded.
+- **"Add set" copies the set before it.** Uniform prescriptions are the common case — 3x5 at 100kg — and without
+  the copy they would cost the same two numbers typed three times. With it, uniform is three taps and two
+  numbers, and a pyramid is three taps and two edits.
+- **Targets are disclosed, not always shown.** An unprescribed exercise renders only the Add-set button. The
+  first cut showed three empty fields on every exercise — 21 of them on a seven-exercise routine, for a feature
+  most routines leave blank.
+- `RoutineSetTarget.weight` is kilograms, like every stored weight, entered and displayed through `lib/units.ts`.
+- **The editor commits a target on blur and Enter, not on change**, unlike everything else on that page. A number
+  typed digit by digit would otherwise write "1", then "12", then "125" as three separate prescriptions. Blank is
+  a first-class value — clearing a field *deletes* the key rather than writing `undefined` (keeping the set), so
+  the backup never carries `"reps": null` shaped holes for `isRoutine` to tolerate.
 - **A routine holds at most one entry per `exerciseTypeId`.** This isn't taste — `TodayPlan` decides whether an
   exercise is done by checking today's sets for that id, so a repeated exercise would flip both copies off a single
   logged set. The editor's picker excludes what's already in the routine (`ExerciseOptions`' `exclude` prop), and
@@ -410,6 +441,11 @@ or font-size — only tokens.
 - **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined
   in both `Plan.css` and `RoutineEditor.css`, and the editor's `flex-direction: column` silently reached the
   Plan page. Prefix a class with its component when the name is generic enough to collide.
+  The same trap catches **element** selectors, and nesting is how: `.routine-exercise-list li` also matched the
+  target rows in the nested `<ol>` inside each exercise, handing every prescribed set the exercise row's flex
+  layout and top rule — which stacked its two columns and drew a hairline between each set. It is
+  `.routine-exercise-list > li` now. A bare element selector in this namespace has to say how far down it means
+  to reach.
 - `--app-width` (480px) is both the app column's width and the pages' `max-width`, so on a desktop the frame,
   the header and every placard share one edge. It also anchors the settings drawer's right edge.
 - `public/logo.svg` is the single source for every icon: safety-yellow plates on a steel bar. After editing it

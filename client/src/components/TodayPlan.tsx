@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
+import { planDoneCount, type PlanExerciseProgress } from '../lib/planProgress'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
 import './TodayPlan.css'
@@ -23,13 +24,14 @@ function RemoveIcon() {
 interface TodayPlanProps {
   routine: Routine | null
   routines: Routine[]
-  doneIds: Set<string>
+  /** One entry per routine exercise, in routine order — see `lib/planProgress.ts`. */
+  progress: PlanExerciseProgress[]
   onSelect: (exerciseTypeId: string) => void
   onApply: (routineId: string) => void
   onClear: () => void
 }
 
-function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: TodayPlanProps) {
+function TodayPlan({ routine, routines, progress, onSelect, onApply, onClear }: TodayPlanProps) {
   if (!routine) {
     return (
       <section className="placard today-plan">
@@ -64,7 +66,7 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
     )
   }
 
-  const doneCount = routine.exercises.filter((entry) => doneIds.has(entry.exerciseTypeId)).length
+  const doneCount = planDoneCount(progress)
 
   return (
     <section className="placard today-plan">
@@ -88,25 +90,36 @@ function TodayPlan({ routine, routines, doneIds, onSelect, onApply, onClear }: T
           </p>
 
           <ul className="today-plan-list">
-            {routine.exercises.map((entry) => {
-              const done = doneIds.has(entry.exerciseTypeId)
+            {progress.map((entry) => {
               const equipment = equipmentLabel(entry.exerciseTypeId)
+              /*
+               * "2 of 4" only where the routine actually prescribes a count. Without one there is
+               * nothing to be 2 of, and inventing a denominator would turn an unprescribed
+               * exercise into one you are behind on.
+               */
+              const tally =
+                entry.targetSets !== null
+                  ? `${entry.logged} of ${entry.targetSets} sets`
+                  : entry.logged > 0
+                    ? `${entry.logged} ${entry.logged === 1 ? 'set' : 'sets'}`
+                    : null
               return (
                 <li key={entry.exerciseTypeId}>
                   {/* Done rows stay tappable — adding another set to a finished exercise is normal. */}
                   <button
                     type="button"
-                    className={`today-plan-row${done ? ' is-done' : ''}`}
+                    className={`today-plan-row${entry.done ? ' is-done' : ''}`}
                     onClick={() => onSelect(entry.exerciseTypeId)}
                   >
                     <span className="today-plan-check" aria-hidden="true">
-                      {done && <CheckIcon />}
+                      {entry.done && <CheckIcon />}
                     </span>
                     <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
                     <span className="today-plan-exercise">
                       {exerciseName(entry.exerciseTypeId)}
                       {equipment && <span className="equipment-badge">{equipment}</span>}
                     </span>
+                    {tally && <span className="today-plan-tally tabular">{tally}</span>}
                   </button>
                 </li>
               )

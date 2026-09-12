@@ -60,6 +60,28 @@ function isWorkout(value: unknown): value is Workout {
   )
 }
 
+/** `{}` is valid: a prescribed set with no numbers on it. Both fields are independently optional. */
+function isRoutineSetTarget(value: unknown): boolean {
+  if (!isRecord(value)) return false
+
+  const { reps, weight } = value
+  if (reps !== undefined && !(Number.isInteger(reps) && (reps as number) > 0)) return false
+  // Zero is a real target for a bodyweight exercise, so this floor is 0 and not 1.
+  return weight === undefined || (typeof weight === 'number' && Number.isFinite(weight) && weight >= 0)
+}
+
+/**
+ * A routine's targets are optional. They *are* validated where present — unlike `exerciseTypeId` —
+ * because a bad number here reaches the log form as a prefill and the progress count as a
+ * divisor, where `NaN` or a negative would surface as nonsense rather than as a missing drawing.
+ */
+function isRoutineExercise(value: unknown): value is { exerciseTypeId: string } {
+  if (!isRecord(value) || typeof value.exerciseTypeId !== 'string') return false
+
+  const { targets } = value
+  return targets === undefined || (Array.isArray(targets) && targets.every(isRoutineSetTarget))
+}
+
 /**
  * Deliberately checks neither `exerciseTypeId` against the catalog nor duplicates within a routine:
  * the catalog changes between builds and neither would break a restore or hide data.
@@ -72,7 +94,7 @@ function isRoutine(value: unknown): value is Routine {
     typeof value.createdAt === 'number' &&
     typeof value.updatedAt === 'number' &&
     Array.isArray(value.exercises) &&
-    value.exercises.every((entry) => isRecord(entry) && typeof entry.exerciseTypeId === 'string')
+    value.exercises.every(isRoutineExercise)
   )
 }
 

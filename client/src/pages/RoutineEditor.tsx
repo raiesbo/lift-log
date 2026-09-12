@@ -3,8 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
-import { equipmentLabel, getExercise } from '../lib/exerciseCatalog'
-import { usePlanStore } from '../store/planStore'
+import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
+import { usePlanStore, type RoutineTargetField } from '../store/planStore'
+import { useSettingsStore } from '../store/settingsStore'
+import type { RoutineExercise } from '../types/workout'
 import './RoutineEditor.css'
 
 function BackIcon() {
@@ -31,6 +34,14 @@ function DownIcon() {
   )
 }
 
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}
+
 function RemoveIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
@@ -51,6 +62,51 @@ function exerciseName(id: string) {
   return getExercise(id)?.name ?? 'Unknown exercise'
 }
 
+interface TargetFieldProps {
+  ariaLabel: string
+  /** In the unit shown, already converted. Blank means this set prescribes no number here. */
+  value: string
+  step: number
+  min: number
+  onCommit: (raw: string) => void
+}
+
+/**
+ * One number on one prescribed set. Committed on blur and Enter rather than on every keystroke —
+ * the same contract the name field above uses, because a number typed digit by digit would
+ * otherwise write "1", then "12", then "125" as three separate prescriptions.
+ *
+ * Blank is a first-class value: clearing the field removes that number while keeping the set, so
+ * "a fourth set, weight unspecified" stays expressible.
+ *
+ * The visible column heading names the field; repeating a label on every row of a five-set
+ * prescription would be ten labels for two columns. Screen readers get the per-row name.
+ */
+function TargetField({ ariaLabel, value, step, min, onCommit }: TargetFieldProps) {
+  const [draft, setDraft] = useState(value)
+
+  return (
+    <input
+      className="control routine-target-input"
+      type="number"
+      inputMode="decimal"
+      min={min}
+      step={step}
+      placeholder="—"
+      aria-label={ariaLabel}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => onCommit(draft)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          event.currentTarget.blur()
+        }
+      }}
+    />
+  )
+}
+
 function RoutineEditor() {
   const { routineId } = useParams<{ routineId: string }>()
   const navigate = useNavigate()
@@ -65,6 +121,9 @@ function RoutineEditor() {
     addRoutineExercise,
     removeRoutineExercise,
     moveRoutineExercise,
+    addRoutineTargetSet,
+    removeRoutineTargetSet,
+    setRoutineTargetField,
   } = usePlanStore(
     useShallow((state) => ({
       routines: state.routines,
@@ -76,8 +135,12 @@ function RoutineEditor() {
       addRoutineExercise: state.addRoutineExercise,
       removeRoutineExercise: state.removeRoutineExercise,
       moveRoutineExercise: state.moveRoutineExercise,
+      addRoutineTargetSet: state.addRoutineTargetSet,
+      removeRoutineTargetSet: state.removeRoutineTargetSet,
+      setRoutineTargetField: state.setRoutineTargetField,
     })),
   )
+  const unit = useSettingsStore((state) => state.unit)
 
   const routine = routines.find((entry) => entry.id === routineId)
   const [nameDraft, setNameDraft] = useState('')
@@ -155,6 +218,34 @@ function RoutineEditor() {
     await moveRoutineExercise(routine!.id, index, to)
   }
 
+  /**
+   * A blank field clears that number while keeping the set. Anything unreadable is rejected
+   * without writing — the field snaps back on the next render, because its draft is keyed on the
+   * stored value.
+   */
+  function commitTarget(entry: RoutineExercise, index: number, field: RoutineTargetField, raw: string) {
+    const write = (value: number | undefined) =>
+      setRoutineTargetField(routine!.id, entry.exerciseTypeId, index, field, value)
+
+    const text = raw.trim()
+    if (text === '') {
+      if (entry.targets?.[index]?.[field] !== undefined) write(undefined)
+      return
+    }
+
+    const typed = Number(text)
+    if (!Number.isFinite(typed)) return
+
+    if (field === 'weight') {
+      if (typed < 0) return
+      write(toStoredWeight(typed, unit))
+      return
+    }
+
+    if (!Number.isInteger(typed) || typed <= 0) return
+    write(typed)
+  }
+
   async function handleDelete() {
     setArmedDelete(false)
     await deleteRoutine(routine!.id)
@@ -207,17 +298,28 @@ function RoutineEditor() {
               <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
             </div>
           ) : (
+            <>
+            <p className="setting-hint routine-targets-hint">
+              Targets are optional. Add sets to an exercise and the log form arrives pre-filled on
+              the day you train it, one set at a time — so reps can differ set to set.
+            </p>
             <ol className="routine-exercise-list">
               {routine.exercises.map((entry, index) => {
                 const equipment = equipmentLabel(entry.exerciseTypeId)
+                const isBodyweight = isBodyweightExercise(entry.exerciseTypeId)
+                const targets = entry.targets ?? []
+                const name = exerciseName(entry.exerciseTypeId)
                 return (
                   <li key={entry.exerciseTypeId}>
+                    <div className="routine-exercise-head">
                     <span className="routine-exercise-index">{index + 1}</span>
                     <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
                     <span className="routine-exercise-name">
                       {exerciseName(entry.exerciseTypeId)}
                       {equipment && <span className="equipment-badge">{equipment}</span>}
                     </span>
+
+                    </div>
 
                     {/* Up/down rather than drag-and-drop — touch never fires HTML5 `dragstart`. */}
                     <span className="routine-exercise-actions">
@@ -250,10 +352,68 @@ function RoutineEditor() {
                         <RemoveIcon />
                       </button>
                     </span>
+
+                    {/*
+                      Nothing until asked. Three empty boxes on every exercise is a lot of chrome
+                      for a feature most routines leave blank, so an unprescribed exercise shows
+                      only the button — and a prescribed one shows exactly its sets.
+                    */}
+                    <div className="routine-targets">
+                      {targets.length > 0 && (
+                        <ol className="routine-target-list">
+                          <li className="routine-target-head" aria-hidden="true">
+                            <span className="routine-target-index" />
+                            <span className="stencil field-label">Reps</span>
+                            <span className="stencil field-label">{isBodyweight ? `Added (${unit})` : `Weight (${unit})`}</span>
+                            <span className="routine-target-spacer" />
+                          </li>
+
+                          {targets.map((target, targetIndex) => (
+                            <li key={targetIndex} className="routine-target-row">
+                              <span className="routine-target-index">{targetIndex + 1}</span>
+                              <TargetField
+                                key={`reps:${target.reps ?? ''}`}
+                                ariaLabel={`${name}, set ${targetIndex + 1} reps`}
+                                value={target.reps === undefined ? '' : String(target.reps)}
+                                step={1}
+                                min={1}
+                                onCommit={(raw) => commitTarget(entry, targetIndex, 'reps', raw)}
+                              />
+                              <TargetField
+                                key={`weight:${target.weight ?? ''}:${unit}`}
+                                ariaLabel={`${name}, set ${targetIndex + 1} weight in ${unit}`}
+                                value={target.weight === undefined ? '' : formatNumber(toDisplayWeight(target.weight, unit))}
+                                step={weightStep(unit)}
+                                min={0}
+                                onCommit={(raw) => commitTarget(entry, targetIndex, 'weight', raw)}
+                              />
+                              <button
+                                type="button"
+                                className="icon-button"
+                                onClick={() => removeRoutineTargetSet(routine.id, entry.exerciseTypeId, targetIndex)}
+                                aria-label={`Remove set ${targetIndex + 1} of ${name}`}
+                              >
+                                <RemoveIcon />
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+
+                      <button
+                        type="button"
+                        className="btn is-quiet routine-target-add"
+                        onClick={() => addRoutineTargetSet(routine.id, entry.exerciseTypeId)}
+                      >
+                        <PlusIcon />
+                        Add set
+                      </button>
+                    </div>
                   </li>
                 )
               })}
             </ol>
+            </>
           )}
 
           {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}

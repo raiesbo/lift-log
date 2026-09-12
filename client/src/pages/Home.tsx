@@ -9,7 +9,8 @@ import { EXERCISE_CATALOG } from '../data/exercises'
 import { exerciseName, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
+import { planProgress } from '../lib/planProgress'
+import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
@@ -62,7 +63,8 @@ function Home() {
   const assignRoutine = usePlanStore((state) => state.assignRoutine)
   const unassignDate = usePlanStore((state) => state.unassignDate)
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
-  const doneIds = useMemo(() => new Set(todaySets.map((workoutSet) => workoutSet.exerciseTypeId)), [todaySets])
+  const planEntries = todayRoutine?.exercises
+  const planState = useMemo(() => planProgress(planEntries ?? [], todaySets), [planEntries, todaySets])
 
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedExerciseId = searchParams.get('exercise')
@@ -135,10 +137,35 @@ function Home() {
     setFormError(null)
   }
 
-  /** Both in-page ways of naming an exercise — the plan's rows and the log's own group marks. */
+  /** The log's own group marks: reload an exercise you are already alternating with. */
   function selectAndFocus(nextId: string) {
     selectExercise(nextId)
     // Inside a tap handler, so iOS treats it as a user gesture and opens the keyboard.
+    weightInput.current?.focus()
+  }
+
+  /**
+   * The plan's rows, which can carry targets. Prefilling is the point of a target: on a
+   * prescribed exercise the two numbers arrive already filled and the set becomes one tap on ADD
+   * SET instead of two trips to the number pad, which is the most expensive interaction in the
+   * ten seconds this page exists for.
+   *
+   * It fills from the **next unlogged set**, not from a single figure for the whole exercise —
+   * so a 12/10/8 pyramid hands you 12, then 10 once the first is in, then 8. `nextTarget` holds
+   * the last prescribed set past the end, so a bonus set beyond the plan still arrives loaded.
+   *
+   * Only numbers the routine actually prescribes are written; an absent one leaves whatever was
+   * in the box, exactly as picking an exercise any other way does.
+   */
+  function selectFromPlan(nextId: string) {
+    selectExercise(nextId)
+
+    const target = planState.find((entry) => entry.exerciseTypeId === nextId)?.nextTarget
+    if (target?.weight !== undefined) {
+      setWeight(weightInputValue(target.weight, isBodyweightExercise(nextId), unit))
+    }
+    if (target?.reps !== undefined) setReps(String(target.reps))
+
     weightInput.current?.focus()
   }
 
@@ -308,8 +335,8 @@ function Home() {
         <TodayPlan
           routine={todayRoutine}
           routines={routines}
-          doneIds={doneIds}
-          onSelect={selectAndFocus}
+          progress={planState}
+          onSelect={selectFromPlan}
           onApply={(routineId) => assignRoutine(todayISO(), routineId)}
           onClear={() => unassignDate(todayISO())}
         />

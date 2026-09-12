@@ -58,8 +58,11 @@ Lift Log makes optional — the difference is not whether a server exists, but w
   editable and removable in place, from the current day and from any past one — the future stays plannable only.
 - A static catalog of 83 exercises, each with a schematic drawing so near-identical names are distinguishable
   at a glance; a read-only reference library groups them by muscle.
-- Reusable routines — ordered exercise lists. Six ship seeded into every database and are ordinary, deletable
-  routines from then on; more can be authored. A routine assigned to a date drives that day's checklist.
+- Reusable routines — ordered exercise lists, each entry optionally prescribing a list of sets, with reps and a
+  weight per set so a pyramid or a ramp is expressible. Six ship seeded into every database and are ordinary,
+  deletable routines from then on; more can be authored. A routine assigned to a date drives that day's
+  checklist; where it prescribes sets the checklist counts against them ("2 of 4 sets"), and tapping the row
+  prefills the log form from the next unlogged set.
 - History: a calendar heatmap, per-workout detail, and trend charts of best set per day by weight or reps.
 - A bodyweight setting that folds into load math so bodyweight exercises contribute real volume.
 - Kilograms or pounds, switchable at any time. Weights are stored once, in kilograms, and read in whichever

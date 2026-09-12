@@ -19,15 +19,105 @@
   padding: 0;
 }
 
-.routine-exercise-list li {
+/*
+ * Two lines on a wide screen — [index, drawing, name] [actions] over [targets] — and three on a
+ * phone, where the actions move *below* the targets rather than sitting between an exercise and
+ * its own prescription. Ordering, not a second markup path.
+ */
+/*
+ * `>` and not a descendant selector: the target rows are a nested `<ol>`, and `.routine-exercise-list li`
+ * reached into them — giving every prescribed set the exercise row's flex layout and its top rule, which
+ * stacked the two columns and drew a hairline between each set. Component CSS is one flat global
+ * namespace; an element selector inside it has to say how far down it means to go.
+ */
+.routine-exercise-list > li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) 0;
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--rule);
 }
 
-.routine-exercise-list li:first-child {
+.routine-exercise-head {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+/*
+ * Targets sit under the name rather than beside it. Three number fields on the same line as a
+ * wrapping exercise name and three icon buttons does not survive 320px, and the name is what you
+ * scan the list by — it keeps the full width.
+ */
+.routine-targets {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-basis: 100%;
+  gap: var(--space-2);
+  padding-left: calc(var(--space-6) + var(--space-2));
+}
+
+.routine-target-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * One grid shared by the heading and every row, so the two columns line up down a five-set
+ * prescription. The heading is what names the fields — repeating a label per row would be ten
+ * labels for two columns; the inputs carry their own `aria-label` for screen readers.
+ */
+.routine-target-head,
+.routine-target-row {
+  display: grid;
+  grid-template-columns: var(--space-5) minmax(0, 1fr) minmax(0, 1fr) var(--space-10);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.routine-target-index {
+  font-family: var(--condensed);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.routine-target-input {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  /* The spinners fight a thumb and steal width the numeral needs. */
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.routine-target-input::-webkit-outer-spin-button,
+.routine-target-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Quiet: adding a target is an option, not the page's action. */
+.routine-target-add {
+  font-size: var(--text-sm);
+  padding-inline: var(--space-3);
+}
+
+.routine-targets-hint {
+  margin-bottom: var(--space-3);
+}
+
+.routine-exercise-list > li:first-child {
   border-top: none;
 }
 
@@ -95,12 +185,14 @@
  * width and the three targets keep their 40px, which is the trade worth making on a phone.
  */
 @media (max-width: 400px) {
-  .routine-exercise-list li {
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
+  /* The 40px index gutter is worth more as field width on the narrowest phones. */
+  .routine-targets {
+    order: 2;
+    padding-left: 0;
   }
 
   .routine-exercise-actions {
+    order: 3;
     flex-basis: 100%;
     justify-content: flex-end;
   }
