@@ -128,10 +128,14 @@ function Plan() {
         {plannedDays.length === 0 ? (
           <div className="empty">
             <CalendarIcon />
+            {/* Waits for the read, as the Routines list below already did. Claiming an empty
+                schedule before the store has answered is the same defect the Log page had. */}
             <p>
-              {routines.length === 0
-                ? 'Nothing planned yet — build a routine below, then pick a day for it.'
-                : 'Nothing planned yet — pick a routine and a day below.'}
+              {!loaded
+                ? 'Reading your schedule…'
+                : routines.length === 0
+                  ? 'Nothing planned yet — build a routine below, then pick a day for it.'
+                  : 'Nothing planned yet — pick a routine and a day below.'}
             </p>
           </div>
         ) : (

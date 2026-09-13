@@ -9,6 +9,10 @@ interface LiveAnnouncerProps {
  *
  * `role="status"` rather than `aria-live="assertive"`: logging a set is a confirmation, not an
  * interruption, and the user is mid-task with a keyboard or a switch.
+ *
+ * Feed it from `hooks/useAnnouncement.ts` rather than from a plain `useState`. A live region is
+ * silent when its text is unchanged, and identical consecutive messages are the normal case
+ * here — 3x5 at the same load is one sentence three times. The hook makes each one differ.
  */
 function LiveAnnouncer({ message }: LiveAnnouncerProps) {
   return (

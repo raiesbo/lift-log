@@ -24,6 +24,9 @@ function RemoveIcon() {
 interface TodayPlanProps {
   routine: Routine | null
   routines: Routine[]
+  /** False until `planStore` has read. Without it this placard tells a user with six routines
+   *  that they have none, on every resume — see `workoutStore.todayLoaded`. */
+  loaded: boolean
   /** One entry per routine exercise, in routine order — see `lib/planProgress.ts`. */
   progress: PlanExerciseProgress[]
   onSelect: (exerciseTypeId: string) => void
@@ -31,13 +34,15 @@ interface TodayPlanProps {
   onClear: () => void
 }
 
-function TodayPlan({ routine, routines, progress, onSelect, onApply, onClear }: TodayPlanProps) {
+function TodayPlan({ routine, routines, loaded, progress, onSelect, onApply, onClear }: TodayPlanProps) {
   if (!routine) {
     return (
       <section className="placard today-plan">
         {/* Titled like its populated form, so the page keeps three named blocks either way. */}
         <h2>Today&apos;s plan</h2>
-        {routines.length === 0 ? (
+        {!loaded ? (
+          <p className="today-plan-prompt">Reading today&apos;s plan…</p>
+        ) : routines.length === 0 ? (
           <p className="today-plan-prompt">
             No plan for today. <Link to="/plan">Build a routine</Link> and you can start from it here.
           </p>

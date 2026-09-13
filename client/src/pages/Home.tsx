@@ -10,22 +10,19 @@ import { exerciseName, getExercise, isBodyweightExercise } from '../lib/exercise
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
-import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
+import { validateSetInput, weightFieldTerm, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
 import { useSetStamp } from '../hooks/useSetStamp'
+import { useAnnouncement } from '../hooks/useAnnouncement'
 import './Home.css'
 
 function formatSessionDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number)
   return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-}
-
-function todayLabel(): string {
-  return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 }
 
 function ChevronIcon() {
@@ -47,6 +44,7 @@ function EmptyStateIcon() {
 function Home() {
   const {
     todaySets,
+    todayLoaded,
     todayRoutine,
     lastSessionSets,
     lastSessionDate,
@@ -58,6 +56,7 @@ function Home() {
   } = useWorkoutStore()
   const unit = useSettingsStore((state) => state.unit)
   const routines = usePlanStore((state) => state.routines)
+  const planLoaded = usePlanStore((state) => state.loaded)
   const loadPlan = usePlanStore((state) => state.loadPlan)
   // Planning today goes through `planStore` so the Plan page's schedule stays in step; it calls
   // `loadToday()` back into `workoutStore` for us.
@@ -79,13 +78,26 @@ function Home() {
   const [exerciseTypeId, setExerciseTypeId] = useState(
     () => (requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : EXERCISE_CATALOG[0].id),
   )
+  /*
+   * Which groups the session list may fold. Only an exercise whose routine prescribed a set
+   * count it has now met: `planProgress.done` is also true for a prescription-less entry after a
+   * single set — most routines are prescription-less — so folding on `done` alone would close a
+   * group the moment it opened. The exercise loaded in the form is never folded either; you are
+   * still working on it, and a bonus set past the prescription must not land in a closed group.
+   */
+  const completedExerciseIds = useMemo(
+    () =>
+      planState
+        .filter((entry) => entry.done && entry.targetSets !== null && entry.exerciseTypeId !== exerciseTypeId)
+        .map((entry) => entry.exerciseTypeId),
+    [planState, exerciseTypeId],
+  )
   const { sessionRef, flashedSetId, stamp } = useSetStamp()
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [formError, setFormError] = useState<SetInputError | null>(null)
-  const [announcement, setAnnouncement] = useState('')
+  const { message: announcement, announce } = useAnnouncement()
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
-  const currentExercise = EXERCISE_CATALOG.find((entry) => entry.id === exerciseTypeId)?.name ?? 'Log a set'
   const weightInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -175,8 +187,11 @@ function Home() {
 
     setFormError(null)
     stamp(await addSet(exerciseTypeId, result.values))
-    setAnnouncement(
-      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
+    // The ordinal is what a lifter actually tracks mid-exercise, and it is the half of this
+    // sentence that changes between otherwise identical sets.
+    const setNumber = todaySets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
+    announce(
+      `Logged ${exerciseName(exerciseTypeId)} set ${setNumber}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
     )
     setWeight('')
     setReps('')
@@ -186,24 +201,26 @@ function Home() {
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateSet(id, values)
     stamp(id)
-    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
+    announce(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 
   async function handleRemoveSet(id: string) {
     await removeSet(id)
-    setAnnouncement('Set removed.')
+    announce('Set removed.')
   }
 
   return (
     <main className="page">
       <LiveAnnouncer message={announcement} />
 
-      {/* The head strip is the rack label: it names the exercise you are about to load. */}
+      {/*
+        The head strip was the rack label, naming the exercise you were about to load — but the
+        select names it and the drawing shows it, both within the same viewport, so the strip was
+        the third statement of one fact. It carries the page's identity instead, which this page
+        had nowhere else: it is the only route with no `.page-head` wall sign.
+      */}
       <section className="placard">
-        <h1>
-          {currentExercise}
-          <span className="title-qualifier">· Log a set</span>
-        </h1>
+        <h1>Log a set</h1>
 
         <form className="log-form" noValidate onSubmit={handleSubmit}>
           <div className="log-subject">
@@ -250,7 +267,7 @@ function Home() {
           <div className="log-entry">
             <div className="log-form-row">
               <label className="log-field">
-                <span className="stencil field-label">Weight</span>
+                <span className="stencil field-label">{weightFieldTerm(isBodyweight)}</span>
                 <input
                   ref={weightInput}
                   className="readout log-field-input"
@@ -304,15 +321,29 @@ function Home() {
       {/* The log sits directly under the form: what you just recorded, where you just recorded
           it. The plan is a between-exercise consultation, not a between-set one, so it takes
           the wider interval and the lower position. */}
-      <section className="placard">
+      <section className="placard" ref={sessionRef}>
+        {/* One qualifier, and it is the one that changes. The date it replaced restated the
+            title — "Today's workout" already names the day — while the tally is the only count
+            of the session on the live page. It waits for the read: "0 sets" on a day that has
+            six is a worse first frame than no qualifier at all. */}
         <h2>
-          Today&apos;s workout <span className="title-qualifier">· {todayLabel()}</span>
+          Today&apos;s workout
+          {todayLoaded && todaySets.length > 0 && (
+            <span className="title-qualifier">· {todaySets.length === 1 ? '1 set' : `${todaySets.length} sets`}</span>
+          )}
         </h2>
 
         {exerciseGroups.length === 0 ? (
           <div className="empty">
             <EmptyStateIcon />
-            <p>Nothing logged yet — pick an exercise above and add your first set.</p>
+            {/* `todayLoaded` separates the two: a session still being read and one that is
+                genuinely empty want different sentences, and this page is resumed far more often
+                than it is opened fresh. */}
+            <p>
+              {todayLoaded
+                ? 'Nothing logged yet — pick an exercise above and add your first set.'
+                : 'Reading today…'}
+            </p>
           </div>
         ) : (
           <SessionSets
@@ -321,6 +352,7 @@ function Home() {
             onEditSet={handleEditSet}
             onSelectExercise={selectAndFocus}
             highlightId={flashedSetId}
+            completedExerciseIds={completedExerciseIds}
           />
         )}
       </section>
@@ -329,6 +361,7 @@ function Home() {
         <TodayPlan
           routine={todayRoutine}
           routines={routines}
+          loaded={planLoaded}
           progress={planState}
           onSelect={selectFromPlan}
           onApply={(routineId) => assignRoutine(todayISO(), routineId)}

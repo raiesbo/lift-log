@@ -330,3 +330,56 @@ button.set-value-edit:focus-visible {
     color: var(--signal-ink);
   }
 }
+
+/*
+ * The fold line for a finished exercise. It is a taped row like the sets it stands in for — not
+ * a nested box — and it is the only place in the list where a count is the content, so the
+ * figure takes the ink and the top set trails it quietly.
+ */
+.exercise-group-fold {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--space-10);
+  padding: var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.exercise-group-fold:hover {
+  background: var(--placard-raised);
+}
+
+.exercise-group-fold:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.exercise-group-best {
+  color: var(--ink-3);
+}
+
+/* The chevron points at what it opens: along the row when folded, down into it when open. */
+.exercise-group-fold svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 0.12s;
+}
+
+.exercise-group-fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-group-fold svg {
+    transition: none;
+  }
+}

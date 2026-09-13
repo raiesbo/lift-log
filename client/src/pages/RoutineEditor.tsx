@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { weightFieldLabel } from '../lib/setInput'
 import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { usePlanStore, type RoutineTargetField } from '../store/planStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -364,7 +365,7 @@ function RoutineEditor() {
                           <li className="routine-target-head" aria-hidden="true">
                             <span className="routine-target-index" />
                             <span className="stencil field-label">Reps</span>
-                            <span className="stencil field-label">{isBodyweight ? `Added (${unit})` : `Weight (${unit})`}</span>
+                            <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
                             <span className="routine-target-spacer" />
                           </li>
 

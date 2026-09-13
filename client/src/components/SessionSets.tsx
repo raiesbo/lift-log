@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
+import { validateSetInput, weightFieldLabel, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import type { WorkoutSet } from '../types/workout'
@@ -88,7 +88,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
     >
       <div className="set-edit-fields">
         <label className="set-edit-field">
-          <span className="stencil field-label">{isBodyweight ? `Added (${unit})` : `Weight (${unit})`}</span>
+          <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
           <input
             className="control set-edit-input"
             type="number"
@@ -143,6 +143,15 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
   )
 }
 
+/** The set a finished exercise is remembered by: heaviest, and on a tie the longest. */
+function topSet(sets: WorkoutSet[]): WorkoutSet {
+  return sets.reduce((best, candidate) =>
+    candidate.weight > best.weight || (candidate.weight === best.weight && candidate.reps > best.reps)
+      ? candidate
+      : best,
+  )
+}
+
 interface SessionSetsProps {
   exerciseGroups: ExerciseGroup[]
   onRemoveSet?: (id: string) => void
@@ -154,9 +163,40 @@ interface SessionSetsProps {
   /** Reloads a group's exercise into whichever form the page in front of the list carries. */
   onSelectExercise?: (exerciseTypeId: string) => void
   highlightId?: string | null
+  /**
+   * Exercises whose prescription the session has satisfied, which fold to a summary line.
+   *
+   * The list is the only unbounded thing on the Log page — it grows all session while the form
+   * above and the plan below stay fixed — so everything past it recedes exactly as the session
+   * gets long. Folding what is finished bounds it without hiding anything: the summary still
+   * carries the count and the top set, and one tap brings the rows back.
+   *
+   * The caller decides membership, and deliberately only ever includes an exercise whose routine
+   * prescribed a set count it has now met. "Finished" has no meaning without a prescription —
+   * inferring it from a single logged set would fold a group the moment it opened.
+   */
+  completedExerciseIds?: string[]
 }
 
-function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise, highlightId }: SessionSetsProps) {
+function SessionSets({
+  exerciseGroups,
+  onRemoveSet,
+  onEditSet,
+  onSelectExercise,
+  highlightId,
+  completedExerciseIds,
+}: SessionSetsProps) {
+  const completed = useMemo(() => new Set(completedExerciseIds ?? []), [completedExerciseIds])
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set())
+
+  function toggleGroup(exerciseTypeId: string) {
+    setExpandedIds((current) => {
+      const next = new Set(current)
+      if (!next.delete(exerciseTypeId)) next.add(exerciseTypeId)
+      return next
+    })
+  }
+
   // Subscribed, not read once: the drawer changes this over the top of a live page.
   const unit = useSettingsStore((state) => state.unit)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -187,7 +227,14 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
       {exerciseGroups.map((group) => {
         const equipment = equipmentLabel(group.exerciseTypeId)
         const isBodyweight = isBodyweightExercise(group.exerciseTypeId)
-        return (
+          // A stamped row inside a folded group would be a confirmation nobody sees, so the
+          // group holding the new set is always open regardless of what the caller marked done.
+          const holdsHighlight = !!highlightId && group.sets.some((entry) => entry.id === highlightId)
+          const foldable = completed.has(group.exerciseTypeId)
+          const open = !foldable || expandedIds.has(group.exerciseTypeId) || holdsHighlight
+          const best = foldable ? topSet(group.sets) : null
+
+          return (
           <article key={group.exerciseTypeId} className="exercise-group">
             <h3 className={onSelectExercise ? 'is-selectable' : ''}>
               {onSelectExercise ? (
@@ -210,6 +257,32 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
                 </>
               )}
             </h3>
+
+            {foldable && best && (
+              /* Always rendered for a finished exercise, open or folded, so the fold is a real
+                 toggle rather than a one-way door — and so the count and the top set stay on
+                 screen either way. */
+              <button
+                type="button"
+                className="exercise-group-fold"
+                aria-expanded={open}
+                /* Names the exercise the visible line omits, and says "by" where the line draws
+                   a multiplication sign. No "show"/"hide": `aria-expanded` already carries the
+                   state, and a label that repeats it is read twice. */
+                aria-label={`${exerciseName(group.exerciseTypeId)}, ${group.sets.length === 1 ? '1 set' : `${group.sets.length} sets`}, top ${formatLoad(group.exerciseTypeId, best.weight, unit)} by ${best.reps} reps`}
+                onClick={() => toggleGroup(group.exerciseTypeId)}
+              >
+                <span className="tabular">
+                  {group.sets.length === 1 ? '1 set' : `${group.sets.length} sets`}
+                </span>
+                <span className="exercise-group-best">
+                  · top {formatLoad(group.exerciseTypeId, best.weight, unit)} × {best.reps}
+                </span>
+                <ChevronIcon />
+              </button>
+            )}
+
+            {open && (
             <ul className="set-list">
               {group.sets.map((workoutSet, index) => {
                 const label = formatLoad(group.exerciseTypeId, workoutSet.weight, unit)
@@ -276,6 +349,7 @@ function SessionSets({ exerciseGroups, onRemoveSet, onEditSet, onSelectExercise,
                 )
               })}
             </ul>
+            )}
           </article>
         )
       })}

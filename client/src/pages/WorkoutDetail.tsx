@@ -11,11 +11,13 @@ import { exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatWorkoutDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
+import { validateSetInput, weightFieldLabel, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
+import { useSetStamp } from '../hooks/useSetStamp'
+import { useAnnouncement } from '../hooks/useAnnouncement'
 import './WorkoutDetail.css'
 
 function ChevronIcon() {
@@ -75,10 +77,11 @@ function WorkoutDetail() {
   const unit = useSettingsStore((state) => state.unit)
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
+  const { sessionRef, flashedSetId, stamp } = useSetStamp()
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
   const [formError, setFormError] = useState<SetInputError | null>(null)
-  const [announcement, setAnnouncement] = useState('')
+  const { message: announcement, announce } = useAnnouncement()
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
   const weightInput = useRef<HTMLInputElement>(null)
 
@@ -112,8 +115,10 @@ function WorkoutDetail() {
     setFormError(null)
     const id = await addDaySet(exerciseTypeId, result.values)
     stamp(id)
-    setAnnouncement(
-      `Logged ${exerciseName(exerciseTypeId)}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
+    // Same sentence the Log page speaks, ordinal included — see `hooks/useAnnouncement.ts`.
+    const setNumber = sets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
+    announce(
+      `Logged ${exerciseName(exerciseTypeId)} set ${setNumber}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
     )
     setWeight('')
     setReps('')
@@ -122,12 +127,12 @@ function WorkoutDetail() {
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
     await updateDaySet(id, values)
     stamp(id)
-    setAnnouncement(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
+    announce(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 
   async function handleRemoveSet(id: string) {
     await removeDaySet(id)
-    setAnnouncement('Set removed.')
+    announce('Set removed.')
   }
 
   if (!isLoggable) {
@@ -222,7 +227,7 @@ function WorkoutDetail() {
 
           <div className="day-log-row">
             <label className="day-log-field">
-              <span className="stencil field-label">{isBodyweight ? `Added (${unit})` : `Weight (${unit})`}</span>
+              <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
               <input
                 ref={weightInput}
                 className="control day-log-input"

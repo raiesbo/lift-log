@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSetInput, validateSetInput, weightInputValue } from './setInput'
+import { parseSetInput, validateSetInput, weightInputValue, weightFieldLabel, weightFieldTerm} from './setInput'
 
 describe('parseSetInput', () => {
   it('parses a weighted set', () => {
@@ -94,5 +94,17 @@ describe('validateSetInput', () => {
   it('lets a bodyweight set through with no weight, but still guards the reps', () => {
     expect(validateSetInput('', '12', true)).toEqual({ values: { weight: 0, reps: 12 } })
     expect(validateSetInput('', '0', true).error?.field).toBe('reps')
+  })
+})
+
+describe('weightFieldTerm / weightFieldLabel', () => {
+  it('asks for added load on a bodyweight exercise, since the lifter is already counted', () => {
+    expect(weightFieldTerm(true)).toBe('Added')
+    expect(weightFieldLabel(true, 'kg')).toBe('Added (kg)')
+  })
+
+  it('asks for weight on everything else, in the unit on screen', () => {
+    expect(weightFieldTerm(false)).toBe('Weight')
+    expect(weightFieldLabel(false, 'lb')).toBe('Weight (lb)')
   })
 })

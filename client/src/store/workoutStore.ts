@@ -11,6 +11,14 @@ function getOrCreateTodayWorkout() {
 
 interface WorkoutState {
   todaySets: WorkoutSet[]
+  /**
+   * Separates "still reading today" from "today is empty" — the two want different screens, and
+   * the read takes long enough on a cold start to be seen. Without it the Log page renders its
+   * first-set empty state over a session that already has twelve sets in it, on every resume,
+   * which is how this app is normally opened. `historyStore.dayLoaded` is the same flag for the
+   * day route, which had it first.
+   */
+  todayLoaded: boolean
   todayRoutine: Routine | null
   lastSessionSets: WorkoutSet[]
   lastSessionDate: string | null
@@ -25,6 +33,7 @@ interface WorkoutState {
 
 export const useWorkoutStore = create<WorkoutState>((set) => ({
   todaySets: [],
+  todayLoaded: false,
   todayRoutine: null,
   lastSessionSets: [],
   lastSessionDate: null,
@@ -33,7 +42,7 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
     const workout = await getOrCreateTodayWorkout()
     const sets = await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt')
     const routine = workout.routineId ? ((await db.routines.get(workout.routineId)) ?? null) : null
-    set({ todaySets: sets, todayRoutine: routine })
+    set({ todaySets: sets, todayRoutine: routine, todayLoaded: true })
   },
 
   addSet: async (exerciseTypeId, values) => {

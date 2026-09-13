@@ -1,5 +1,26 @@
 import { formatNumber, toDisplayWeight, toStoredWeight, type WeightUnit } from './units'
 
+/**
+ * What the weight field is asking for. A bodyweight exercise already carries the lifter, so the
+ * number means the plate or vest on top of it — "Weight" would be a lie about what is stored.
+ *
+ * It lives here because four forms ask the same question and three of them had hand-written the
+ * same ternary, which is how the Log page came to say "Weight" on a push-up while the other
+ * three said "Added".
+ */
+export function weightFieldTerm(isBodyweight: boolean): string {
+  return isBodyweight ? 'Added' : 'Weight'
+}
+
+/**
+ * The same term carrying its unit, for the compact fields. The Log page's readouts stamp the
+ * unit on the panel instead, the way a gauge is marked — at 40px a parenthetical would be set
+ * three times smaller than the figure it qualifies.
+ */
+export function weightFieldLabel(isBodyweight: boolean, unit: WeightUnit): string {
+  return `${weightFieldTerm(isBodyweight)} (${unit})`
+}
+
 export interface SetValues {
   weight: number
   reps: number
