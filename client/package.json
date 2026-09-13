@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "check:pwa": "bun scripts/check-pwa-build.ts",
     "preview": "vite preview",
-    "generate-pwa-assets": "pwa-assets-generator"
+    "generate-brand-assets": "bun scripts/generate-brand-assets.ts"
   },
   "dependencies": {
     "dexie": "^4.4.5",
@@ -30,13 +30,13 @@
     "@types/node": "^26",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "@vite-pwa/assets-generator": "^1.0.2",
     "@vitejs/plugin-react": "^6.1.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.9.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.6",
     "globals": "^17.12.0",
+    "sharp": "^0.35.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.69.0",
     "vite": "^8.2.2",

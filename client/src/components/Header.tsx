@@ -1,4 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router'
+import brandMark from '../assets/brand/mark.svg?raw'
 import './Header.css'
 
 function GearIcon() {
@@ -25,8 +26,14 @@ function Header({ settingsOpen }: HeaderProps) {
         * otherwise leave this link unnamed on exactly the device the app is built for.
         */}
       <Link to="/" className="app-header-brand" aria-label="Lift Log">
-        <img src="/logo.svg" alt="" width="24" height="24" />
-        <span>Lift Log</span>
+        {/*
+          * Inlined rather than pointed at with an image tag, for the reason the exercise drawings
+          * are: an image element is an isolated document where `currentColor` cannot resolve, so
+          * the mark would need a second asset to be right in both themes. Inlining also keeps it
+          * in the JS bundle, which is what workbox precaches — `public/` is a separate request.
+          */}
+        <span className="app-header-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: brandMark }} />
+        <span className="app-header-word">Lift Log</span>
       </Link>
       <nav className="app-header-nav">
         <NavLink to="/" end className={({ isActive }) => (isActive ? 'is-active' : '')}>

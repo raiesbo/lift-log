@@ -2,9 +2,16 @@
  * Asserts the PWA properties of a production build that are invisible in a browser tab and
  * only fail on a real install: precached fonts, the skipWaiting/clientsClaim pair, and a
  * manifest whose icons actually exist. Run after `bun run build`.
+ *
+ * The brand assertions below exist because "the icon file is present" was the only thing this
+ * script used to check, and every icon defect the project actually shipped passed that check: a
+ * white ground from an unexamined generator default, a mark using half the area its safe zone
+ * allowed, and three different dark hexes for one ground. Presence is not correctness.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import sharp from 'sharp'
+import { MARK, MAT, SAFE_RADIUS, maxInkRadius } from './brand.ts'
 
 const dist = join(import.meta.dirname, '..', 'dist')
 const failures: string[] = []
@@ -42,12 +49,67 @@ if (failures.length === 0) {
   check(manifest.display === 'standalone', `manifest display is ${JSON.stringify(manifest.display)}, expected "standalone"`)
   check(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'manifest declares no icons — the install prompt needs at least one')
   for (const icon of manifest.icons ?? []) {
-    check(existsSync(join(dist, icon.src)), `manifest icon ${icon.src} does not exist in dist/ — run \`bun run generate-pwa-assets\``)
+    check(existsSync(join(dist, icon.src)), `manifest icon ${icon.src} does not exist in dist/ — run \`bun run generate-brand-assets\``)
   }
   check(
     (manifest.icons ?? []).some((icon: { purpose?: string }) => icon.purpose === 'maskable'),
     'manifest has no maskable icon — Android will letterbox the launcher icon',
   )
+  check(
+    (manifest.icons ?? []).some((icon: { purpose?: string }) => icon.purpose === 'monochrome'),
+    'manifest has no monochrome icon — Android 13+ themed icons cannot tint the app and it renders as the one untinted tile on the home screen',
+  )
+
+  // One ground, spelled the same in all four places it is written by hand.
+  const html = readFileSync(join(dist, 'index.html'), 'utf8')
+  check(
+    manifest.theme_color === MAT,
+    `manifest theme_color is ${JSON.stringify(manifest.theme_color)}, expected ${MAT} (--mat-900)`,
+  )
+  check(
+    manifest.background_color === MAT,
+    `manifest background_color is ${JSON.stringify(manifest.background_color)}, expected ${MAT} — a background_color that disagrees paints a tonal step between the splash and the first frame`,
+  )
+  check(
+    html.includes(`content="${MAT}" media="(prefers-color-scheme: dark)"`),
+    `index.html has no dark <meta name="theme-color"> of ${MAT} — the status bar sits one pixel above the header for the whole session`,
+  )
+
+  // The one-illuminant rule, checked rather than described: every neutral must hold R >= B.
+  for (const [source, text] of [
+    ['dist/index.html', html],
+    ['dist/manifest.webmanifest', JSON.stringify(manifest)],
+  ] as const) {
+    for (const hex of new Set([...text.matchAll(/#([0-9a-fA-F]{6})\b/g)].map((m) => m[1].toLowerCase()))) {
+      const r = parseInt(hex.slice(0, 2), 16)
+      const g = parseInt(hex.slice(2, 4), 16)
+      const b = parseInt(hex.slice(4, 6), 16)
+      const neutral = Math.max(r, g, b) - Math.min(r, g, b) < 24
+      check(!neutral || r >= b, `${source} carries #${hex}, a cool neutral (R ${r} < B ${b}) — every step of the ramp holds R >= B`)
+    }
+  }
+
+  // The maskable contract is a circle, and a bounding box cannot see it: a mark whose box measures
+  // a comfortable 79% still has its corners out at radius 286 on a 512 canvas.
+  const radius = maxInkRadius(MARK)
+  check(
+    radius <= SAFE_RADIUS,
+    `brand mark ink radius is ${radius.toFixed(2)}, over the ${SAFE_RADIUS} maskable safe radius — an OEM circular mask would clip it`,
+  )
+
+  for (const name of ['maskable-icon-512x512.png', 'apple-touch-icon-180x180.png', 'pwa-512x512.png']) {
+    const file = join(dist, name)
+    if (!existsSync(file)) continue
+    const image = sharp(file)
+    const meta = await image.metadata()
+    check(!meta.hasAlpha, `${name} has an alpha channel — an opaque icon must be flat, or the platform composites it on a ground you did not choose`)
+    const { data } = await image.raw().toBuffer({ resolveWithObject: true })
+    const corner = `#${[data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+    check(
+      corner === MAT,
+      `${name} has a ${corner} ground, expected ${MAT} — this is where a generator default silently became the brand`,
+    )
+  }
 }
 
 if (failures.length > 0) {

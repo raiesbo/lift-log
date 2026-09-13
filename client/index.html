@@ -2,13 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <!--
+      Three favicon entries, not one. `favicon.ico` carries authored 16, 32 and 48 renditions
+      (see scripts/brand.ts) because a lone 48 leaves every tab-strip rendering to a browser
+      downscale, and the bar is the first thing that antialiases away.
+    -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/logo.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      Both values are `--mat`, the app's own ground, and they must stay that way: the status bar
+      sits one pixel above the header for the whole session, so a cool black here against a warm
+      charcoal app is the most visible possible breach of the one-illuminant rule. `themeStore`
+      rewrites these on an in-app theme change — the media attributes only track the OS.
+    -->
     <meta name="theme-color" content="#d5d2ca" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#1a1917" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Translucent so the ground painted by `--mat` runs under the status bar, as viewport-fit=cover intends. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Lift Log" />
     <title>Lift Log</title>
+    <meta name="description" content="Track your lifts, fully offline." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lift Log" />
+    <meta property="og:title" content="Lift Log" />
+    <meta property="og:description" content="Track your lifts, fully offline." />
+    <meta property="og:image" content="/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Lift Log" />
+    <meta name="twitter:description" content="Track your lifts, fully offline." />
+    <meta name="twitter:image" content="/og-card.png" />
   </head>
   <body>
     <div id="root"></div>

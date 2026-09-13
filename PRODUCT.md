@@ -119,7 +119,10 @@ is a reusable, ordered list of exercises. *Planning* is assigning a routine to a
 
 - The name is **Lift Log**, abbreviated **LL**.
 - The shipped product description is "Track your lifts, fully offline."
-- `client/public/logo.svg` is the single source image; every icon and favicon is generated from it.
+- `client/scripts/brand.ts` holds the mark's geometry, and every icon, favicon, the Android monochrome
+  layer, the link-preview card and the in-app header mark are generated from it. The mark is a loaded bar
+  with machined corners, drawn in bone on the app's own charcoal ground — **it carries no yellow**, because
+  in this system yellow encodes state and a brand that spends it on decoration spends the signal.
 - The project is deliberately, self-admittedly overengineered as a learning exercise. That is an engineering
   stance, not a product claim, and it is never surfaced to a user.
 

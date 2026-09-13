@@ -421,7 +421,10 @@ or font-size — only tokens.
   `:root[data-theme='light']`) so the pre-JS fallback and the explicit override both work; keep all three in
   step. `main.tsx` sets `data-theme` before React renders so there is no flash, and `themeStore.applyTheme()`
   also rewrites the two `<meta name="theme-color">` tags by hand, since their media attributes track only the
-  OS preference and not the user's in-app override. Both status-bar values follow `--mat`.
+  OS preference and not the user's in-app override. Both status-bar values follow `--mat` — and for a long
+  time the dark one did not: `#15171a`, the blue-black this ramp explicitly rejected, shipped in the status
+  bar, the manifest carried a third value again, and this sentence documented a state that did not exist.
+  `check:pwa` now asserts it, because four hand-maintained copies of one colour is how that happened.
 - **The browser's own surfaces are themed**: `::selection`, `caret-color`, `scrollbar-color`, focus rings,
   `text-underline-offset`, and `tnum` on every figure. Left alone they ship a blue highlight from no world.
 - **Motion is stamp and tape-pull only.** The signature is `SessionSets`' `set-stamped` / `badge-stamped`: a
@@ -448,9 +451,12 @@ or font-size — only tokens.
   to reach.
 - `--app-width` (480px) is both the app column's width and the pages' `max-width`, so on a desktop the frame,
   the header and every placard share one edge. It also anchors the settings drawer's right edge.
-- `public/logo.svg` is the single source for every icon: safety-yellow plates on a steel bar. After editing it
-  run `bun run generate-pwa-assets`, and update `theme_color` in `vite.config.ts` and both
-  `<meta name="theme-color">` tags in `index.html` if the palette moves.
+- **The brand mark is ink, not signal.** `scripts/brand.ts` holds the geometry — a loaded bar, machined
+  corners, sleeve ends past the outermost plates — and every icon, the favicon, the Android monochrome
+  layer and the header mark are emitted from it by `bun run generate-brand-assets`. The mark carries **no
+  yellow**: it used to, and a decorative yellow four times the area of the nav's active stub, ~200px away
+  in the same 40px strip, is how a signal stops reading as one. The in-app mark is `currentColor`, inlined
+  by `Header.tsx`, so it is correct in both themes with no second asset.
 
 ## Exercise art
 
@@ -568,10 +574,21 @@ UI work:
   tab (closing the tab lets the waiting SW activate) — it only shows up on a real install. Verify with the
   two-build test: build, `preview`, load, edit something visible, rebuild, then background/foreground the tab and
   confirm it reloads itself.
-- Icons are generated, not hand-drawn: `public/logo.svg` is the single source image; run
-  `bun run generate-pwa-assets` (wraps `pwa-assets-generator`, config in `pwa-assets.config.ts`) after changing the
-  logo to regenerate `favicon.ico` and the `pwa-*`/`maskable-icon-*`/`apple-touch-icon-*` PNGs in `public/`. Don't
-  hand-edit the generated PNGs/ico directly — edit `logo.svg` and regenerate.
+- Icons are generated, not hand-drawn, and the generator is **ours**: `scripts/brand.ts` is the single source
+  of geometry and `bun run generate-brand-assets` emits `public/logo.svg`, `logo-mono.svg`, the `pwa-*` /
+  `maskable-icon-*` / `monochrome-icon-*` / `apple-touch-icon-*` PNGs, `og-card.png`, `favicon.ico` and
+  `src/assets/brand/mark.svg`. Don't hand-edit any of them — edit `brand.ts` and regenerate.
+  This replaced `@vite-pwa/assets-generator`, and the reason is worth keeping: its `minimal2023Preset` decides
+  the ground and the padding for you, and shipped unexamined its defaults *became* the brand — a white tile in
+  a design system that contains no white, and a maskable mark using 53% of the area its safe zone allowed.
+  A generated asset is still a design decision, so the decisions are made in `brand.ts` and asserted by
+  `check:pwa`.
+- **The maskable contract is a circle, and a bounding box cannot see it.** `maxInkRadius` measures corner
+  distance against the 204.8 safe radius on a 512 canvas; a mark whose *box* measures a comfortable 79% still
+  has its corners out at radius 286. `check:pwa` fails the build if the geometry overflows.
+- **The two small favicon renditions are hand-placed, not downscaled.** `favicon.ico` carries authored 16, 32
+  and 48 images. At 16px a 512-unit bar lands on a fraction of a pixel and antialiases into a grey ghost, and
+  a barbell without its bar is two blobs.
 - No service worker in `bun run dev` — `devOptions.enabled` is deliberately left off. It generates a dev-mode SW
   by globbing `dev-dist` for precache entries at the exact moment it's about to create that directory, so the glob
   always comes up empty and logs a "doesn't match any files" warning on every dev-server start; it also mangled
@@ -627,7 +644,7 @@ bun run test                 # vitest run (unit tests over src/lib/, node enviro
 VITE_API_URL=http://localhost:4001 bun run build   # build with sync enabled (unset = offline-only)
 bun run test:watch           # vitest in watch mode
 bun run check:pwa            # assert dist/ is a correct PWA build (run after `bun run build`)
-bun run generate-pwa-assets  # regenerate icons/favicon from public/logo.svg
+bun run generate-brand-assets # regenerate every icon/favicon/mark from scripts/brand.ts
 ```
 
 ## CI

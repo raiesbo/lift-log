@@ -30,6 +30,25 @@
   text-decoration: none;
 }
 
+/*
+ * Sized against the wordmark's cap height, not against a round number: the mark is cropped to its
+ * own ink, so 0.8em of the 18px condensed lands it just above the caps it stands beside. It is
+ * drawn in ink, never in signal — the active tab's stub is the only yellow in this strip, and a
+ * decorative second yellow four times its area is how a signal stops reading as one.
+ */
+.app-header-mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--ink);
+}
+
+.app-header-mark > svg {
+  display: block;
+  width: auto;
+  height: 0.8em;
+}
+
 .app-header-brand:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -82,8 +101,14 @@
     gap: var(--space-2);
   }
 
-  .app-header-brand span {
+  /* The word goes, the mark stays — so the mark has to become the 40px target on its own. */
+  .app-header-word {
     display: none;
+  }
+
+  .app-header-brand {
+    justify-content: center;
+    min-width: var(--space-10);
   }
 }
 

@@ -1,13 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!--
-    The mark is unchanged — a barbell on the diagonal — but it is drawn in the world's own
-    materials now: safety yellow plates on a machined bar, square-cornered like everything
-    else bolted to this wall. Regenerate the PWA icons with `bun run generate-pwa-assets`
-    after any edit here; this file is their single source.
-  -->
-  <g transform="rotate(-45 256 256)">
-    <rect x="104" y="242" width="304" height="28" rx="3" fill="#8b9299"/>
-    <rect x="60" y="166" width="80" height="180" rx="4" fill="#f5c518"/>
-    <rect x="372" y="166" width="80" height="180" rx="4" fill="#f5c518"/>
-  </g>
+  <rect width="512" height="512" fill="#1a1917"/>
+  <rect x="81" y="242" width="350" height="28" rx="7" fill="#eceae4"/>
+  <rect x="160" y="150" width="53" height="212" rx="7" fill="#eceae4"/>
+  <rect x="299" y="150" width="53" height="212" rx="7" fill="#eceae4"/>
+  <rect x="112" y="205" width="39" height="102" rx="7" fill="#eceae4"/>
+  <rect x="361" y="205" width="39" height="102" rx="7" fill="#eceae4"/>
 </svg>

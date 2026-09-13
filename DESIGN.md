@@ -302,6 +302,34 @@ The signature interaction. A logged set does not fade in and vanish — it lands
 ### Motion vocabulary
 Two gestures only. **Stamp**: the 2.6s hold above. **Tape-pull**: the 250ms drawer slide. Everything else is a 0.12-0.15s colour or transform tint on hover/focus, which is not motion so much as responsiveness. Every animation has a `prefers-reduced-motion` escape, including the chart series, which read the preference in JS because they animate from mount and know nothing about CSS media queries.
 
+## The Brand Mark
+
+**The mark is ink, and that is the whole decision.** It is a loaded bar — a horizontal bar, a tall plate and a
+shorter collar on each side, sleeve ends running past the outermost plate — drawn as machined rectangles at the
+same 2-4px radius everything else bolted to this wall carries. Its geometry lives in `client/scripts/brand.ts`
+and every shipped rendition is generated from it.
+
+**The Mark-Carries-No-Signal Rule.** The mark was yellow once, and it was the clearest possible breach of the
+Signal-Is-A-Fill Rule: a coloured object floating on transparency with no ink on it, which is the one
+construction that rule exists to forbid. In the header it sat about 200px from the nav's active floor-tape
+stub — two yellows in one 40px strip, one encoding "you are here" and one encoding nothing, the decorative one
+four times the area. The mark is bone on charcoal now. Yellow stayed behind, where it means something.
+
+**The Icon Is The App's Own Surface.** The home-screen tile is `--mat-900` full bleed with the mark in `--bone`:
+literally what you see when the app opens. It is not a white tile, not a tinted one, and not a coloured field —
+it is a placard. This also happens to be what makes the icon correct everywhere at once: bone on charcoal is
+10.8:1, which holds on a light wallpaper and a dark one, in a light tab strip and a dark one, and under Android's
+themed-icon tint where hue is stripped and only value survives.
+
+**The Small Forms Are Drawn, Not Scaled.** 16px and 32px are authored on their own pixel grids. At 16px a
+512-unit bar lands on a fraction of a pixel, antialiases to a grey ghost, and leaves two disconnected blobs —
+a mark can have a form and still not have a *small* form. The 16px rendition drops the collars; they are noise
+at that size, not detail.
+
+**The Safe Zone Is A Circle.** Android masks crop to a circle of 80% diameter — radius 204.8 on a 512 canvas.
+A bounding box cannot see that constraint: a mark whose box measures a reassuring 79% has its corners out at
+radius 286. Measure corner distance from centre, and keep it under 204.8. The current mark sits at 175.56.
+
 ## Do's and Don'ts
 
 ### Do:

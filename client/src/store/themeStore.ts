@@ -10,7 +10,13 @@ export function getInitialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#d5d2ca', dark: '#15171a' }
+/*
+ * Both values are `--mat` for their theme, and the dark one is load-bearing: `#15171a` shipped here
+ * for months, which is the exact blue-black `index.css` documents as the rejected first cut of the
+ * ramp. Keep these in step with `--mat-200` / `--mat-900`, the two `<meta name="theme-color">` tags
+ * in `index.html`, and the manifest's theme/background colour in `vite.config.ts`.
+ */
+const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#d5d2ca', dark: '#1a1917' }
 
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme

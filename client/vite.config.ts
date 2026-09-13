@@ -27,23 +27,51 @@ export default defineConfig({
         globPatterns: ["**/*.{js,wasm,css,html,woff2}"],
       },
       manifest: {
+        // `id` pins the app's identity independently of `start_url`, so a later change to the
+        // start route updates the installed app rather than installing a second copy beside it.
+        id: "/",
         name: "Lift Log",
         short_name: "Lift Log",
         description: "Track your lifts, fully offline.",
-        theme_color: "#16181a",
-        background_color: "#16181a",
+        lang: "en",
+        dir: "ltr",
+        // Both are `--mat-900`, the app's real dark ground. They must equal each other and the two
+        // `<meta name="theme-color">` tags in index.html and STATUS_BAR_COLOR in themeStore.ts —
+        // a background_color that disagrees paints a visible tonal step on every cold launch,
+        // between the splash and the app's first frame. check-pwa-build.ts asserts the value.
+        theme_color: "#1a1917",
+        background_color: "#1a1917",
         display: "standalone",
+        display_override: ["standalone", "minimal-ui"],
+        orientation: "portrait",
+        categories: ["fitness", "health", "lifestyle"],
         start_url: "/",
         scope: "/",
+        // Long-press shortcuts, straight into the three things the app is opened to do. This is
+        // aimed squarely at the operating context: many short interactions, standing up, one hand.
+        shortcuts: [
+          { name: "Log a set", short_name: "Log", url: "/" },
+          { name: "Plan a day", short_name: "Plan", url: "/plan" },
+          { name: "History", short_name: "History", url: "/history" },
+        ],
         icons: [
-          { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
-          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
-          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
+          { src: "pwa-64x64.png", sizes: "64x64", type: "image/png", purpose: "any" },
+          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           {
             src: "maskable-icon-512x512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
+          },
+          // Android 13+ themed icons tint this layer and draw their own ground. Without it the
+          // launcher cannot theme the app at all and falls back to the full-colour adaptive icon,
+          // which on a tinted home screen is the one tile that does not belong.
+          {
+            src: "monochrome-icon-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "monochrome",
           },
         ],
       },
