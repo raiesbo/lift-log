@@ -30,6 +30,8 @@ export const EXERCISE_CATALOG: ExerciseType[] = [
 
   { id: 'squat', name: 'Squat', muscleGroup: 'legs', equipment: 'barbell' },
   { id: 'front-squat', name: 'Front Squat', muscleGroup: 'legs', equipment: 'barbell' },
+  { id: 'goblet-squat', name: 'Goblet Squat', muscleGroup: 'legs', equipment: 'kettlebell' },
+  { id: 'dumbbell-squat', name: 'Dumbbell Squat', muscleGroup: 'legs', equipment: 'dumbbell' },
   { id: 'smith-machine-squat', name: 'Smith Machine Squat', muscleGroup: 'legs', equipment: 'smith-machine' },
   { id: 'hack-squat', name: 'Hack Squat', muscleGroup: 'legs', equipment: 'machine' },
   { id: 'leg-press', name: 'Leg Press', muscleGroup: 'legs', equipment: 'machine' },
@@ -48,14 +50,18 @@ export const EXERCISE_CATALOG: ExerciseType[] = [
   { id: 'glute-kickback', name: 'Glute Kickback', muscleGroup: 'legs', equipment: 'cable' },
   // The 45° hyperextension bench. Tagged `machine` rather than `bodyweight` on purpose: it's usually
   // loaded with a plate, and `bodyweight` would fold the user's bodyweight into `effectiveLoad`.
-  { id: 'back-extension', name: 'Back Extension', muscleGroup: 'legs', equipment: 'machine' },
+  // Keeps its id but names the apparatus, now the seated machine sits alongside it.
+  { id: 'back-extension', name: '45° Back Extension', muscleGroup: 'legs', equipment: 'machine' },
+  { id: 'seated-back-extension', name: 'Seated Back Extension', muscleGroup: 'legs', equipment: 'machine' },
   { id: 'bulgarian-split-squat', name: 'Bulgarian Split Squat', muscleGroup: 'legs', equipment: 'dumbbell' },
 
   { id: 'overhead-press', name: 'Overhead Press', muscleGroup: 'shoulders', equipment: 'barbell' },
   { id: 'dumbbell-shoulder-press', name: 'Dumbbell Shoulder Press', muscleGroup: 'shoulders', equipment: 'dumbbell' },
   { id: 'shoulder-press-machine', name: 'Shoulder Press', muscleGroup: 'shoulders', equipment: 'machine' },
+  { id: 'smith-machine-overhead-press', name: 'Smith Machine Overhead Press', muscleGroup: 'shoulders', equipment: 'smith-machine' },
   { id: 'lateral-raise', name: 'Lateral Raise', muscleGroup: 'shoulders', equipment: 'dumbbell' },
   { id: 'cable-lateral-raise', name: 'Cable Lateral Raise', muscleGroup: 'shoulders', equipment: 'cable' },
+  { id: 'lateral-raise-machine', name: 'Lateral Raise Machine', muscleGroup: 'shoulders', equipment: 'machine' },
   { id: 'front-raise', name: 'Front Raise', muscleGroup: 'shoulders', equipment: 'dumbbell' },
   { id: 'reverse-fly', name: 'Reverse Fly', muscleGroup: 'shoulders', equipment: 'dumbbell' },
   { id: 'reverse-pec-deck', name: 'Reverse Pec Deck', muscleGroup: 'shoulders', equipment: 'machine' },
@@ -74,11 +80,14 @@ export const EXERCISE_CATALOG: ExerciseType[] = [
   { id: 'overhead-tricep-extension', name: 'Overhead Tricep Extension', muscleGroup: 'arms', equipment: 'dumbbell' },
   { id: 'overhead-cable-tricep-extension', name: 'Overhead Cable Tricep Extension', muscleGroup: 'arms', equipment: 'cable' },
   { id: 'tricep-extension-machine', name: 'Tricep Extension Machine', muscleGroup: 'arms', equipment: 'machine' },
+  { id: 'dip-machine', name: 'Dip Machine', muscleGroup: 'arms', equipment: 'machine' },
   { id: 'tricep-dip', name: 'Tricep Dip', muscleGroup: 'arms', equipment: 'dip-station' },
 
   { id: 'plank', name: 'Plank', muscleGroup: 'core', equipment: 'bodyweight' },
   { id: 'crunch', name: 'Crunch', muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: 'weighted-crunch', name: 'Weighted Crunch', muscleGroup: 'core', equipment: 'dumbbell' },
   { id: 'sit-up', name: 'Sit Up', muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: 'weighted-sit-up', name: 'Weighted Sit Up', muscleGroup: 'core', equipment: 'dumbbell' },
   { id: 'ab-crunch-machine', name: 'Ab Crunch Machine', muscleGroup: 'core', equipment: 'machine' },
   { id: 'hanging-leg-raise', name: 'Hanging Leg Raise', muscleGroup: 'core', equipment: 'pull-up-bar' },
   { id: 'captains-chair-leg-raise', name: "Captain's Chair Leg Raise", muscleGroup: 'core', equipment: 'machine' },

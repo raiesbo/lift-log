@@ -32,12 +32,15 @@ import chestPressMachine from './chest-press-machine.svg?raw'
 import chestSupportedRow from './chest-supported-row.svg?raw'
 import crunch from './crunch.svg?raw'
 import deadlift from './deadlift.svg?raw'
+import dipMachine from './dip-machine.svg?raw'
 import dumbbellBenchPress from './dumbbell-bench-press.svg?raw'
 import dumbbellCurl from './dumbbell-curl.svg?raw'
+import dumbbellSquat from './dumbbell-squat.svg?raw'
 import dumbbellShoulderPress from './dumbbell-shoulder-press.svg?raw'
 import facePull from './face-pull.svg?raw'
 import frontRaise from './front-raise.svg?raw'
 import frontSquat from './front-squat.svg?raw'
+import gobletSquat from './goblet-squat.svg?raw'
 import gluteKickback from './glute-kickback.svg?raw'
 import hackSquat from './hack-squat.svg?raw'
 import hammerCurl from './hammer-curl.svg?raw'
@@ -50,6 +53,7 @@ import inclineChestPressMachine from './incline-chest-press-machine.svg?raw'
 import inclineDumbbellPress from './incline-dumbbell-press.svg?raw'
 import kettlebellSwing from './kettlebell-swing.svg?raw'
 import latPulldown from './lat-pulldown.svg?raw'
+import lateralRaiseMachine from './lateral-raise-machine.svg?raw'
 import lateralRaise from './lateral-raise.svg?raw'
 import legCurl from './leg-curl.svg?raw'
 import legExtension from './leg-extension.svg?raw'
@@ -73,6 +77,7 @@ import ropeHammerCurl from './rope-hammer-curl.svg?raw'
 import russianTwist from './russian-twist.svg?raw'
 import seatedCableRow from './seated-cable-row.svg?raw'
 import seatedCalfRaise from './seated-calf-raise.svg?raw'
+import seatedBackExtension from './seated-back-extension.svg?raw'
 import seatedLegCurl from './seated-leg-curl.svg?raw'
 import shoulderPressMachine from './shoulder-press-machine.svg?raw'
 import shrug from './shrug.svg?raw'
@@ -80,6 +85,7 @@ import singleArmDumbbellRow from './single-arm-dumbbell-row.svg?raw'
 import sitUp from './sit-up.svg?raw'
 import skullCrusher from './skull-crusher.svg?raw'
 import smithMachineBenchPress from './smith-machine-bench-press.svg?raw'
+import smithMachineOverheadPress from './smith-machine-overhead-press.svg?raw'
 import smithMachineRow from './smith-machine-row.svg?raw'
 import smithMachineSquat from './smith-machine-squat.svg?raw'
 import squat from './squat.svg?raw'
@@ -92,6 +98,8 @@ import tricepExtensionMachine from './tricep-extension-machine.svg?raw'
 import tricepPushdown from './tricep-pushdown.svg?raw'
 import turkishGetUp from './turkish-get-up.svg?raw'
 import walkingLunge from './walking-lunge.svg?raw'
+import weightedCrunch from './weighted-crunch.svg?raw'
+import weightedSitUp from './weighted-sit-up.svg?raw'
 
 export const EXERCISE_ART_IMAGES: Record<string, string> = {
   'bench-press': benchPress,
@@ -121,6 +129,8 @@ export const EXERCISE_ART_IMAGES: Record<string, string> = {
   'face-pull': facePull,
   squat: squat,
   'front-squat': frontSquat,
+  'goblet-squat': gobletSquat,
+  'dumbbell-squat': dumbbellSquat,
   'smith-machine-squat': smithMachineSquat,
   'hack-squat': hackSquat,
   'leg-press': legPress,
@@ -136,12 +146,15 @@ export const EXERCISE_ART_IMAGES: Record<string, string> = {
   'hip-adduction': hipAdduction,
   'glute-kickback': gluteKickback,
   'back-extension': backExtension,
+  'seated-back-extension': seatedBackExtension,
   'bulgarian-split-squat': bulgarianSplitSquat,
   'overhead-press': overheadPress,
   'dumbbell-shoulder-press': dumbbellShoulderPress,
   'shoulder-press-machine': shoulderPressMachine,
+  'smith-machine-overhead-press': smithMachineOverheadPress,
   'lateral-raise': lateralRaise,
   'cable-lateral-raise': cableLateralRaise,
+  'lateral-raise-machine': lateralRaiseMachine,
   'front-raise': frontRaise,
   'reverse-fly': reverseFly,
   'reverse-pec-deck': reversePecDeck,
@@ -159,10 +172,13 @@ export const EXERCISE_ART_IMAGES: Record<string, string> = {
   'overhead-tricep-extension': overheadTricepExtension,
   'overhead-cable-tricep-extension': overheadCableTricepExtension,
   'tricep-extension-machine': tricepExtensionMachine,
+  'dip-machine': dipMachine,
   'tricep-dip': tricepDip,
   plank: plank,
   crunch: crunch,
+  'weighted-crunch': weightedCrunch,
   'sit-up': sitUp,
+  'weighted-sit-up': weightedSitUp,
   'ab-crunch-machine': abCrunchMachine,
   'hanging-leg-raise': hangingLegRaise,
   'captains-chair-leg-raise': captainsChairLegRaise,
