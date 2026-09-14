@@ -13,10 +13,9 @@ export interface MuscleVolumeWindow {
 }
 
 /**
- * Both windows sit inside the six months `historyStore` loads up front, so switching one never
- * has to page more in — the split always answers from rows already in hand. Anything longer
- * would depend on how far the user had scrolled the calendar back, which is not a thing a
- * readout should depend on.
+ * Both windows sit inside the six months `historyStore` loads up front, so the split always
+ * answers from rows already in hand. A longer one would depend on how far the calendar had been
+ * scrolled back, which is not a thing a readout should depend on.
  */
 export const MUSCLE_VOLUME_WINDOWS: MuscleVolumeWindow[] = [
   { id: '4w', label: '4 wks', phrase: '4 weeks', days: 28 },

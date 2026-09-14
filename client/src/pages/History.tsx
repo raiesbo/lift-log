@@ -69,12 +69,9 @@ function History() {
         <p>Every day you trained, and whether the numbers are moving.</p>
       </div>
 
-      {/*
-        The calendar renders whether or not anything has been logged. It is no longer only a
-        picture of the past — every square up to today is the way into that day's record, which
-        is how a session you forgot to log at the time gets entered. Hiding it on an empty log
-        would hide the entry point from exactly the person who needs it.
-      */}
+      {/* Rendered whether or not anything has been logged: every square up to today is the way
+          into that day's record, so hiding it on an empty log would hide the entry point from
+          exactly the person who needs it. */}
       <section className="placard history-calendar">
         <CalendarHeatmap
           activityByDate={activityByDate}

@@ -6,12 +6,9 @@ const LB_PER_KG = 2.20462262185
 
 /**
  * Weights are stored in kilograms, always, and this module is the only place that leaves that.
- *
- * The unit is a *display* preference, not a property of a set: switching it re-reads the same
- * history rather than rewriting it, so a lifter who changes their mind loses nothing and a
- * backup restored onto a device set to the other unit is still correct. That is also why
- * `effectiveLoad` and everything downstream of it — volume, trends, the heatmap ramp — stay in
- * kilograms and convert only at the edge where a number becomes text.
+ * The unit is a *display* preference: switching it re-reads the same history rather than
+ * rewriting it, which is why `effectiveLoad` and everything downstream — volume, trends, the
+ * heatmap ramp — stay in kilograms and convert only where a number becomes text.
  */
 
 /** Round to `places`, killing the float noise that makes 72.3 x 7 render as 506.09999999999997. */

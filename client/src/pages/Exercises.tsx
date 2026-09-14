@@ -52,11 +52,8 @@ function Exercises() {
               <span className="exercise-library-count">{exercises.length}</span>
             </summary>
 
-            {/*
-              * The library selects and navigates; it never logs. That keeps
-              * `getOrCreateWorkoutForDate` with the single caller it has always had, and it is why
-              * an entry's destination is the Log page rather than a set written from here.
-              */}
+            {/* The library selects and navigates; it never logs — which is what keeps
+                `getOrCreateWorkoutForDate` down to a single caller. */}
             <ul className="exercise-library-grid">
               {exercises.map((exercise) => (
                 <li key={exercise.id}>

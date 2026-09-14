@@ -3,16 +3,14 @@ interface LiveAnnouncerProps {
 }
 
 /**
- * Announces a mutation to assistive tech. The stamp is this app's entire confirmation
- * vocabulary and it is purely visual — a washed row that holds for 2.6s — so without this a
+ * Announces a mutation to assistive tech. The stamp is purely visual, so without this a
  * screen-reader user logs a set and is told nothing at all.
  *
- * `role="status"` rather than `aria-live="assertive"`: logging a set is a confirmation, not an
- * interruption, and the user is mid-task with a keyboard or a switch.
+ * `role="status"` rather than `aria-live="assertive"`: a confirmation, not an interruption.
  *
- * Feed it from `hooks/useAnnouncement.ts` rather than from a plain `useState`. A live region is
- * silent when its text is unchanged, and identical consecutive messages are the normal case
- * here — 3x5 at the same load is one sentence three times. The hook makes each one differ.
+ * **Feed it from `hooks/useAnnouncement.ts`, not a plain `useState`.** A live region is silent
+ * when its text is unchanged, and identical consecutive messages are the normal case here — 3x5
+ * at one load is the same sentence three times.
  */
 function LiveAnnouncer({ message }: LiveAnnouncerProps) {
   return (

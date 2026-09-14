@@ -3,20 +3,14 @@ import { formatNumber, toDisplayWeight, toStoredWeight, type WeightUnit } from '
 /**
  * What the weight field is asking for. A bodyweight exercise already carries the lifter, so the
  * number means the plate or vest on top of it — "Weight" would be a lie about what is stored.
- *
- * It lives here because four forms ask the same question and three of them had hand-written the
- * same ternary, which is how the Log page came to say "Weight" on a push-up while the other
- * three said "Added".
+ * Shared by four forms; hand-written copies drifted apart once already.
  */
 export function weightFieldTerm(isBodyweight: boolean): string {
   return isBodyweight ? 'Added' : 'Weight'
 }
 
-/**
- * The same term carrying its unit, for the compact fields. The Log page's readouts stamp the
- * unit on the panel instead, the way a gauge is marked — at 40px a parenthetical would be set
- * three times smaller than the figure it qualifies.
- */
+/** The same term carrying its unit, for the compact fields. The Log page's readouts stamp the
+ *  unit on the panel instead — at 40px a parenthetical is unreadable beside the figure. */
 export function weightFieldLabel(isBodyweight: boolean, unit: WeightUnit): string {
   return `${weightFieldTerm(isBodyweight)} (${unit})`
 }
@@ -36,10 +30,8 @@ export type SetInputResult = { values: SetValues; error?: undefined } | { values
 
 /**
  * The single gate every set-entry form goes through, naming the field that failed and why.
- * Used rather than the browser's constraint validation: a native bubble is unstyled OS chrome
- * rendered inside a placard, and on iOS Safari it is unreliable enough that the real behaviour
- * on the target device is often a silent no-op — a submit that does nothing and explains
- * nothing.
+ * Used rather than the browser's constraint validation, which on iOS Safari is unreliable enough
+ * that a submit often does nothing and explains nothing.
  *
  * A blank weight is only meaningful for a bodyweight exercise, where it means "no added
  * weight" — everywhere else it is an unfilled field rather than a logged zero, which is the

@@ -31,17 +31,14 @@ export interface RoutineSetTarget {
 }
 
 /**
- * An object rather than a bare string so targets could be added without a migration — which is
- * what `targets` is.
+ * An object rather than a bare string, which is what let `targets` arrive without a migration.
  *
- * **A list, not a sets/reps pair.** A single `targetReps` would assert every set is identical,
- * which rules out 5/5/3, a 12/10/8 pyramid, and ramping weight — most structured programming.
- * The array's *length* is the prescribed set count, so there is no separate `targetSets` to keep
- * in step with it.
+ * **A list, not a sets/reps pair**: a single `targetReps` would assert every set is identical,
+ * ruling out 5/5/3 and ramping weight. The array's *length* is the prescribed set count, so there
+ * is no separate `targetSets` to keep in step with it.
  *
- * Targets are a **starting point, not a verdict.** They prefill the log form and count progress;
- * nothing anywhere marks a set as short of its target. That line is deliberate — scoring a
- * session against a prescription is the judging this product refuses.
+ * Targets are a **starting point, not a verdict** — nothing marks a set as short of its target,
+ * because scoring a session against a prescription is the judging this product refuses.
  */
 export interface RoutineExercise {
   exerciseTypeId: string

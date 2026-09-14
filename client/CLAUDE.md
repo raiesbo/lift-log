@@ -61,23 +61,24 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   and navigates, it never logs**, so `getOrCreateWorkoutForDate` keeps its single caller and there is
   still exactly one path into it. The Log page's "Browse all" link points back at
   `/exercises?exercise=<currentId>`, which seeds the muscle group that starts open; from then on the
-  `<details>` are ordinary local state. `Home.tsx` **seeds its initial state** from `?exercise`
-  and then strips the key in an effect (deleting just that key, so a co-present `?settings` survives).
-  The seed is a lazy `useState` initializer and deliberately not an effect: the page mounts fresh on
-  the navigation that carries the param, so applying it afterwards would be a cascading render — the
-  React Compiler's `set-state-in-effect` rule refuses it, correctly. Stripping matters because a param
-  left in place starts disagreeing with the picker the moment the next selection is made. An id the
-  catalog doesn't know is dropped, not selected — `lib/backup.ts` doesn't validate ids, so unknown ones
-  are reachable. The same effect focuses the weight field the way `selectFromPlan` does, but a
-  cross-route mount is not a user gesture, so iOS focuses it without raising the keyboard.
+  `<details>` are ordinary local state. On the other side `Home.tsx` **seeds** `useSetLogger`'s
+  `initialExerciseId` from `?exercise` and then strips the key — a `useState` seed and deliberately
+  not an effect, which the React Compiler's `set-state-in-effect` rule would refuse. Home's own
+  comments carry the rest.
 - `src/db.ts` — the Dexie database (`workouts`, `sets` and `routines` tables) and `seedStarterRoutines`, which
   writes the shipped routines once per database. See "Planning" below before touching the version chain.
 - `src/lib/workoutDay.ts` — everything that creates, finds or retires the one `Workout` row for a calendar day:
-  `getOrCreateWorkoutForDate`, `assignRoutineToDate`, `releaseWorkoutDay`, `prunePastEmptyWorkouts`. It lives in
+  `getOrCreateWorkoutForDate`, `assignRoutineToDate`, `releaseWorkoutDay`, `pruneWorkoutDayIfEmpty`,
+  `prunePastEmptyWorkouts`. It lives in
   `lib/` rather than in a store because `workoutStore` (today), `planStore` (scheduled days) and `historyStore`
   (the day route) all need it, and `planStore` also calls back into `workoutStore` — importing the other way
   round would be a cycle.
 - `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
+- `src/store/workoutStore.ts`'s `loadLastSession` is the reason `sets` carries the `[exerciseTypeId+createdAt]`
+  compound index (added in **Dexie v6**). It walks that index backwards to the newest set from any day but today;
+  the plain `exerciseTypeId` index orders ties by primary key, which is a random UUID, so `reverse()` there means
+  nothing. Without the compound index it read every set the exercise had ever had and sorted them in JS, on every
+  change of the picker.
 - `src/lib/planProgress.ts` — how far through a planned day you are, per exercise. Derived from today's sets and
   the routine's targets, never stored. **An exercise is never un-done by exceeding its target**: a sixth set on
   a five-set prescription is a good session, not an error.
@@ -149,15 +150,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   (`onRemoveSet`, `onEditSet`, `onSelectExercise`) stay optional so the list can still be a plain readout,
   but **both pages that render it now pass all three** — a past day is as editable as today, which is the
   whole point of the day route.
-  **The editor stacks: labelled fields, then a named action pair, every control at the 40px floor.** The first
-  cut ran everything on one line — two bare number boxes, a `×`, a ✓ and a ✕ — and every problem with it came
-  from that one decision. It forced the controls to 32px. It put the cancel `✕` five pixels above a remove `✕` of
-  the same glyph, colour and class, where one backs out of an edit and the other permanently deletes a *different*
-  set with no confirmation. It clipped its own digits at 320px (48.5px fields). And it dropped the unit and both
-  field names, so which box was weight was pure recall from the row that had just vanished. Stacking fixes all
-  four at once. Don't re-flatten it to save vertical space.
-  Validation is the product's, not the platform's: the form is `noValidate` and goes through `validateSetInput`,
-  because a native constraint bubble is unstyled OS chrome inside a placard and is unreliable on iOS Safari.
+  **The editor stacks: labelled fields, then a named action pair, every control at the 40px floor.** Don't
+  re-flatten it to save vertical space — `SetEditor`'s own docblock says what that costs. Validation is the
+  product's, not the platform's: the form is `noValidate` and goes through `validateSetInput`.
 - `src/components/UnitSetting.tsx` — the kg/lb toggle, first in the drawer because the unit governs how the
   bodyweight field beneath it is read. `SettingsDrawer` renders `<BodyweightSetting key={unit}>` so a toggle
   re-seeds that field by **remounting**, not by writing state from an effect — the same cascading-render rule
@@ -297,10 +292,16 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   provenance. Deleting a routine therefore has to strip the id from **every** workout, past and future
   (`planStore.deleteRoutine`), or `backup.ts` will refuse the next export/import over a dangling reference.
 - **Past dates can't be planned** (`planStore.assignRoutine` rejects them; the date input's `min` is only the
-  affordance), and `prunePastEmptyWorkouts()` deletes every past workout with no sets on each `loadPlan()`. That
-  pruning is load-bearing, not tidiness: `historyStore.hasWorkoutsBefore` decides whether History offers another
-  month of paging by counting *workout rows*, not sets — so a skipped plan would leave the "previous month" arrow
-  enabled and paging back six months at a time returning nothing.
+  affordance), and past workouts with no sets are deleted. That pruning is load-bearing, not tidiness:
+  `historyStore.hasWorkoutsBefore` decides whether History offers another month of paging by counting *workout
+  rows*, not sets — so a skipped plan would leave the "previous month" arrow enabled and paging back six months
+  at a time returning nothing.
+- **The pruning runs in two places, and the split is deliberate.** `prunePastEmptyWorkouts()` is a **once-per-launch
+  sweep** guarded by a module flag in `planStore`; it used to run on every `loadPlan()`, which is three pages'
+  mount, and it reads the primary keys of every past workout plus every set belonging to them — a full-history scan
+  per navigation. The one path that strands an empty past row *while the app is running* is
+  `historyStore.removeDaySet`, which calls `pruneWorkoutDayIfEmpty(date)` to clean up its own day in O(1). Add a new
+  path that can empty a past day and it has to do the same, or History's paging lies until the next launch.
 - Three stores now own `Workout` rows — `workoutStore` (today), `planStore` (scheduled days) and `historyStore`
   (the day route). `planStore` calls `useWorkoutStore.getState().loadToday()` whenever a mutation lands on today;
   don't "simplify" that away on the grounds that Home remounts on route change. It does today, but that's
@@ -324,8 +325,8 @@ tracker is the difference between a record and an anecdote.
 - **The `Workout` row is created on the first set, not when the page opens.** `addDaySet` calls
   `getOrCreateWorkoutForDate` at write time. Opening a day and logging nothing must not leave a row behind —
   `historyStore.hasWorkoutsBefore` counts *rows* to decide whether History can page back another month, so a
-  speculative row would make the arrow lie. Deleting a day's last set does leave an empty row until the next
-  `loadPlan()` prunes it, which is the pre-existing `prunePastEmptyWorkouts` contract and the reason it exists.
+  speculative row would make the arrow lie. Deleting a day's last set empties the row, so `removeDaySet` calls
+  `pruneWorkoutDayIfEmpty` on that date rather than waiting for the launch sweep — see "Planning".
 - **`dayDate` is what makes the page safe to arrive at.** The store outlives the page, so on mount it still holds
   whichever day was open last. The page renders `daySets` only when `dayDate === date`; without that guard the
   previous day's sets flash under the new day's title for one frame, which on a record you are about to edit is

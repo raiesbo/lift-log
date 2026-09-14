@@ -62,6 +62,25 @@ export async function releaseWorkoutDay(date: string): Promise<void> {
 }
 
 /**
+ * Drops the row for one past day once its last set is gone. `prunePastEmptyWorkouts` below is a
+ * launch-time sweep; this is the one path that strands an empty past row *while the app is
+ * running*, so it cleans up after itself rather than leaving History's paging to lie until the
+ * next start. A past empty row is dropped whatever its `routineId` — a plan you skipped is
+ * exactly what the sweep collects too.
+ */
+export async function pruneWorkoutDayIfEmpty(date: string): Promise<void> {
+  if (date >= todayISO()) return
+
+  await db.transaction('rw', db.workouts, db.sets, async () => {
+    const workout = await db.workouts.where('date').equals(date).first()
+    if (!workout) return
+
+    const setCount = await db.sets.where('workoutId').equals(workout.id).count()
+    if (setCount === 0) await db.workouts.delete(workout.id)
+  })
+}
+
+/**
  * Drops past workouts with no sets — skipped plans, and days you opened the app without logging.
  * Not housekeeping: `historyStore.hasWorkoutsBefore` counts workout rows rather than sets to decide
  * whether to offer another month of paging, so an empty row makes History page back into nothing.

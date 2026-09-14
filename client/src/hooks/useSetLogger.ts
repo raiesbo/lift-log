@@ -21,14 +21,9 @@ interface SetLoggerOptions {
 
 /**
  * Everything behind a form that logs a set: the two fields, the exercise selection, and the three
- * mutations with their stamp and their spoken confirmation.
- *
- * Shared because the two pages that log sets are the same instrument in two registers — the Log
- * page is read at arm's length between sets, the day page is filled in afterwards from memory —
- * and past the markup they differed in nothing. The copies had already started carrying notes to
- * each other ("the same sentence the Log page speaks"), which is a sync obligation a reader has
- * to honour by hand and so eventually won't. `useSetStamp` and `useAnnouncement` came out of this
- * same pair for the same reason; this is the last of the three.
+ * mutations with their stamp and their spoken confirmation. Shared by the Log page and the day
+ * page, which past their markup differ in nothing; `useSetStamp` and `useAnnouncement` came out
+ * of the same pair.
  *
  * The caller keeps its markup, its store and anything only it has: the Log page builds its plan
  * prefill on top of `selectExercise` and the two field setters.
@@ -43,11 +38,7 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
   const weightInput = useRef<HTMLInputElement>(null)
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
 
-  /**
-   * Typing into either field clears the error it raised. The message names a field and how to
-   * fix it, so it must not outlive the fix — and leaving that to each form meant four handlers
-   * each remembering to do it.
-   */
+  /** Typing into either field clears the error it raised: the message must not outlive the fix. */
   function setWeight(value: string) {
     setWeightValue(value)
     setFormError(null)

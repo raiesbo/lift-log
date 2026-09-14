@@ -23,15 +23,11 @@ interface TargetFieldProps {
 }
 
 /**
- * One number on one prescribed set. Committed on blur and Enter rather than on every keystroke —
- * the same contract the name field above uses, because a number typed digit by digit would
- * otherwise write "1", then "12", then "125" as three separate prescriptions.
+ * One number on one prescribed set. **Committed on blur and Enter, not on change** — a number
+ * typed digit by digit would otherwise write "1", then "12", then "125" as three prescriptions.
  *
- * Blank is a first-class value: clearing the field removes that number while keeping the set, so
- * "a fourth set, weight unspecified" stays expressible.
- *
- * The visible column heading names the field; repeating a label on every row of a five-set
- * prescription would be ten labels for two columns. Screen readers get the per-row name.
+ * Blank is a first-class value: clearing the field removes that number while keeping the set.
+ * The column heading names the field visually; `ariaLabel` carries it per row.
  */
 function TargetField({ ariaLabel, value, step, min, onCommit }: TargetFieldProps) {
   const [draft, setDraft] = useState(value)
@@ -212,7 +208,6 @@ function RoutineEditor() {
         </Link>
       </div>
 
-      {/* Name and exercises are one editing unit; they sit tighter than the page's interval. */}
       <div className="page-group">
         <section className="placard">
           <label className="routine-name-field">
@@ -304,11 +299,7 @@ function RoutineEditor() {
                       </button>
                     </span>
 
-                    {/*
-                      Nothing until asked. Three empty boxes on every exercise is a lot of chrome
-                      for a feature most routines leave blank, so an unprescribed exercise shows
-                      only the button — and a prescribed one shows exactly its sets.
-                    */}
+                    {/* Nothing until asked: an unprescribed exercise shows only the button. */}
                     <div className="routine-targets">
                       {targets.length > 0 && (
                         <ol className="routine-target-list">

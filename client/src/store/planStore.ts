@@ -18,6 +18,12 @@ export interface PlannedDay {
 // instead of overwriting the change that landed while it was reading.
 let planRequestId = 0
 
+// `loadPlan` runs on the mount of three separate pages, and the sweep it used to open with reads
+// the primary keys of every past workout plus every set belonging to them — a full-history scan
+// per navigation. Once a launch is enough: the only mid-session path that strands an empty past
+// row is `historyStore.removeDaySet`, and that one prunes its own day.
+let sweptPastWorkouts = false
+
 function byName(a: Routine, b: Routine): number {
   return a.name.localeCompare(b.name)
 }
@@ -69,7 +75,10 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   loadPlan: async () => {
     const requestId = ++planRequestId
-    await prunePastEmptyWorkouts()
+    if (!sweptPastWorkouts) {
+      sweptPastWorkouts = true
+      await prunePastEmptyWorkouts()
+    }
 
     const [routines, plannedDays] = await Promise.all([readRoutines(), readPlannedDays()])
     if (requestId !== planRequestId) return

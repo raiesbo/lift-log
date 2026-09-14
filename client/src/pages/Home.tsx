@@ -84,11 +84,9 @@ function Home() {
   })
 
   /*
-   * Which groups the session list may fold. Only an exercise whose routine prescribed a set
-   * count it has now met: `planProgress.done` is also true for a prescription-less entry after a
-   * single set — most routines are prescription-less — so folding on `done` alone would close a
-   * group the moment it opened. The exercise loaded in the form is never folded either; you are
-   * still working on it, and a bonus set past the prescription must not land in a closed group.
+   * `done` alone is not enough: it is also true for a prescription-less entry after one set, which
+   * would fold a group the moment it opened. The exercise in the form is never folded either — a
+   * bonus set past the prescription must not land in a closed group.
    */
   const completedExerciseIds = useMemo(
     () =>
@@ -133,17 +131,10 @@ function Home() {
   }, [requestedExerciseId, setSearchParams, weightInput])
 
   /**
-   * The plan's rows, which can carry targets. Prefilling is the point of a target: on a
-   * prescribed exercise the two numbers arrive already filled and the set becomes one tap on ADD
-   * SET instead of two trips to the number pad, which is the most expensive interaction in the
-   * ten seconds this page exists for.
-   *
-   * It fills from the **next unlogged set**, not from a single figure for the whole exercise —
-   * so a 12/10/8 pyramid hands you 12, then 10 once the first is in, then 8. `nextTarget` holds
-   * the last prescribed set past the end, so a bonus set beyond the plan still arrives loaded.
-   *
-   * Only numbers the routine actually prescribes are written; an absent one leaves whatever was
-   * in the box, exactly as picking an exercise any other way does.
+   * The plan's rows, which can carry targets. Fills from the **next unlogged set** rather than one
+   * figure for the whole exercise, so a 12/10/8 pyramid hands you 12, then 10, then 8; `nextTarget`
+   * holds the last prescribed set past the end, so a bonus set still arrives loaded. Only numbers
+   * the routine actually prescribes are written — an absent one leaves whatever was in the box.
    */
   function selectFromPlan(nextId: string) {
     selectExercise(nextId)
@@ -161,12 +152,6 @@ function Home() {
     <main className="page">
       <LiveAnnouncer message={announcement} />
 
-      {/*
-        The head strip was the rack label, naming the exercise you were about to load — but the
-        select names it and the drawing shows it, both within the same viewport, so the strip was
-        the third statement of one fact. It carries the page's identity instead, which this page
-        had nowhere else: it is the only route with no `.page-head` wall sign.
-      */}
       <section className="placard">
         <h1>Log a set</h1>
 
@@ -210,8 +195,6 @@ function Home() {
             )}
           </div>
 
-          {/* The two readouts are the instrument: sized to be read at arm's length, in a dim
-              room, by someone who is not looking carefully. */}
           <div className="log-entry">
             <div className="log-form-row">
               <label className="log-field">
@@ -260,14 +243,8 @@ function Home() {
         </form>
       </section>
 
-      {/* The log sits directly under the form: what you just recorded, where you just recorded
-          it. The plan is a between-exercise consultation, not a between-set one, so it takes
-          the wider interval and the lower position. */}
       <section className="placard" ref={sessionRef}>
-        {/* One qualifier, and it is the one that changes. The date it replaced restated the
-            title — "Today's workout" already names the day — while the tally is the only count
-            of the session on the live page. It waits for the read: "0 sets" on a day that has
-            six is a worse first frame than no qualifier at all. */}
+        {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
         <h2>
           Today&apos;s workout
           {todayLoaded && todaySets.length > 0 && (
@@ -278,9 +255,7 @@ function Home() {
         {exerciseGroups.length === 0 ? (
           <div className="empty">
             <DumbbellIcon />
-            {/* `todayLoaded` separates the two: a session still being read and one that is
-                genuinely empty want different sentences, and this page is resumed far more often
-                than it is opened fresh. */}
+            {/* A session still being read and one that is genuinely empty want different sentences. */}
             <p>
               {todayLoaded
                 ? 'Nothing logged yet — pick an exercise above and add your first set.'

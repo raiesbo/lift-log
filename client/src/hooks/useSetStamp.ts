@@ -14,12 +14,8 @@ const REDUCED_MOTION =
 
 /**
  * The stamp — this app's entire confirmation vocabulary — shared by the two pages that log a set.
- *
- * It lived in both of them and the copies drifted: only the day page brought the stamped row into
- * view. A new set lands inside its exercise group rather than at the end of the list, so on the
- * Log page — the surface the 2.6s hold was designed for — a set added late in a long session was
- * confirmed several hundred pixels below the fold, and an unseen confirmation is the same as none.
- * One hook means the next fix cannot reach one page and miss the other.
+ * A new set lands inside its exercise group rather than at the end of the list, so the stamped row
+ * has to be scrolled to or a set added late in a long session is confirmed below the fold.
  *
  * Attach `sessionRef` to the element holding the set rows, call `stamp()` with the id a write
  * returns, and hand `flashedSetId` to `SessionSets` as `highlightId`.

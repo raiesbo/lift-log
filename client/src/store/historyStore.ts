@@ -5,7 +5,12 @@ import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { SetValues } from '../lib/setInput'
 import { progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
-import { findWorkoutByDate, getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
+import {
+  findWorkoutByDate,
+  getOrCreateWorkoutForDate,
+  pruneWorkoutDayIfEmpty,
+  todayISO,
+} from '../lib/workoutDay'
 import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Workout, WorkoutSet } from '../types/workout'
 import { useSettingsStore } from './settingsStore'
@@ -160,7 +165,9 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     dayRequestId++
 
     set((state) => ({ daySets: state.daySets.filter((workoutSet) => workoutSet.id !== id) }))
-    await refreshDerived(get().dayDate)
+    const date = get().dayDate
+    if (date) await pruneWorkoutDayIfEmpty(date)
+    await refreshDerived(date)
   },
 
   progressTrend: [],

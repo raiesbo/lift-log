@@ -39,10 +39,9 @@ function WorkoutDetail() {
   )
 
   /*
-   * The store outlives this page, so on arrival it still holds the day that was open last. The
-   * effect below clears it, but not before the first paint — without this the previous day's
-   * sets flash under the new day's title, which on a record you are about to edit is the worst
-   * possible thing to render.
+   * The store outlives this page, so on arrival it still holds the day that was open last, and the
+   * effect below doesn't clear it before the first paint — without this guard the previous day's
+   * sets flash under the new day's title.
    */
   const isCurrentDay = dayDate === date
   const loaded = isCurrentDay && dayLoaded
@@ -81,9 +80,8 @@ function WorkoutDetail() {
   }, [date, isLoggable, loadDay])
 
   if (!isLoggable) {
-    // A real date in the future, versus a string that is not a date at all. Both title the page
-    // with what was asked for rather than a generic "Workout": a mis-tap you cannot read back
-    // is a mis-tap you cannot diagnose.
+    // Both title the page with what was asked for rather than a generic "Workout": a mis-tap you
+    // cannot read back is a mis-tap you cannot diagnose.
     const isFutureDate = !!date && isValidISODate(date)
 
     return (
@@ -119,7 +117,6 @@ function WorkoutDetail() {
     <main className="page">
       <LiveAnnouncer message={announcement} />
 
-      {/* The date titles the page rather than the card, so the card holds only the record. */}
       <div className="page-head">
         <Link to="/history" className="back-link">
           <ChevronLeftIcon />
@@ -129,15 +126,10 @@ function WorkoutDetail() {
       </div>
 
       {/*
-        The form leads and the record follows, exactly as the Log page reads. It used to sit
-        below the session, which meant the list grew *away* from the submit button: on a long
-        day the stamp — this design system's entire confirmation vocabulary — landed hundreds of
-        pixels off screen, and every backfilled set was confirmed by nothing. It also put an
-        empty placard between you and the form on precisely the day you came here to fill in.
-
-        Deliberately not the Log page's instrument, though. That form is read at arm's length in
-        a dim room between sets; this one is filled in afterwards, from memory, sitting down —
-        so it is an ordinary form and the two readouts stay the Log page's alone.
+        The form leads and the record follows. Below the session it grew *away* from the submit
+        button, landing the stamp — the whole confirmation vocabulary — off screen on a long day.
+        Ordinary `.control` fields rather than the Log page's readouts: that form is read at arm's
+        length between sets, this one is filled in afterwards from memory.
       */}
       <section className="placard day-log">
         <h2>
@@ -215,9 +207,7 @@ function WorkoutDetail() {
         </form>
       </section>
       <section className="placard" ref={sessionRef}>
-        {/* The count waits for the read — "0 sets" on a day that has six is a worse first frame
-            than no qualifier at all — and an empty day drops it entirely, since the empty state
-            below says the same thing in a sentence that also tells you what to do about it. */}
+        {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
         <h2>
           Session
           {loaded && sets.length > 0 && (
@@ -228,8 +218,7 @@ function WorkoutDetail() {
         {exerciseGroups.length === 0 ? (
           <div className="empty">
             <CalendarIcon />
-            {/* `loaded` separates the two: an unread day and an empty one want different
-                sentences, and the read takes long enough on a cold start to be seen. */}
+            {/* An unread day and an empty one want different sentences. */}
             <p>{loaded ? 'Nothing logged on this day yet — add the first set above.' : 'Reading this day…'}</p>
           </div>
         ) : (

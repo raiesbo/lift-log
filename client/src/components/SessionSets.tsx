@@ -22,19 +22,11 @@ interface SetEditorProps {
  * The two numbers of a logged set, in place. Mounted under the set's own id so switching rows
  * re-seeds the draft rather than carrying the previous row's figures into this one.
  *
- * Two decisions here are load-bearing and were both bought the hard way:
- *
- * **The fields are labelled and the actions are named.** The first cut was two bare number
- * boxes, a `×`, a ✓ and a ✕ — which is the default inline-edit pattern of every CRUD table on
- * the web, and inside this world it also meant the row you were correcting lost its unit and
- * both its field names. Which box was weight was pure recall from the row that had just
- * vanished.
- *
- * **The actions sit on their own line.** Squeezing them beside the fields is what forced them
- * to 32px, and it put the cancel ✕ five pixels above a remove ✕ of the same glyph, colour and
- * class — one backing out of an edit, the other permanently deleting a *different* set with no
- * confirmation. Stacking buys every control 40px and puts the whole width between abort and
- * destroy.
+ * **Don't flatten this onto one line to save vertical space.** Fields beside actions forces every
+ * control under the 40px floor, and it puts the cancel ✕ a few pixels above a remove ✕ of the same
+ * glyph and class — one backs out of an edit, the other deletes a *different* set with no
+ * confirmation. The labels matter for the same reason: a bare box loses the unit and the field
+ * name that the row it replaced was carrying.
  */
 function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEditorProps) {
   const [weight, setWeight] = useState(() => weightInputValue(workoutSet.weight, isBodyweight, unit))
@@ -56,11 +48,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
   return (
     <form
       className="set-edit"
-      /*
-       * The product validates, not the platform. A native constraint bubble is unstyled OS
-       * chrome rendered inside a placard, and `validateSetInput` is already the single gate
-       * every other form goes through.
-       */
+      // The product validates, not the platform — see `validateSetInput`.
       noValidate
       onSubmit={handleSubmit}
       // Escape backs out of an edit the way a back gesture backs out of a page.
@@ -148,12 +136,7 @@ interface SessionSetsProps {
   /**
    * Exercises whose prescription the session has satisfied, which fold to a summary line.
    *
-   * The list is the only unbounded thing on the Log page — it grows all session while the form
-   * above and the plan below stay fixed — so everything past it recedes exactly as the session
-   * gets long. Folding what is finished bounds it without hiding anything: the summary still
-   * carries the count and the top set, and one tap brings the rows back.
-   *
-   * The caller decides membership, and deliberately only ever includes an exercise whose routine
+   * The caller decides membership, and must only ever include an exercise whose routine
    * prescribed a set count it has now met. "Finished" has no meaning without a prescription —
    * inferring it from a single logged set would fold a group the moment it opened.
    */
@@ -186,10 +169,9 @@ function SessionSets({
   const returnFocusTo = useRef<string | null>(null)
 
   /*
-   * Closing the editor used to drop focus on `<body>`, which returned a keyboard or switch user
-   * to the top of the document after correcting set 3 of 18. The figure that opened the editor
-   * is the right place to land — it is where the eye already is, and it carries the full label.
-   * A ref rather than state, so this is a plain read in the effect and not a second render.
+   * Closing the editor hands focus back to the figure that opened it; without this it lands on
+   * `<body>`, i.e. the top of the document, after correcting set 3 of 18. A ref rather than
+   * state, so the effect is a plain read and not a second render.
    */
   useEffect(() => {
     if (editingId !== null) return
@@ -220,9 +202,6 @@ function SessionSets({
           <article key={group.exerciseTypeId} className="exercise-group">
             <h3 className={onSelectExercise ? 'is-selectable' : ''}>
               {onSelectExercise ? (
-                /* Alternating between two exercises is the common shape of a session, and the
-                   second half of that alternation is already named on this page — so it is the
-                   shortest way back to it, rather than 83 entries of dropdown. */
                 <button
                   type="button"
                   className="exercise-group-select"
@@ -241,16 +220,13 @@ function SessionSets({
             </h3>
 
             {foldable && best && (
-              /* Always rendered for a finished exercise, open or folded, so the fold is a real
-                 toggle rather than a one-way door — and so the count and the top set stay on
-                 screen either way. */
+              /* Rendered open or folded, so the fold is a toggle rather than a one-way door. */
               <button
                 type="button"
                 className="exercise-group-fold"
                 aria-expanded={open}
-                /* Names the exercise the visible line omits, and says "by" where the line draws
-                   a multiplication sign. No "show"/"hide": `aria-expanded` already carries the
-                   state, and a label that repeats it is read twice. */
+                /* Names the exercise the visible line omits. No "show"/"hide" — `aria-expanded`
+                   carries the state, and a label repeating it is read twice. */
                 aria-label={`${exerciseName(group.exerciseTypeId)}, ${countLabel(group.sets.length, 'set')}, top ${formatLoad(group.exerciseTypeId, best.weight, unit)} by ${best.reps} reps`}
                 onClick={() => toggleGroup(group.exerciseTypeId)}
               >
@@ -293,8 +269,6 @@ function SessionSets({
                     ) : (
                       <>
                         {onEditSet ? (
-                          /* The value is the control that changes it. A mistyped set costs what
-                             the typo cost to make, with no second affordance to find first. */
                           <button
                             type="button"
                             className="set-value set-value-edit"

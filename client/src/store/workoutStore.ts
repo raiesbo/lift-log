@@ -1,3 +1,4 @@
+import Dexie from 'dexie'
 import { create } from 'zustand'
 import { db } from '../db'
 import type { SetValues } from '../lib/setInput'
@@ -67,16 +68,34 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
 
   loadLastSession: async (exerciseTypeId) => {
     const todayWorkout = await getOrCreateTodayWorkout()
-    const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).sortBy('createdAt')
-    const previousSets = sets.filter((workoutSet) => workoutSet.workoutId !== todayWorkout.id)
-    if (previousSets.length === 0) {
+
+    /*
+     * Newest-first over this one exercise, stopping at the first set belonging to any day but
+     * today. The compound index is what makes `reverse()` mean "most recent": the plain
+     * `exerciseTypeId` index orders ties by primary key, which is a random UUID. This used to
+     * read every set the exercise had ever had and sort them in JS, on every change of the
+     * picker — the only query in the app that grew with total history on an interaction path.
+     */
+    const latest = await db.sets
+      .where('[exerciseTypeId+createdAt]')
+      .between([exerciseTypeId, Dexie.minKey], [exerciseTypeId, Dexie.maxKey])
+      .reverse()
+      .filter((workoutSet) => workoutSet.workoutId !== todayWorkout.id)
+      .first()
+
+    if (!latest) {
       set({ lastSessionSets: [], lastSessionDate: null })
       return
     }
 
-    const lastWorkoutId = previousSets[previousSets.length - 1].workoutId
-    const lastSessionSets = previousSets.filter((workoutSet) => workoutSet.workoutId === lastWorkoutId)
-    const lastWorkout = await db.workouts.get(lastWorkoutId)
+    const [lastSessionSets, lastWorkout] = await Promise.all([
+      db.sets
+        .where('workoutId')
+        .equals(latest.workoutId)
+        .filter((workoutSet) => workoutSet.exerciseTypeId === exerciseTypeId)
+        .sortBy('createdAt'),
+      db.workouts.get(latest.workoutId),
+    ])
     set({ lastSessionSets, lastSessionDate: lastWorkout?.date ?? null })
   },
 }))

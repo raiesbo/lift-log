@@ -3,13 +3,11 @@ import { ROUTINE_TEMPLATES } from './data/routineTemplates'
 import type { Routine, Workout, WorkoutSet } from './types/workout'
 
 /**
- * Writes the routines the app ships with. Run exactly once per database — from `populate` on a
- * fresh install and from the v5 upgrade on an existing one — so deleting one makes it stay
- * deleted. A seeded row is an ordinary routine from then on: renameable, editable, deletable.
+ * Writes the routines the app ships with. **Exactly once per database** — `populate` on a fresh
+ * install, the v5 upgrade on an existing one — so deleting a starter routine keeps it deleted.
  *
- * Skips ids already present so a restored backup can't collide with a later seed: a template's id
- * *is* the routine's primary key, which is what makes "already has this one" a key lookup and
- * saves carrying a provenance field on every routine.
+ * Skips ids already present, since a restored backup can contain them: a template's id *is* the
+ * routine's primary key, which saves carrying a provenance field on every routine.
  */
 async function seedStarterRoutines(routines: Table<Routine, string>): Promise<void> {
   const existing = new Set(await routines.toCollection().primaryKeys())
@@ -82,6 +80,16 @@ class LiftLogDB extends Dexie {
         routines: 'id',
       })
       .upgrade((tx) => seedStarterRoutines(tx.table<Routine, string>('routines')))
+    // Adds `[exerciseTypeId+createdAt]`, which is what lets `workoutStore.loadLastSession` walk
+    // backwards from one exercise's newest set instead of reading every set it ever had. No
+    // `.upgrade()`: Dexie builds a new index from the existing rows itself. Seeding is unaffected —
+    // a fresh database is created at v6 and fires `populate`, and a v4 one still runs v5's upgrade
+    // on the way past.
+    this.version(6).stores({
+      workouts: 'id, &date, routineId',
+      sets: 'id, workoutId, exerciseTypeId, createdAt, [exerciseTypeId+createdAt]',
+      routines: 'id',
+    })
 
     this.on('populate', (tx) => seedStarterRoutines(tx.table<Routine, string>('routines')))
   }
