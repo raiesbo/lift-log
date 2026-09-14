@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
@@ -7,19 +7,19 @@ import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
 import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import { exerciseName, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatShortDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
-import { validateSetInput, weightFieldTerm, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
+import { countLabel } from '../lib/plural'
+import { weightFieldTerm, weightInputValue } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
-import { useSetStamp } from '../hooks/useSetStamp'
-import { useAnnouncement } from '../hooks/useAnnouncement'
+import { useSetLogger } from '../hooks/useSetLogger'
 import './Home.css'
 
 function Home() {
@@ -56,9 +56,33 @@ function Home() {
    * effect afterwards. An id the catalog doesn't know is dropped, not selected: `lib/backup.ts`
    * doesn't validate ids, so unknown ones are reachable.
    */
-  const [exerciseTypeId, setExerciseTypeId] = useState(
-    () => (requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : EXERCISE_CATALOG[0].id),
-  )
+  const {
+    exerciseTypeId,
+    isBodyweight,
+    weight,
+    setWeight,
+    reps,
+    setReps,
+    formError,
+    weightInput,
+    sessionRef,
+    flashedSetId,
+    announcement,
+    selectExercise,
+    selectAndFocus,
+    handleSubmit,
+    handleEditSet,
+    handleRemoveSet,
+  } = useSetLogger({
+    sets: todaySets,
+    unit,
+    addSet,
+    updateSet,
+    removeSet,
+    initialExerciseId:
+      requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : EXERCISE_CATALOG[0].id,
+  })
+
   /*
    * Which groups the session list may fold. Only an exercise whose routine prescribed a set
    * count it has now met: `planProgress.done` is also true for a prescription-less entry after a
@@ -73,13 +97,6 @@ function Home() {
         .map((entry) => entry.exerciseTypeId),
     [planState, exerciseTypeId],
   )
-  const { sessionRef, flashedSetId, stamp } = useSetStamp()
-  const [weight, setWeight] = useState('')
-  const [reps, setReps] = useState('')
-  const [formError, setFormError] = useState<SetInputError | null>(null)
-  const { message: announcement, announce } = useAnnouncement()
-  const isBodyweight = isBodyweightExercise(exerciseTypeId)
-  const weightInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     loadToday()
@@ -111,25 +128,9 @@ function Home() {
       { replace: true },
     )
     if (getExercise(requestedExerciseId)) weightInput.current?.focus()
-  }, [requestedExerciseId, setSearchParams])
-
-  /**
-   * The only way to change the selected exercise. `weight` means total load on one side of the
-   * bodyweight boundary and added load on the other, so an unsubmitted value must not cross it —
-   * every caller goes through here rather than `setExerciseTypeId`.
-   */
-  function selectExercise(nextId: string) {
-    if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
-    setExerciseTypeId(nextId)
-    setFormError(null)
-  }
-
-  /** The log's own group marks: reload an exercise you are already alternating with. */
-  function selectAndFocus(nextId: string) {
-    selectExercise(nextId)
-    // Inside a tap handler, so iOS treats it as a user gesture and opens the keyboard.
-    weightInput.current?.focus()
-  }
+    // `weightInput` is a ref from `useSetLogger` and never changes identity, but the rule can't
+    // see that across the hook boundary — listing it is free and keeps the check on.
+  }, [requestedExerciseId, setSearchParams, weightInput])
 
   /**
    * The plan's rows, which can carry targets. Prefilling is the point of a target: on a
@@ -154,40 +155,6 @@ function Home() {
     if (target?.reps !== undefined) setReps(String(target.reps))
 
     weightInput.current?.focus()
-  }
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    if (!exerciseTypeId) return
-
-    const result = validateSetInput(weight, reps, isBodyweight, unit)
-    if (result.error) {
-      setFormError(result.error)
-      return
-    }
-
-    setFormError(null)
-    stamp(await addSet(exerciseTypeId, result.values))
-    // The ordinal is what a lifter actually tracks mid-exercise, and it is the half of this
-    // sentence that changes between otherwise identical sets.
-    const setNumber = todaySets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
-    announce(
-      `Logged ${exerciseName(exerciseTypeId)} set ${setNumber}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
-    )
-    setWeight('')
-    setReps('')
-  }
-
-  /** A correction stamps the row it landed on, the same way logging a new set stamps its own. */
-  async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
-    await updateSet(id, values)
-    stamp(id)
-    announce(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
-  }
-
-  async function handleRemoveSet(id: string) {
-    await removeSet(id)
-    announce('Set removed.')
   }
 
   return (
@@ -258,10 +225,7 @@ function Home() {
                   step={weightStep(unit)}
                   placeholder="—"
                   value={weight}
-                  onChange={(event) => {
-                    setWeight(event.target.value)
-                    setFormError(null)
-                  }}
+                  onChange={(event) => setWeight(event.target.value)}
                   aria-invalid={formError?.field === 'weight' || undefined}
                 />
                 <span className="log-field-unit">{unit}</span>
@@ -277,17 +241,14 @@ function Home() {
                   step="1"
                   placeholder="—"
                   value={reps}
-                  onChange={(event) => {
-                    setReps(event.target.value)
-                    setFormError(null)
-                  }}
+                  onChange={(event) => setReps(event.target.value)}
                   aria-invalid={formError?.field === 'reps' || undefined}
                 />
               </label>
             </div>
 
             {formError && (
-              <p className="log-error" role="alert">
+              <p className="field-error" role="alert">
                 {formError.message}
               </p>
             )}
@@ -310,7 +271,7 @@ function Home() {
         <h2>
           Today&apos;s workout
           {todayLoaded && todaySets.length > 0 && (
-            <span className="title-qualifier">· {todaySets.length === 1 ? '1 set' : `${todaySets.length} sets`}</span>
+            <span className="title-qualifier">· {countLabel(todaySets.length, 'set')}</span>
           )}
         </h2>
 

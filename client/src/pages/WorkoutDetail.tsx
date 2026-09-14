@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
@@ -8,17 +8,15 @@ import SessionSets from '../components/SessionSets'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { isValidISODate } from '../lib/date'
-import { exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatWorkoutDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
-import { formatLoad } from '../lib/load'
-import { validateSetInput, weightFieldLabel, type SetInputError, type SetValues } from '../lib/setInput'
+import { countLabel } from '../lib/plural'
+import { weightFieldLabel } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
-import { useSetStamp } from '../hooks/useSetStamp'
-import { useAnnouncement } from '../hooks/useAnnouncement'
+import { useSetLogger } from '../hooks/useSetLogger'
 import './WorkoutDetail.css'
 
 function WorkoutDetail() {
@@ -52,64 +50,35 @@ function WorkoutDetail() {
   const exerciseGroups = useMemo(() => groupSetsByExercise(sets), [sets])
   const unit = useSettingsStore((state) => state.unit)
 
-  const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
-  const { sessionRef, flashedSetId, stamp } = useSetStamp()
-  const [weight, setWeight] = useState('')
-  const [reps, setReps] = useState('')
-  const [formError, setFormError] = useState<SetInputError | null>(null)
-  const { message: announcement, announce } = useAnnouncement()
-  const isBodyweight = isBodyweightExercise(exerciseTypeId)
-  const weightInput = useRef<HTMLInputElement>(null)
+  const {
+    exerciseTypeId,
+    isBodyweight,
+    weight,
+    setWeight,
+    reps,
+    setReps,
+    formError,
+    weightInput,
+    sessionRef,
+    flashedSetId,
+    announcement,
+    selectExercise,
+    selectAndFocus,
+    handleSubmit,
+    handleEditSet,
+    handleRemoveSet,
+  } = useSetLogger({
+    sets,
+    unit,
+    addSet: addDaySet,
+    updateSet: updateDaySet,
+    removeSet: removeDaySet,
+    initialExerciseId: EXERCISE_CATALOG[0].id,
+  })
 
   useEffect(() => {
     if (isLoggable && date) loadDay(date)
   }, [date, isLoggable, loadDay])
-
-  /** The bodyweight boundary guard the Log page carries, for the same reason: `weight` means
-   *  total load on one side of it and added load on the other. */
-  function selectExercise(nextId: string) {
-    if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
-    setExerciseTypeId(nextId)
-    setFormError(null)
-  }
-
-  function selectAndFocus(nextId: string) {
-    selectExercise(nextId)
-    // Inside a tap handler, so iOS treats it as a user gesture and opens the keyboard.
-    weightInput.current?.focus()
-  }
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-
-    const result = validateSetInput(weight, reps, isBodyweight, unit)
-    if (result.error) {
-      setFormError(result.error)
-      return
-    }
-
-    setFormError(null)
-    const id = await addDaySet(exerciseTypeId, result.values)
-    stamp(id)
-    // Same sentence the Log page speaks, ordinal included — see `hooks/useAnnouncement.ts`.
-    const setNumber = sets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
-    announce(
-      `Logged ${exerciseName(exerciseTypeId)} set ${setNumber}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
-    )
-    setWeight('')
-    setReps('')
-  }
-
-  async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
-    await updateDaySet(id, values)
-    stamp(id)
-    announce(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
-  }
-
-  async function handleRemoveSet(id: string) {
-    await removeDaySet(id)
-    announce('Set removed.')
-  }
 
   if (!isLoggable) {
     // A real date in the future, versus a string that is not a date at all. Both title the page
@@ -206,17 +175,14 @@ function WorkoutDetail() {
               <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
               <input
                 ref={weightInput}
-                className="control day-log-input"
+                className="control"
                 type="number"
                 inputMode="decimal"
                 min="0"
                 step={weightStep(unit)}
                 placeholder="—"
                 value={weight}
-                onChange={(event) => {
-                  setWeight(event.target.value)
-                  setFormError(null)
-                }}
+                onChange={(event) => setWeight(event.target.value)}
                 aria-invalid={formError?.field === 'weight' || undefined}
               />
             </label>
@@ -224,24 +190,21 @@ function WorkoutDetail() {
             <label className="day-log-field">
               <span className="stencil field-label">Reps</span>
               <input
-                className="control day-log-input"
+                className="control"
                 type="number"
                 inputMode="numeric"
                 min="1"
                 step="1"
                 placeholder="—"
                 value={reps}
-                onChange={(event) => {
-                  setReps(event.target.value)
-                  setFormError(null)
-                }}
+                onChange={(event) => setReps(event.target.value)}
                 aria-invalid={formError?.field === 'reps' || undefined}
               />
             </label>
           </div>
 
           {formError && (
-            <p className="day-log-error" role="alert">
+            <p className="field-error" role="alert">
               {formError.message}
             </p>
           )}
@@ -258,7 +221,7 @@ function WorkoutDetail() {
         <h2>
           Session
           {loaded && sets.length > 0 && (
-            <span className="title-qualifier">· {sets.length === 1 ? '1 set' : `${sets.length} sets`}</span>
+            <span className="title-qualifier">· {countLabel(sets.length, 'set')}</span>
           )}
         </h2>
 

@@ -644,6 +644,37 @@ input[type='number'] {
 }
 
 /*
+ * Number fields, wherever they sit. Figures are tabular so columns of them register, and the
+ * spinners go — they fight a thumb and steal the width the numeral needs. Scoped to the element
+ * rather than to `.control` deliberately: the Log page's readout is not a `.control`, so the
+ * class would have missed the two fields this whole app exists to fill in. Four forms each wrote
+ * this out for itself before.
+ */
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* The field a message is about, marked on the surface and not only in the sentence. */
+input[aria-invalid='true'] {
+  border-color: var(--hazard);
+}
+
+/* The message itself, under the field it names. */
+.field-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--hazard);
+}
+
+/*
  * `.is-danger-quiet` arms a destructive action, `.is-danger` commits it — the app has no
  * dialogs, because a confirmation modal for deleting one set is friction the gym cannot spend.
  */

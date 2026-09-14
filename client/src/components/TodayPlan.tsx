@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
 import { planDoneCount, type PlanExerciseProgress } from '../lib/planProgress'
+import { countLabel } from '../lib/plural'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
 import { CheckIcon, XIcon } from './icons'
@@ -91,7 +92,7 @@ function TodayPlan({ routine, routines, loaded, progress, onSelect, onApply, onC
                 entry.targetSets !== null
                   ? `${entry.logged} of ${entry.targetSets} sets`
                   : entry.logged > 0
-                    ? `${entry.logged} ${entry.logged === 1 ? 'set' : 'sets'}`
+                    ? countLabel(entry.logged, 'set')
                     : null
               return (
                 <li key={entry.exerciseTypeId}>

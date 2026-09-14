@@ -6,6 +6,7 @@ import MuscleSplit from './MuscleSplit'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatShortDate } from '../lib/formatDate'
+import { countLabel } from '../lib/plural'
 import { bucketActivityByPeriod } from '../lib/trends'
 import { formatNumber, toDisplayWeight } from '../lib/units'
 import { useHistoryStore } from '../store/historyStore'
@@ -91,7 +92,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
               labelStyle={TOOLTIP_LABEL_STYLE}
               itemStyle={{ color: 'var(--ink-2)' }}
               labelFormatter={(value) => formatShortDate(String(value))}
-              formatter={(value) => [`${value} workout${value === 1 ? '' : 's'}`, 'Sessions']}
+              formatter={(value) => [countLabel(Number(value), 'workout'), 'Sessions']}
             />
             <Bar dataKey="workoutCount" fill="var(--ink-2)" radius={[1, 1, 0, 0]} isAnimationActive={ANIMATE} />
           </BarChart>

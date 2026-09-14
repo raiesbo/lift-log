@@ -5,6 +5,7 @@ import RoutineRow from '../components/RoutineRow'
 import { CalendarIcon, ListIcon, PencilIcon, XIcon } from '../components/icons'
 import { exerciseName } from '../lib/exerciseCatalog'
 import { formatPlanDate } from '../lib/formatDate'
+import { countLabel } from '../lib/plural'
 import { todayISO } from '../lib/workoutDay'
 import { routineForDay, usePlanStore } from '../store/planStore'
 import './Plan.css'
@@ -212,7 +213,7 @@ function Plan() {
                       </button>
                       <span className="setting-hint is-warning">
                         {plannedCount > 0
-                          ? `It's planned on ${plannedCount} ${plannedCount === 1 ? 'day' : 'days'}, which will be cleared.`
+                          ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared.`
                           : 'This routine will be gone for good.'}
                       </span>
                     </span>

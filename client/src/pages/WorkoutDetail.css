@@ -45,30 +45,6 @@
   gap: var(--space-3);
 }
 
-.day-log-input {
-  font-variant-numeric: tabular-nums;
-  /* The spinners fight a thumb and steal width the numeral needs. */
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-.day-log-input::-webkit-outer-spin-button,
-.day-log-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-/* Names the field the message is about on the surface, not only in the sentence. */
-.day-log-input[aria-invalid='true'] {
-  border-color: var(--hazard);
-}
-
-.day-log-error {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--hazard);
-}
-
 .day-log-submit {
   width: 100%;
   min-height: var(--space-12);

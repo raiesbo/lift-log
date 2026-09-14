@@ -5,6 +5,7 @@ import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, ListIcon, PlusIcon, XIcon } from '../components/icons'
 import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { countLabel } from '../lib/plural'
 import { weightFieldLabel } from '../lib/setInput'
 import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { usePlanStore, type RoutineTargetField } from '../store/planStore'
@@ -398,7 +399,7 @@ function RoutineEditor() {
             </span>
             <p className="setting-hint is-warning">
               {plannedCount > 0
-                ? `It's planned on ${plannedCount} ${plannedCount === 1 ? 'day' : 'days'}, which will be cleared. Workouts you've already logged keep their sets.`
+                ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared. Workouts you've already logged keep their sets.`
                 : "This can't be undone."}
             </p>
           </div>

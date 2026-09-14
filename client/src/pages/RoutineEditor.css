@@ -94,17 +94,7 @@
 }
 
 .routine-target-input {
-  font-variant-numeric: tabular-nums;
   text-align: center;
-  /* The spinners fight a thumb and steal width the numeral needs. */
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-
-.routine-target-input::-webkit-outer-spin-button,
-.routine-target-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 /* Quiet: adding a target is an option, not the page's action. */

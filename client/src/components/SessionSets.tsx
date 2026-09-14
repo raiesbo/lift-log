@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
+import { countLabel } from '../lib/plural'
 import { validateSetInput, weightFieldLabel, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
@@ -71,7 +72,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
         <label className="set-edit-field">
           <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
           <input
-            className="control set-edit-input"
+            className="control"
             type="number"
             inputMode="decimal"
             min="0"
@@ -90,7 +91,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
         <label className="set-edit-field">
           <span className="stencil field-label">Reps</span>
           <input
-            className="control set-edit-input"
+            className="control"
             type="number"
             inputMode="numeric"
             min="1"
@@ -107,7 +108,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
       </div>
 
       {error && (
-        <p className="set-edit-error" role="alert">
+        <p className="field-error" role="alert">
           {error.message}
         </p>
       )}
@@ -250,12 +251,10 @@ function SessionSets({
                 /* Names the exercise the visible line omits, and says "by" where the line draws
                    a multiplication sign. No "show"/"hide": `aria-expanded` already carries the
                    state, and a label that repeats it is read twice. */
-                aria-label={`${exerciseName(group.exerciseTypeId)}, ${group.sets.length === 1 ? '1 set' : `${group.sets.length} sets`}, top ${formatLoad(group.exerciseTypeId, best.weight, unit)} by ${best.reps} reps`}
+                aria-label={`${exerciseName(group.exerciseTypeId)}, ${countLabel(group.sets.length, 'set')}, top ${formatLoad(group.exerciseTypeId, best.weight, unit)} by ${best.reps} reps`}
                 onClick={() => toggleGroup(group.exerciseTypeId)}
               >
-                <span className="tabular">
-                  {group.sets.length === 1 ? '1 set' : `${group.sets.length} sets`}
-                </span>
+                <span className="tabular">{countLabel(group.sets.length, 'set')}</span>
                 <span className="exercise-group-best">
                   · top {formatLoad(group.exerciseTypeId, best.weight, unit)} × {best.reps}
                 </span>

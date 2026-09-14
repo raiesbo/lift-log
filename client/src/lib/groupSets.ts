@@ -5,19 +5,15 @@ export interface ExerciseGroup {
   sets: WorkoutSet[]
 }
 
+/** Groups in the order the exercises were first logged, which a `Map` gives us for free. */
 export function groupSetsByExercise(sets: WorkoutSet[]): ExerciseGroup[] {
-  const order: string[] = []
   const byExercise = new Map<string, WorkoutSet[]>()
 
   for (const workoutSet of sets) {
-    let group = byExercise.get(workoutSet.exerciseTypeId)
-    if (!group) {
-      group = []
-      byExercise.set(workoutSet.exerciseTypeId, group)
-      order.push(workoutSet.exerciseTypeId)
-    }
-    group.push(workoutSet)
+    const group = byExercise.get(workoutSet.exerciseTypeId)
+    if (group) group.push(workoutSet)
+    else byExercise.set(workoutSet.exerciseTypeId, [workoutSet])
   }
 
-  return order.map((exerciseTypeId) => ({ exerciseTypeId, sets: byExercise.get(exerciseTypeId)! }))
+  return [...byExercise].map(([exerciseTypeId, groupSets]) => ({ exerciseTypeId, sets: groupSets }))
 }
