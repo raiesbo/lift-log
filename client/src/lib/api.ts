@@ -121,10 +121,6 @@ export function login(email: string, password: string): Promise<AuthResponse> {
   return request<AuthResponse>('/v1/auth/login', { method: 'POST', body: { email, password } })
 }
 
-export function me(token: string): Promise<AuthUser> {
-  return request<AuthUser>('/v1/me', { token })
-}
-
 export function uploadBackup(token: string, backup: Backup, deviceLabel?: string): Promise<BackupMeta> {
   return request<BackupMeta>('/v1/backups/latest', {
     method: 'PUT',

@@ -5,6 +5,7 @@ import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import LiveAnnouncer from '../components/LiveAnnouncer'
 import SessionSets from '../components/SessionSets'
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { isValidISODate } from '../lib/date'
 import { exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
@@ -19,31 +20,6 @@ import { useHistoryStore } from '../store/historyStore'
 import { useSetStamp } from '../hooks/useSetStamp'
 import { useAnnouncement } from '../hooks/useAnnouncement'
 import './WorkoutDetail.css'
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  )
-}
-
-function BackIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 18l-6-6 6-6" />
-    </svg>
-  )
-}
-
-function EmptyStateIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  )
-}
 
 function WorkoutDetail() {
   const { date } = useParams<{ date: string }>()
@@ -145,7 +121,7 @@ function WorkoutDetail() {
       <main className="page">
         <div className="page-head">
           <Link to="/history" className="back-link">
-            <BackIcon />
+            <ChevronLeftIcon />
             History
           </Link>
           <h1>{isFutureDate ? formatWorkoutDate(date) : 'Not a day'}</h1>
@@ -153,7 +129,7 @@ function WorkoutDetail() {
 
         <div className="placard">
           <div className="empty">
-            <EmptyStateIcon />
+            <CalendarIcon />
             <p>
               {isFutureDate
                 ? "That day hasn't happened yet — a future day is something you plan, not something you log."
@@ -177,7 +153,7 @@ function WorkoutDetail() {
       {/* The date titles the page rather than the card, so the card holds only the record. */}
       <div className="page-head">
         <Link to="/history" className="back-link">
-          <BackIcon />
+          <ChevronLeftIcon />
           History
         </Link>
         <h1>{formatWorkoutDate(date)}</h1>
@@ -209,7 +185,7 @@ function WorkoutDetail() {
                   into 83 entries is the native select. */}
               <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
                 Browse all
-                <ChevronIcon />
+                <ChevronRightIcon />
               </Link>
             </div>
             <span className="day-log-exercise">
@@ -288,7 +264,7 @@ function WorkoutDetail() {
 
         {exerciseGroups.length === 0 ? (
           <div className="empty">
-            <EmptyStateIcon />
+            <CalendarIcon />
             {/* `loaded` separates the two: an unread day and an empty one want different
                 sentences, and the read takes long enough on a cold start to be seen. */}
             <p>{loaded ? 'Nothing logged on this day yet — add the first set above.' : 'Reading this day…'}</p>

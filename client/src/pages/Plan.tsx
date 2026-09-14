@@ -2,46 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import RoutineRow from '../components/RoutineRow'
+import { CalendarIcon, ListIcon, PencilIcon, XIcon } from '../components/icons'
 import { exerciseName } from '../lib/exerciseCatalog'
 import { formatPlanDate } from '../lib/formatDate'
 import { todayISO } from '../lib/workoutDay'
 import { routineForDay, usePlanStore } from '../store/planStore'
 import './Plan.css'
-
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  )
-}
-
-function ListIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
-    </svg>
-  )
-}
-
-function RemoveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
-
-/* A pencil, not the list's usual right-chevron: the row's own chevron already means "expand". */
-function EditIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z" />
-    </svg>
-  )
-}
 
 function exerciseSummary(exerciseTypeIds: string[]): string {
   if (exerciseTypeIds.length === 0) return 'No exercises yet'
@@ -160,7 +126,7 @@ function Plan() {
                     onClick={() => unassignDate(day.date)}
                     aria-label={`Remove the plan for ${formatPlanDate(day.date)}`}
                   >
-                    <RemoveIcon />
+                    <XIcon />
                   </button>
                 </li>
               )
@@ -231,7 +197,8 @@ function Plan() {
                     className="icon-button"
                     aria-label={`Edit ${routine.name}`}
                   >
-                    <EditIcon />
+                    {/* A pencil, not the list's usual right-chevron: the row's own chevron already means "expand". */}
+                    <PencilIcon />
                   </Link>
                 }
                 footer={
@@ -255,7 +222,7 @@ function Plan() {
                       className="btn is-danger-quiet routine-delete"
                       onClick={() => setArmedDelete(routine.id)}
                     >
-                      <RemoveIcon />
+                      <XIcon />
                       Delete routine
                     </button>
                   )

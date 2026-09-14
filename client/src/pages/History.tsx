@@ -3,20 +3,12 @@ import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
 import TrendCharts from '../components/TrendCharts'
+import { CalendarIcon } from '../components/icons'
 import { parseISODate, toISODate } from '../lib/date'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
 import './History.css'
-
-function EmptyStateIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  )
-}
 
 function currentMonth() {
   const now = new Date()
@@ -103,7 +95,7 @@ function History() {
         {activityByDate.size === 0 ? (
           <div className="placard">
             <div className="empty">
-              <EmptyStateIcon />
+              <CalendarIcon />
               <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
               <Link to="/" className="btn">
                 Log your first set

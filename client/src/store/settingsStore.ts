@@ -5,7 +5,7 @@ import { isWeightUnit, type WeightUnit } from '../lib/units'
 const BODYWEIGHT_KEY = 'lift-log:bodyweight'
 const UNIT_KEY = 'lift-log:unit'
 
-export function getInitialBodyweight(): number | null {
+function getInitialBodyweight(): number | null {
   const stored = localStorage.getItem(BODYWEIGHT_KEY)
   if (stored === null) return null
 
@@ -13,7 +13,7 @@ export function getInitialBodyweight(): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 
-export function getInitialUnit(): WeightUnit {
+function getInitialUnit(): WeightUnit {
   const stored = localStorage.getItem(UNIT_KEY)
   return isWeightUnit(stored) ? stored : 'kg'
 }

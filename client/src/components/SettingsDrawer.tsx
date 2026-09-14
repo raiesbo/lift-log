@@ -4,17 +4,10 @@ import { useSettingsStore } from '../store/settingsStore'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
 import SyncSettings from './SyncSettings'
+import { XIcon } from './icons'
 import ThemeSetting from './ThemeSetting'
 import UnitSetting from './UnitSetting'
 import './SettingsDrawer.css'
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
 
 interface SettingsDrawerProps {
   open: boolean
@@ -66,7 +59,7 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         <header className="settings-drawer-head">
           <h2 id="settings-drawer-title">Settings</h2>
           <button type="button" className="icon-button is-framed" onClick={onClose} aria-label="Close settings">
-            <CloseIcon />
+            <XIcon size={18} strokeWidth={2} />
           </button>
         </header>
 

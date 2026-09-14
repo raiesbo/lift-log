@@ -1,20 +1,13 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import ExerciseImage from '../components/ExerciseImage'
+import { ChevronRightIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { EQUIPMENT_LABELS, getExercise, groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
 import type { MuscleGroup } from '../types/workout'
 import './Exercises.css'
 
 const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  )
-}
 
 function Exercises() {
   const [searchParams] = useSearchParams()
@@ -54,7 +47,7 @@ function Exercises() {
             onToggle={(event) => toggleGroup(group, event.currentTarget.open)}
           >
             <summary className="exercise-library-summary">
-              <ChevronIcon />
+              <ChevronRightIcon size={16} />
               <h2>{MUSCLE_GROUP_LABELS[group]}</h2>
               <span className="exercise-library-count">{exercises.length}</span>
             </summary>

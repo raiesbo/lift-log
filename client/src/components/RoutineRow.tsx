@@ -1,15 +1,8 @@
 import type { ReactNode } from 'react'
 import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
 import ExerciseImage from './ExerciseImage'
+import { ChevronRightIcon } from './icons'
 import './RoutineRow.css'
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  )
-}
 
 interface RoutineRowProps {
   name: string
@@ -34,7 +27,7 @@ function RoutineRow({ name, meta, exerciseTypeIds, action, footer }: RoutineRowP
     <li className="routine-row">
       <details>
         <summary className="routine-row-summary">
-          <ChevronIcon />
+          <ChevronRightIcon size={16} />
           <span className="routine-row-text">
             <span className="routine-row-name">{name}</span>
             <span className="routine-row-meta">{meta}</span>

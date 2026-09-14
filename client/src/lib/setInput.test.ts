@@ -1,49 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSetInput, validateSetInput, weightInputValue, weightFieldLabel, weightFieldTerm} from './setInput'
-
-describe('parseSetInput', () => {
-  it('parses a weighted set', () => {
-    expect(parseSetInput('80', '5', false)).toEqual({ weight: 80, reps: 5 })
-  })
-
-  it('accepts half-kilo plates', () => {
-    expect(parseSetInput('82.5', '3', false)).toEqual({ weight: 82.5, reps: 3 })
-  })
-
-  it('ignores surrounding whitespace', () => {
-    expect(parseSetInput(' 80 ', ' 5 ', false)).toEqual({ weight: 80, reps: 5 })
-  })
-
-  it('rejects a blank weight on a weighted exercise', () => {
-    expect(parseSetInput('', '5', false)).toBeNull()
-    expect(parseSetInput('   ', '5', false)).toBeNull()
-  })
-
-  it('reads a blank weight on a bodyweight exercise as no added weight', () => {
-    expect(parseSetInput('', '12', true)).toEqual({ weight: 0, reps: 12 })
-  })
-
-  it('keeps added weight on a bodyweight exercise', () => {
-    expect(parseSetInput('10', '8', true)).toEqual({ weight: 10, reps: 8 })
-  })
-
-  it('allows a logged zero where one was actually typed', () => {
-    expect(parseSetInput('0', '5', false)).toEqual({ weight: 0, reps: 5 })
-  })
-
-  it('rejects a negative or unreadable weight', () => {
-    expect(parseSetInput('-5', '5', false)).toBeNull()
-    expect(parseSetInput('heavy', '5', false)).toBeNull()
-  })
-
-  it('rejects reps that are not a whole positive number', () => {
-    expect(parseSetInput('80', '', false)).toBeNull()
-    expect(parseSetInput('80', '0', false)).toBeNull()
-    expect(parseSetInput('80', '-3', false)).toBeNull()
-    // `<input step="1">` only guards the spinner; a keyed or pasted half rep reaches here.
-    expect(parseSetInput('80', '5.5', false)).toBeNull()
-  })
-})
+import { validateSetInput, weightInputValue, weightFieldLabel, weightFieldTerm } from './setInput'
 
 describe('weightInputValue', () => {
   it('blanks a bodyweight set carrying no added weight', () => {
@@ -94,6 +50,30 @@ describe('validateSetInput', () => {
   it('lets a bodyweight set through with no weight, but still guards the reps', () => {
     expect(validateSetInput('', '12', true)).toEqual({ values: { weight: 0, reps: 12 } })
     expect(validateSetInput('', '0', true).error?.field).toBe('reps')
+  })
+
+  it('keeps added weight on a bodyweight exercise', () => {
+    expect(validateSetInput('10', '8', true)).toEqual({ values: { weight: 10, reps: 8 } })
+  })
+
+  it('ignores surrounding whitespace', () => {
+    expect(validateSetInput(' 80 ', ' 5 ', false)).toEqual({ values: { weight: 80, reps: 5 } })
+    expect(validateSetInput('   ', '5', false).error?.field).toBe('weight')
+  })
+
+  it('allows a logged zero where one was actually typed', () => {
+    expect(validateSetInput('0', '5', false)).toEqual({ values: { weight: 0, reps: 5 } })
+  })
+
+  it('rejects an unreadable weight', () => {
+    expect(validateSetInput('heavy', '5', false).error?.field).toBe('weight')
+  })
+
+  it('rejects reps that are not a whole positive number', () => {
+    expect(validateSetInput('80', '0', false).error?.field).toBe('reps')
+    expect(validateSetInput('80', '-3', false).error?.field).toBe('reps')
+    // `<input step="1">` only guards the spinner; a keyed or pasted half rep reaches here.
+    expect(validateSetInput('80', '5.5', false).error?.field).toBe('reps')
   })
 })
 

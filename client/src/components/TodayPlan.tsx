@@ -3,23 +3,8 @@ import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
 import { planDoneCount, type PlanExerciseProgress } from '../lib/planProgress'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
+import { CheckIcon, XIcon } from './icons'
 import './TodayPlan.css'
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 6L9 17l-5-5" />
-    </svg>
-  )
-}
-
-function RemoveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
 
 interface TodayPlanProps {
   routine: Routine | null
@@ -80,7 +65,7 @@ function TodayPlan({ routine, routines, loaded, progress, onSelect, onApply, onC
           Today&apos;s plan <span className="title-qualifier">· {routine.name}</span>
         </h2>
         <button type="button" className="icon-button" onClick={onClear} aria-label="Clear today's plan">
-          <RemoveIcon />
+          <XIcon />
         </button>
       </div>
 

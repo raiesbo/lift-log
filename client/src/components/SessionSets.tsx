@@ -1,32 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { validateSetInput, weightFieldLabel, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import type { WorkoutSet } from '../types/workout'
+import { ChevronRightIcon, XIcon } from './icons'
 import './SessionSets.css'
-
-function RemoveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  )
-}
-
-function exerciseName(id: string) {
-  return getExercise(id)?.name ?? 'Unknown exercise'
-}
 
 interface SetEditorProps {
   workoutSet: WorkoutSet
@@ -248,7 +229,7 @@ function SessionSets({
                 >
                   {exerciseName(group.exerciseTypeId)}
                   {equipment && <span className="equipment-badge">{equipment}</span>}
-                  <ChevronIcon />
+                  <ChevronRightIcon />
                 </button>
               ) : (
                 <>
@@ -278,7 +259,7 @@ function SessionSets({
                 <span className="exercise-group-best">
                   · top {formatLoad(group.exerciseTypeId, best.weight, unit)} × {best.reps}
                 </span>
-                <ChevronIcon />
+                <ChevronRightIcon />
               </button>
             )}
 
@@ -340,7 +321,7 @@ function SessionSets({
                             onClick={() => onRemoveSet(workoutSet.id)}
                             aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
                           >
-                            <RemoveIcon />
+                            <XIcon />
                           </button>
                         )}
                       </>

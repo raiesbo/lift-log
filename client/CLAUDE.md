@@ -42,6 +42,13 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/data/exercises.ts` — `EXERCISE_CATALOG`, the predefined exercise list.
 - `src/data/routineTemplates.ts` — `ROUTINE_TEMPLATES`, the routines every database is seeded with (one full-body
   plus five muscle-group days). Read only by `db.ts`'s seed; see "Planning" below.
+- `src/components/icons.tsx` — every inline SVG icon in the app, named for the **shape** (`XIcon`,
+  `ChevronRightIcon`, `CalendarIcon`) rather than the job. Icons were previously declared locally in whichever
+  file used them, which put the same two paths in five files under three different names — the X was
+  `RemoveIcon` four times and `CloseIcon` once. What an icon *means* at a call site is carried by the button's
+  `aria-label`, not by the component name, so add a shape here rather than a synonym. Size and stroke weight
+  are per-icon defaults and overridable, because the set is drawn on a 24px grid but rendered from 14px to
+  32px and the stroke has to be re-weighted by hand across that range.
 - `src/components/RoutineRow.tsx` — one row of the Plan page's routine list: a `<details>` whose summary is the
   name and whose body is the exercises, so the list shows what's in a routine without navigating to it. Its
   `action` (the edit link) sits *outside* the `<details>`, since a button inside `<summary>` toggles the
@@ -74,11 +81,13 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/lib/planProgress.ts` — how far through a planned day you are, per exercise. Derived from today's sets and
   the routine's targets, never stored. **An exercise is never un-done by exceeding its target**: a sixth set on
   a five-set prescription is a good session, not an error.
-- `src/lib/setInput.ts` — `parseSetInput` turns the two form fields into stored values or `null`. Three forms
-  share it now (the Log page, the day page, and the inline row editor), and the asymmetry it carries is the
-  reason it is shared: a blank weight means "no added weight" on a bodyweight exercise and "unfilled" on every
-  other one, so a caller that reimplements the check gets it subtly wrong. It also rejects a non-integer rep
-  count — `<input step="1">` only guards the spinner, and a pasted "5.5" reaches the store unchanged.
+- `src/lib/setInput.ts` — `validateSetInput` turns the two form fields into stored values or into a named
+  field error. Three forms share it (the Log page, the day page, and the inline row editor), and the asymmetry
+  it carries is the reason it is shared: a blank weight means "no added weight" on a bodyweight exercise and
+  "unfilled" on every other one, so a caller that reimplements the check gets it subtly wrong. It also rejects
+  a non-integer rep count — `<input step="1">` only guards the spinner, and a pasted "5.5" reaches the store
+  unchanged. It is the only gate; a message-free `parseSetInput` wrapper existed alongside it for a while with
+  no caller but its own tests, and was removed.
 - `src/lib/workoutSets.ts` — `addWorkoutSet` / `updateWorkoutSet`, the writes to the `sets` table. In `lib/` for
   exactly the reason `workoutDay.ts` is: `workoutStore` (today) and `historyStore` (any other day) both need
   them. **`updateWorkoutSet` leaves `createdAt` alone** — it is the order the sets were performed in and every

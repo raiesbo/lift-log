@@ -18,7 +18,7 @@ export function getInitialTheme(): Theme {
  */
 const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#d5d2ca', dark: '#1a1917' }
 
-export function applyTheme(theme: Theme) {
+function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
   localStorage.setItem(STORAGE_KEY, theme)
 

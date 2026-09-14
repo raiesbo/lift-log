@@ -3,65 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
-import { equipmentLabel, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, ListIcon, PlusIcon, XIcon } from '../components/icons'
+import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { weightFieldLabel } from '../lib/setInput'
 import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { usePlanStore, type RoutineTargetField } from '../store/planStore'
 import { useSettingsStore } from '../store/settingsStore'
 import type { RoutineExercise } from '../types/workout'
 import './RoutineEditor.css'
-
-function BackIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 18l-6-6 6-6" />
-    </svg>
-  )
-}
-
-function UpIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M18 15l-6-6-6 6" />
-    </svg>
-  )
-}
-
-function DownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  )
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  )
-}
-
-function RemoveIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  )
-}
-
-function EmptyStateIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
-    </svg>
-  )
-}
-
-function exerciseName(id: string) {
-  return getExercise(id)?.name ?? 'Unknown exercise'
-}
 
 interface TargetFieldProps {
   ariaLabel: string
@@ -194,12 +143,12 @@ function RoutineEditor() {
     return (
       <main className="page">
         <Link to="/plan" className="back-link">
-          <BackIcon />
+          <ChevronLeftIcon />
           Plan
         </Link>
         <div className="placard">
           <div className="empty">
-            <EmptyStateIcon />
+            <ListIcon />
             <p>This routine couldn&apos;t be found — it may have been deleted.</p>
           </div>
         </div>
@@ -257,7 +206,7 @@ function RoutineEditor() {
     <main className="page">
       <div className="page-head">
         <Link to="/plan" className="back-link">
-          <BackIcon />
+          <ChevronLeftIcon />
           Plan
         </Link>
       </div>
@@ -295,7 +244,7 @@ function RoutineEditor() {
 
           {routine.exercises.length === 0 ? (
             <div className="empty">
-              <EmptyStateIcon />
+              <ListIcon />
               <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
             </div>
           ) : (
@@ -332,7 +281,7 @@ function RoutineEditor() {
                         onClick={() => handleMove(index, -1)}
                         aria-label={`Move ${exerciseName(entry.exerciseTypeId)} up`}
                       >
-                        <UpIcon />
+                        <ChevronUpIcon />
                       </button>
                       <button
                         type="button"
@@ -342,7 +291,7 @@ function RoutineEditor() {
                         onClick={() => handleMove(index, 1)}
                         aria-label={`Move ${exerciseName(entry.exerciseTypeId)} down`}
                       >
-                        <DownIcon />
+                        <ChevronDownIcon />
                       </button>
                       <button
                         type="button"
@@ -350,7 +299,7 @@ function RoutineEditor() {
                         onClick={() => removeRoutineExercise(routine.id, entry.exerciseTypeId)}
                         aria-label={`Remove ${exerciseName(entry.exerciseTypeId)}`}
                       >
-                        <RemoveIcon />
+                        <XIcon />
                       </button>
                     </span>
 
@@ -394,7 +343,7 @@ function RoutineEditor() {
                                 onClick={() => removeRoutineTargetSet(routine.id, entry.exerciseTypeId, targetIndex)}
                                 aria-label={`Remove set ${targetIndex + 1} of ${name}`}
                               >
-                                <RemoveIcon />
+                                <XIcon />
                               </button>
                             </li>
                           ))}

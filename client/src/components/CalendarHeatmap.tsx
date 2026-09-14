@@ -5,25 +5,10 @@ import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
 import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
 import { useSettingsStore } from '../store/settingsStore'
+import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 import './CalendarHeatmap.css'
 
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-function PrevIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 18l-6-6 6-6" />
-    </svg>
-  )
-}
-
-function NextIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  )
-}
 
 interface CalendarHeatmapProps {
   activityByDate: Map<string, DailyActivity>
@@ -67,7 +52,7 @@ function CalendarHeatmap({
           disabled={!canGoPrev}
           aria-label="Previous month"
         >
-          <PrevIcon />
+          <ChevronLeftIcon />
         </button>
         <h3>{grid.label}</h3>
         <button
@@ -77,7 +62,7 @@ function CalendarHeatmap({
           disabled={!canGoNext}
           aria-label="Next month"
         >
-          <NextIcon />
+          <ChevronRightIcon size={18} />
         </button>
       </div>
 

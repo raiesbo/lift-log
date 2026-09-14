@@ -35,11 +35,17 @@ export interface SetInputError {
 export type SetInputResult = { values: SetValues; error?: undefined } | { values?: undefined; error: SetInputError }
 
 /**
- * The same gate as `parseSetInput`, but it says which field failed and why. Forms use this
- * rather than the browser's constraint validation: a native bubble is unstyled OS chrome
+ * The single gate every set-entry form goes through, naming the field that failed and why.
+ * Used rather than the browser's constraint validation: a native bubble is unstyled OS chrome
  * rendered inside a placard, and on iOS Safari it is unreliable enough that the real behaviour
  * on the target device is often a silent no-op — a submit that does nothing and explains
  * nothing.
+ *
+ * A blank weight is only meaningful for a bodyweight exercise, where it means "no added
+ * weight" — everywhere else it is an unfilled field rather than a logged zero, which is the
+ * one asymmetry every caller has to share. See `lib/load.ts` for what the number then means.
+ * Reps must be a whole number: `<input step="1">` only guards the spinner, so a pasted or
+ * keyed "5.5" reaches here unchanged.
  */
 export function validateSetInput(
   weight: string,
@@ -70,25 +76,6 @@ export function validateSetInput(
   }
 
   return { values: { weight: weightValue, reps: repsValue } }
-}
-
-/**
- * The log form's two fields as stored values, or `null` when they don't describe a set. The
- * message-free form of `validateSetInput`, for callers that only need the gate.
- *
- * A blank weight is only meaningful for a bodyweight exercise, where it means "no added
- * weight" — everywhere else it is an unfilled field rather than a logged zero, which is the
- * one asymmetry every caller has to share. See `lib/load.ts` for what the number then means.
- * Reps must be a whole number: `<input step="1">` only guards the spinner, so a pasted or
- * keyed "5.5" reaches here unchanged.
- */
-export function parseSetInput(
-  weight: string,
-  reps: string,
-  isBodyweight: boolean,
-  unit: WeightUnit = 'kg',
-): SetValues | null {
-  return validateSetInput(weight, reps, isBodyweight, unit).values ?? null
 }
 
 /**

@@ -5,8 +5,10 @@ import ExerciseOptions from '../components/ExerciseOptions'
 import LiveAnnouncer from '../components/LiveAnnouncer'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
+import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { exerciseName, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { formatShortDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
@@ -19,27 +21,6 @@ import { useWorkoutStore } from '../store/workoutStore'
 import { useSetStamp } from '../hooks/useSetStamp'
 import { useAnnouncement } from '../hooks/useAnnouncement'
 import './Home.css'
-
-function formatSessionDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-}
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18l6-6-6-6" />
-    </svg>
-  )
-}
-
-function EmptyStateIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6.5 6.5l11 11M4 9l3-3 2 2-3 3-2-2zM15 20l3-3-2-2-3 3 2 2zM17.5 6.5l-1.6 1.6M6.5 17.5l1.6-1.6" />
-    </svg>
-  )
-}
 
 function Home() {
   const {
@@ -232,7 +213,7 @@ function Home() {
                   for a movement you have to recognise. */}
               <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
                 Browse all
-                <ChevronIcon />
+                <ChevronRightIcon />
               </Link>
             </div>
 
@@ -250,7 +231,7 @@ function Home() {
 
             {lastSessionSets.length > 0 && lastSessionDate && (
               <div className="last-session">
-                <span className="last-session-label">Last time ({formatSessionDate(lastSessionDate)})</span>
+                <span className="last-session-label">Last time ({formatShortDate(lastSessionDate)})</span>
                 <ul className="last-session-sets">
                   {lastSessionSets.map((workoutSet) => (
                     <li key={workoutSet.id}>
@@ -335,7 +316,7 @@ function Home() {
 
         {exerciseGroups.length === 0 ? (
           <div className="empty">
-            <EmptyStateIcon />
+            <DumbbellIcon />
             {/* `todayLoaded` separates the two: a session still being read and one that is
                 genuinely empty want different sentences, and this page is resumed far more often
                 than it is opened fresh. */}
