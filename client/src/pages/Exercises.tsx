@@ -9,6 +9,18 @@ import './Exercises.css'
 
 const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
 
+/*
+ * Where the two desktop tracks divide. Split on the number of *movements* rather than on the
+ * number of groups: the groups are one line each until you open one, and once one is open its
+ * exercises are the whole height of the track. Legs alone is a fifth of the catalog.
+ */
+const CATALOG_TRACKS = (() => {
+  const half = EXERCISE_CATALOG.length / 2
+  let running = 0
+  const cut = CATALOG_GROUPS.findIndex(([, exercises]) => (running += exercises.length) >= half)
+  return [CATALOG_GROUPS.slice(0, cut + 1), CATALOG_GROUPS.slice(cut + 1)]
+})()
+
 function Exercises() {
   const [searchParams] = useSearchParams()
 
@@ -38,36 +50,41 @@ function Exercises() {
         <p>{EXERCISE_CATALOG.length} movements you can log, grouped by what they train. Pick one to load it.</p>
       </header>
 
-      <div className="exercise-library-groups">
-        {CATALOG_GROUPS.map(([group, exercises]) => (
-          <details
-            key={group}
-            className="placard exercise-library-group"
-            open={openGroups.has(group)}
-            onToggle={(event) => toggleGroup(group, event.currentTarget.open)}
-          >
-            <summary className="exercise-library-summary">
-              <ChevronRightIcon size={16} />
-              <h2>{MUSCLE_GROUP_LABELS[group]}</h2>
-              <span className="exercise-library-count">{exercises.length}</span>
-            </summary>
+      <div className="page-columns exercise-library-columns">
+        {CATALOG_TRACKS.map((track, index) => (
+          <div className="page-column" key={index}>
+            {track.map(([group, exercises]) => (
+              <details
+                key={group}
+                className="placard exercise-library-group"
+                open={openGroups.has(group)}
+                onToggle={(event) => toggleGroup(group, event.currentTarget.open)}
+              >
+                <summary className="exercise-library-summary">
+                  <ChevronRightIcon size={16} />
+                  <h2>{MUSCLE_GROUP_LABELS[group]}</h2>
+                  <span className="exercise-library-count">{exercises.length}</span>
+                </summary>
 
-            {/* The library selects and navigates; it never logs — which is what keeps
-                `getOrCreateWorkoutForDate` down to a single caller. */}
-            <ul className="exercise-library-grid">
-              {exercises.map((exercise) => (
-                <li key={exercise.id}>
-                  <Link className="exercise-library-card" to={`/?exercise=${encodeURIComponent(exercise.id)}`}>
-                    <ExerciseImage exerciseTypeId={exercise.id} size="lg" />
-                    <span className="exercise-library-name">{exercise.name}</span>
-                    <span className="equipment-badge">{EQUIPMENT_LABELS[exercise.equipment]}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </details>
+                {/* The library selects and navigates; it never logs — which is what keeps
+                    `getOrCreateWorkoutForDate` down to a single caller. */}
+                <ul className="exercise-library-grid">
+                  {exercises.map((exercise) => (
+                    <li key={exercise.id}>
+                      <Link className="exercise-library-card" to={`/?exercise=${encodeURIComponent(exercise.id)}`}>
+                        <ExerciseImage exerciseTypeId={exercise.id} size="lg" />
+                        <span className="exercise-library-name">{exercise.name}</span>
+                        <span className="equipment-badge">{EQUIPMENT_LABELS[exercise.equipment]}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
         ))}
       </div>
+
     </main>
   )
 }

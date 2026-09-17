@@ -143,10 +143,13 @@ function RoutineEditor() {
           <ChevronLeftIcon />
           Plan
         </Link>
-        <div className="placard">
-          <div className="empty">
-            <ListIcon />
-            <p>This routine couldn&apos;t be found — it may have been deleted.</p>
+        {/* On the rack so the frame keeps the width it had on the routine that did resolve. */}
+        <div className="page-columns">
+          <div className="placard">
+            <div className="empty">
+              <ListIcon />
+              <p>This routine couldn&apos;t be found — it may have been deleted.</p>
+            </div>
           </div>
         </div>
       </main>
@@ -208,197 +211,206 @@ function RoutineEditor() {
         </Link>
       </div>
 
-      <div className="page-group">
-        <section className="placard">
-          <label className="routine-name-field">
-            Name
-            <input
-              className="control"
-              type="text"
-              value={nameDraft}
-              onChange={(event) => setNameDraft(event.target.value)}
-              onBlur={() => {
-                const next = nameDraft.trim()
-                if (!next) {
-                  setNameDraft(routine.name)
-                  return
-                }
-                if (next !== routine.name) renameRoutine(routine.id, next)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  event.currentTarget.blur()
-                }
-              }}
-            />
-          </label>
-        </section>
+      {/*
+        One stack, and it fills track 1 rather than centring itself in the rack: an editor has
+        nothing to put in a second track, and a placard bolted under the left end of a wide rack
+        still shares the sign's edge where a centred one shares nothing.
+      */}
+      <div className="page-columns">
+        <div className="page-column">
+          <div className="page-group">
+            <section className="placard">
+              <label className="routine-name-field">
+                Name
+                <input
+                  className="control"
+                  type="text"
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  onBlur={() => {
+                    const next = nameDraft.trim()
+                    if (!next) {
+                      setNameDraft(routine.name)
+                      return
+                    }
+                    if (next !== routine.name) renameRoutine(routine.id, next)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      event.currentTarget.blur()
+                    }
+                  }}
+                />
+              </label>
+            </section>
 
-        <section className="placard">
-          <h2>Exercises</h2>
+            <section className="placard">
+              <h2>Exercises</h2>
 
-          {routine.exercises.length === 0 ? (
-            <div className="empty">
-              <ListIcon />
-              <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
-            </div>
-          ) : (
-            <>
-            <p className="setting-hint routine-targets-hint">
-              Targets are optional. Add sets to an exercise and the log form arrives pre-filled on
-              the day you train it, one set at a time — so reps can differ set to set.
-            </p>
-            <ol className="routine-exercise-list">
-              {routine.exercises.map((entry, index) => {
-                const equipment = equipmentLabel(entry.exerciseTypeId)
-                const isBodyweight = isBodyweightExercise(entry.exerciseTypeId)
-                const targets = entry.targets ?? []
-                const name = exerciseName(entry.exerciseTypeId)
-                return (
-                  <li key={entry.exerciseTypeId}>
-                    <div className="routine-exercise-head">
-                    <span className="routine-exercise-index">{index + 1}</span>
-                    <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
-                    <span className="routine-exercise-name">
-                      {exerciseName(entry.exerciseTypeId)}
-                      {equipment && <span className="equipment-badge">{equipment}</span>}
-                    </span>
+              {routine.exercises.length === 0 ? (
+                <div className="empty">
+                  <ListIcon />
+                  <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
+                </div>
+              ) : (
+                <>
+                <p className="setting-hint routine-targets-hint">
+                  Targets are optional. Add sets to an exercise and the log form arrives pre-filled on
+                  the day you train it, one set at a time — so reps can differ set to set.
+                </p>
+                <ol className="routine-exercise-list">
+                  {routine.exercises.map((entry, index) => {
+                    const equipment = equipmentLabel(entry.exerciseTypeId)
+                    const isBodyweight = isBodyweightExercise(entry.exerciseTypeId)
+                    const targets = entry.targets ?? []
+                    const name = exerciseName(entry.exerciseTypeId)
+                    return (
+                      <li key={entry.exerciseTypeId}>
+                        <div className="routine-exercise-head">
+                        <span className="routine-exercise-index">{index + 1}</span>
+                        <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
+                        <span className="routine-exercise-name">
+                          {exerciseName(entry.exerciseTypeId)}
+                          {equipment && <span className="equipment-badge">{equipment}</span>}
+                        </span>
 
-                    </div>
+                        </div>
 
-                    {/* Up/down rather than drag-and-drop — touch never fires HTML5 `dragstart`. */}
-                    <span className="routine-exercise-actions">
-                      <button
-                        type="button"
-                        className="icon-button"
-                        data-move={`${entry.exerciseTypeId}:-1`}
-                        disabled={index === 0}
-                        onClick={() => handleMove(index, -1)}
-                        aria-label={`Move ${exerciseName(entry.exerciseTypeId)} up`}
-                      >
-                        <ChevronUpIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        data-move={`${entry.exerciseTypeId}:1`}
-                        disabled={index === routine.exercises.length - 1}
-                        onClick={() => handleMove(index, 1)}
-                        aria-label={`Move ${exerciseName(entry.exerciseTypeId)} down`}
-                      >
-                        <ChevronDownIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        onClick={() => removeRoutineExercise(routine.id, entry.exerciseTypeId)}
-                        aria-label={`Remove ${exerciseName(entry.exerciseTypeId)}`}
-                      >
-                        <XIcon />
-                      </button>
-                    </span>
+                        {/* Up/down rather than drag-and-drop — touch never fires HTML5 `dragstart`. */}
+                        <span className="routine-exercise-actions">
+                          <button
+                            type="button"
+                            className="icon-button"
+                            data-move={`${entry.exerciseTypeId}:-1`}
+                            disabled={index === 0}
+                            onClick={() => handleMove(index, -1)}
+                            aria-label={`Move ${exerciseName(entry.exerciseTypeId)} up`}
+                          >
+                            <ChevronUpIcon />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            data-move={`${entry.exerciseTypeId}:1`}
+                            disabled={index === routine.exercises.length - 1}
+                            onClick={() => handleMove(index, 1)}
+                            aria-label={`Move ${exerciseName(entry.exerciseTypeId)} down`}
+                          >
+                            <ChevronDownIcon />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => removeRoutineExercise(routine.id, entry.exerciseTypeId)}
+                            aria-label={`Remove ${exerciseName(entry.exerciseTypeId)}`}
+                          >
+                            <XIcon />
+                          </button>
+                        </span>
 
-                    {/* Nothing until asked: an unprescribed exercise shows only the button. */}
-                    <div className="routine-targets">
-                      {targets.length > 0 && (
-                        <ol className="routine-target-list">
-                          <li className="routine-target-head" aria-hidden="true">
-                            <span className="routine-target-index" />
-                            <span className="stencil field-label">Reps</span>
-                            <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
-                            <span className="routine-target-spacer" />
-                          </li>
+                        {/* Nothing until asked: an unprescribed exercise shows only the button. */}
+                        <div className="routine-targets">
+                          {targets.length > 0 && (
+                            <ol className="routine-target-list">
+                              <li className="routine-target-head" aria-hidden="true">
+                                <span className="routine-target-index" />
+                                <span className="stencil field-label">Reps</span>
+                                <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
+                                <span className="routine-target-spacer" />
+                              </li>
 
-                          {targets.map((target, targetIndex) => (
-                            <li key={targetIndex} className="routine-target-row">
-                              <span className="routine-target-index">{targetIndex + 1}</span>
-                              <TargetField
-                                key={`reps:${target.reps ?? ''}`}
-                                ariaLabel={`${name}, set ${targetIndex + 1} reps`}
-                                value={target.reps === undefined ? '' : String(target.reps)}
-                                step={1}
-                                min={1}
-                                onCommit={(raw) => commitTarget(entry, targetIndex, 'reps', raw)}
-                              />
-                              <TargetField
-                                key={`weight:${target.weight ?? ''}:${unit}`}
-                                ariaLabel={`${name}, set ${targetIndex + 1} weight in ${unit}`}
-                                value={target.weight === undefined ? '' : formatNumber(toDisplayWeight(target.weight, unit))}
-                                step={weightStep(unit)}
-                                min={0}
-                                onCommit={(raw) => commitTarget(entry, targetIndex, 'weight', raw)}
-                              />
-                              <button
-                                type="button"
-                                className="icon-button"
-                                onClick={() => removeRoutineTargetSet(routine.id, entry.exerciseTypeId, targetIndex)}
-                                aria-label={`Remove set ${targetIndex + 1} of ${name}`}
-                              >
-                                <XIcon />
-                              </button>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
+                              {targets.map((target, targetIndex) => (
+                                <li key={targetIndex} className="routine-target-row">
+                                  <span className="routine-target-index">{targetIndex + 1}</span>
+                                  <TargetField
+                                    key={`reps:${target.reps ?? ''}`}
+                                    ariaLabel={`${name}, set ${targetIndex + 1} reps`}
+                                    value={target.reps === undefined ? '' : String(target.reps)}
+                                    step={1}
+                                    min={1}
+                                    onCommit={(raw) => commitTarget(entry, targetIndex, 'reps', raw)}
+                                  />
+                                  <TargetField
+                                    key={`weight:${target.weight ?? ''}:${unit}`}
+                                    ariaLabel={`${name}, set ${targetIndex + 1} weight in ${unit}`}
+                                    value={target.weight === undefined ? '' : formatNumber(toDisplayWeight(target.weight, unit))}
+                                    step={weightStep(unit)}
+                                    min={0}
+                                    onCommit={(raw) => commitTarget(entry, targetIndex, 'weight', raw)}
+                                  />
+                                  <button
+                                    type="button"
+                                    className="icon-button"
+                                    onClick={() => removeRoutineTargetSet(routine.id, entry.exerciseTypeId, targetIndex)}
+                                    aria-label={`Remove set ${targetIndex + 1} of ${name}`}
+                                  >
+                                    <XIcon />
+                                  </button>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
 
-                      <button
-                        type="button"
-                        className="btn is-quiet routine-target-add"
-                        onClick={() => addRoutineTargetSet(routine.id, entry.exerciseTypeId)}
-                      >
-                        <PlusIcon />
-                        Add set
-                      </button>
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-            </>
-          )}
+                          <button
+                            type="button"
+                            className="btn is-quiet routine-target-add"
+                            onClick={() => addRoutineTargetSet(routine.id, entry.exerciseTypeId)}
+                          >
+                            <PlusIcon />
+                            Add set
+                          </button>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+                </>
+              )}
 
-          {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
-          <label className="routine-add-field placard-footer">
-            Add an exercise
-            <select
-              className="control exercise-select"
-              value=""
-              onChange={(event) => {
-                if (event.target.value) addRoutineExercise(routine.id, event.target.value)
-              }}
-            >
-              <option value="" disabled>
-                Choose an exercise…
-              </option>
-              <ExerciseOptions exclude={addedIds} />
-            </select>
-          </label>
-        </section>
-      </div>
+              {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
+              <label className="routine-add-field placard-footer">
+                Add an exercise
+                <select
+                  className="control exercise-select"
+                  value=""
+                  onChange={(event) => {
+                    if (event.target.value) addRoutineExercise(routine.id, event.target.value)
+                  }}
+                >
+                  <option value="" disabled>
+                    Choose an exercise…
+                  </option>
+                  <ExerciseOptions exclude={addedIds} />
+                </select>
+              </label>
+            </section>
+          </div>
 
-      <div className="section-break">
-        {armedDelete ? (
-          <div className="routine-delete-confirm hazard-zone">
-            <span className="routine-delete-actions">
-              <button type="button" className="btn is-danger" onClick={handleDelete}>
+          <div className="section-break">
+            {armedDelete ? (
+              <div className="routine-delete-confirm hazard-zone">
+                <span className="routine-delete-actions">
+                  <button type="button" className="btn is-danger" onClick={handleDelete}>
+                    Delete routine
+                  </button>
+                  <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(false)}>
+                    Cancel
+                  </button>
+                </span>
+                <p className="setting-hint is-warning">
+                  {plannedCount > 0
+                    ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared. Workouts you've already logged keep their sets.`
+                    : "This can't be undone."}
+                </p>
+              </div>
+            ) : (
+              <button type="button" className="btn is-danger-quiet routine-delete-trigger" onClick={() => setArmedDelete(true)}>
                 Delete routine
               </button>
-              <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(false)}>
-                Cancel
-              </button>
-            </span>
-            <p className="setting-hint is-warning">
-              {plannedCount > 0
-                ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared. Workouts you've already logged keep their sets.`
-                : "This can't be undone."}
-            </p>
+            )}
           </div>
-        ) : (
-          <button type="button" className="btn is-danger-quiet routine-delete-trigger" onClick={() => setArmedDelete(true)}>
-            Delete routine
-          </button>
-        )}
+        </div>
       </div>
     </main>
   )

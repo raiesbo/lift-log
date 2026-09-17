@@ -1,11 +1,18 @@
 /*
  * A closed group is one line of an index, not a section of its own, so the groups sit tighter
  * than the page's ordinary interval — the run reads as a single list rather than seven boxes.
+ * Only the row interval tightens: the gap *between* tracks is the rack's, shared with every
+ * other page, and narrowing it here would pull the library's two columns off that grid.
  */
-.exercise-library-groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.exercise-library-columns {
+  gap: var(--space-3) var(--space-5);
+}
+
+/* `wide` — see the breakpoint registry. */
+@media (min-width: 980px) {
+  .exercise-library-columns > .page-column {
+    gap: var(--space-3);
+  }
 }
 
 details.exercise-library-group {

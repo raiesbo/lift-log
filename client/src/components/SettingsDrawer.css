@@ -19,12 +19,15 @@
   top: 0;
   bottom: 0;
   /*
-   * Anchor to the app column's right edge, not the screen's, on wide viewports. `100%` (the
-   * fixed-position containing block) rather than `100vw` deliberately: 100vw includes the
-   * scrollbar gutter, which `scrollbar-gutter: stable` now makes permanent, so using it would
-   * sit the drawer half a gutter off the column on every classic-scrollbar platform.
+   * Anchor to the shell's right edge, not the screen's, on wide viewports. `--shell-width` and
+   * not `--app-width`: the shell is the box the drawer overlays, and above `wide` it carries two
+   * measures rather than one, so anchoring to the single-column width would leave the drawer
+   * floating in the middle of the mat. `100%` (the fixed-position containing block) rather than
+   * `100vw` deliberately: 100vw includes the scrollbar gutter, which `scrollbar-gutter: stable`
+   * now makes permanent, so using it would sit the drawer half a gutter off the shell on every
+   * classic-scrollbar platform.
    */
-  right: max(0px, calc((100% - var(--app-width)) / 2));
+  right: max(0px, calc((100% - var(--shell-width)) / 2));
   z-index: 21;
   display: flex;
   flex-direction: column;

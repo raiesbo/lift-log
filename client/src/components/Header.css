@@ -1,3 +1,11 @@
+/*
+ * The side padding is `.page`'s gutter, and holding the two in step is the whole of the
+ * alignment law on a desktop: the shell hugs the rack, so a header on the page's gutter puts
+ * the brand on the first placard's left edge and the gear on the last one's right edge at every
+ * width. A `--space-6` desktop gutter shipped here briefly and misregistered the strip by 4px
+ * against every panel under it. There is deliberately no nav rail — four tabs do not need a
+ * second navigation model, and the sticky strip already works at both shell widths.
+ */
 .app-header {
   position: sticky;
   top: 0;

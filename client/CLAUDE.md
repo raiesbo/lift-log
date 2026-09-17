@@ -459,8 +459,30 @@ or font-size — only tokens.
   layout and top rule — which stacked its two columns and drew a hairline between each set. It is
   `.routine-exercise-list > li` now. A bare element selector in this namespace has to say how far down it means
   to reach.
-- `--app-width` (480px) is both the app column's width and the pages' `max-width`, so on a desktop the frame,
-  the header and every placard share one edge. It also anchors the settings drawer's right edge.
+- **Every width in the app is derived from `--app-width` (480px), and the derived one is `--measure`.** 480 is
+  the single-column shell; take out the frame's two hairlines and the page's two gutters and what is left is
+  `--measure` (438px), the width a placard is read at. That never changes: above `wide` the viewport buys a
+  second track of the same measure, never a wider one, which is what lets the calendar's square cells, the
+  readouts and every full-bleed negative-margin rule keep working untouched on a desktop.
+  `--shell-wide` is the rack made explicit — two measures, the gap, two gutters, the frame — and `--shell-width`
+  is whichever of the two applies. **Deriving the shell from the placards rather than picking a round ceiling is
+  what makes the one law this layout has structural**: the frame, the sign and every placard share an edge
+  because the page's content box *is* n measures and nothing else. A fixed `--shell-max: 1360px` shipped here
+  briefly and left History's sign 189px inside a frame that was bounding nothing.
+  `--shell-width` is also the only thing the settings drawer anchors to; these were one token doing three jobs
+  once, so widening the app silently moved the drawer.
+- **Pages are laid out with `.page-columns` and `.page-column`.** `.page-columns` is the rack; each
+  `.page-column` is one track's own stack, and it is `display: contents` below `wide` so the phone layout is the
+  DOM order untouched. That is also the constraint: **a track's panels have to be contiguous in the markup**,
+  because that order is still the order a phone reads them in. Independent stacks are the point — a plain grid
+  aligns siblings into shared rows, which is what left a thousand pixels of mat under History's calendar. A page
+  with one stack fills track 1 and leaves track 2 open rather than centring itself. See the breakpoint registry
+  at the top of `index.css` before adding any width query: there is **one** regime, `@media` on the viewport,
+  because the viewport sizes the shell and the shell sizes every page. Splitting it into viewport `@media` for
+  the shell and `@container` on `.page` for the tracks put two boxes and two sets of numbers behind one layout.
+- **The header's side padding is `.page`'s gutter**, and holding those in step is the whole of the desktop
+  alignment law: the shell hugs the rack, so a header on the page's gutter puts the brand on the first placard's
+  left edge and the gear on the last one's right edge at both shell widths.
 - **The brand mark is ink, not signal.** `scripts/brand.ts` holds the geometry — a loaded bar, machined
   corners, sleeve ends past the outermost plates — and every icon, the favicon, the Android monochrome
   layer and the header mark are emitted from it by `bun run generate-brand-assets`. The mark carries **no

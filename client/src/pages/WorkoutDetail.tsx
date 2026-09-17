@@ -94,17 +94,20 @@ function WorkoutDetail() {
           <h1>{isFutureDate ? formatWorkoutDate(date) : 'Not a day'}</h1>
         </div>
 
-        <div className="placard">
-          <div className="empty">
-            <CalendarIcon />
-            <p>
-              {isFutureDate
-                ? "That day hasn't happened yet — a future day is something you plan, not something you log."
-                : `“${date ?? ''}” isn't a date this log can show. Dates look like 2026-09-11.`}
-            </p>
-            <Link to={isFutureDate ? '/plan' : '/history'} className="btn">
-              {isFutureDate ? 'Plan a day' : 'Back to history'}
-            </Link>
+        {/* On the rack so the frame keeps the width it had on the day that did resolve. */}
+        <div className="page-columns">
+          <div className="placard">
+            <div className="empty">
+              <CalendarIcon />
+              <p>
+                {isFutureDate
+                  ? "That day hasn't happened yet — a future day is something you plan, not something you log."
+                  : `“${date ?? ''}” isn't a date this log can show. Dates look like 2026-09-11.`}
+              </p>
+              <Link to={isFutureDate ? '/plan' : '/history'} className="btn">
+                {isFutureDate ? 'Plan a day' : 'Back to history'}
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -125,113 +128,120 @@ function WorkoutDetail() {
         <h1>{formatWorkoutDate(date)}</h1>
       </div>
 
-      {/*
-        The form leads and the record follows. Below the session it grew *away* from the submit
-        button, landing the stamp — the whole confirmation vocabulary — off screen on a long day.
-        Ordinary `.control` fields rather than the Log page's readouts: that form is read at arm's
-        length between sets, this one is filled in afterwards from memory.
-      */}
-      <section className="placard day-log">
-        <h2>
-          Add a set <span className="title-qualifier">· {isToday ? 'today' : 'catching up'}</span>
-        </h2>
+      <div className="page-columns">
+        {/*
+          The form leads and the record follows. Below the session it grew *away* from the submit
+          button, landing the stamp — the whole confirmation vocabulary — off screen on a long day.
+          Ordinary `.control` fields rather than the Log page's readouts: that form is read at arm's
+          length between sets, this one is filled in afterwards from memory. On a rack the two
+          stand side by side, which holds the same property at any session length.
+        */}
+        <div className="page-column">
+          <section className="placard day-log">
+            <h2>
+              Add a set <span className="title-qualifier">· {isToday ? 'today' : 'catching up'}</span>
+            </h2>
 
-        <form className="day-log-form" noValidate onSubmit={handleSubmit}>
-          <div className="day-log-field">
-            <div className="day-log-field-head">
-              <label className="stencil field-label" htmlFor="day-log-exercise">
-                Exercise
-              </label>
-              {/* The Log page pairs its picker with this; without it the day page's only route
-                  into 83 entries is the native select. */}
-              <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
-                Browse all
-                <ChevronRightIcon />
-              </Link>
-            </div>
-            <span className="day-log-exercise">
-              <ExerciseImage exerciseTypeId={exerciseTypeId} size="sm" />
-              <select
-                id="day-log-exercise"
-                className="control exercise-select"
-                value={exerciseTypeId}
-                onChange={(event) => selectExercise(event.target.value)}
-              >
-                <ExerciseOptions />
-              </select>
-            </span>
-          </div>
+            <form className="day-log-form" noValidate onSubmit={handleSubmit}>
+              <div className="day-log-field">
+                <div className="day-log-field-head">
+                  <label className="stencil field-label" htmlFor="day-log-exercise">
+                    Exercise
+                  </label>
+                  {/* The Log page pairs its picker with this; without it the day page's only route
+                      into 83 entries is the native select. */}
+                  <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
+                    Browse all
+                    <ChevronRightIcon />
+                  </Link>
+                </div>
+                <span className="day-log-exercise">
+                  <ExerciseImage exerciseTypeId={exerciseTypeId} size="sm" />
+                  <select
+                    id="day-log-exercise"
+                    className="control exercise-select"
+                    value={exerciseTypeId}
+                    onChange={(event) => selectExercise(event.target.value)}
+                  >
+                    <ExerciseOptions />
+                  </select>
+                </span>
+              </div>
 
-          <div className="day-log-row">
-            <label className="day-log-field">
-              <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
-              <input
-                ref={weightInput}
-                className="control"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step={weightStep(unit)}
-                placeholder="—"
-                value={weight}
-                onChange={(event) => setWeight(event.target.value)}
-                aria-invalid={formError?.field === 'weight' || undefined}
+              <div className="day-log-row">
+                <label className="day-log-field">
+                  <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
+                  <input
+                    ref={weightInput}
+                    className="control"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step={weightStep(unit)}
+                    placeholder="—"
+                    value={weight}
+                    onChange={(event) => setWeight(event.target.value)}
+                    aria-invalid={formError?.field === 'weight' || undefined}
+                  />
+                </label>
+
+                <label className="day-log-field">
+                  <span className="stencil field-label">Reps</span>
+                  <input
+                    className="control"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step="1"
+                    placeholder="—"
+                    value={reps}
+                    onChange={(event) => setReps(event.target.value)}
+                    aria-invalid={formError?.field === 'reps' || undefined}
+                  />
+                </label>
+              </div>
+
+              {formError && (
+                <p className="field-error" role="alert">
+                  {formError.message}
+                </p>
+              )}
+
+              <button type="submit" className="btn is-primary day-log-submit">
+                Add set
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <div className="page-column">
+          <section className="placard" ref={sessionRef}>
+            {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
+            <h2>
+              Session
+              {loaded && sets.length > 0 && (
+                <span className="title-qualifier">· {countLabel(sets.length, 'set')}</span>
+              )}
+            </h2>
+
+            {exerciseGroups.length === 0 ? (
+              <div className="empty">
+                <CalendarIcon />
+                {/* An unread day and an empty one want different sentences. */}
+                <p>{loaded ? 'Nothing logged on this day yet — add the first set above.' : 'Reading this day…'}</p>
+              </div>
+            ) : (
+              <SessionSets
+                exerciseGroups={exerciseGroups}
+                onRemoveSet={handleRemoveSet}
+                onEditSet={handleEditSet}
+                onSelectExercise={selectAndFocus}
+                highlightId={flashedSetId}
               />
-            </label>
-
-            <label className="day-log-field">
-              <span className="stencil field-label">Reps</span>
-              <input
-                className="control"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                placeholder="—"
-                value={reps}
-                onChange={(event) => setReps(event.target.value)}
-                aria-invalid={formError?.field === 'reps' || undefined}
-              />
-            </label>
-          </div>
-
-          {formError && (
-            <p className="field-error" role="alert">
-              {formError.message}
-            </p>
-          )}
-
-          <button type="submit" className="btn is-primary day-log-submit">
-            Add set
-          </button>
-        </form>
-      </section>
-      <section className="placard" ref={sessionRef}>
-        {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
-        <h2>
-          Session
-          {loaded && sets.length > 0 && (
-            <span className="title-qualifier">· {countLabel(sets.length, 'set')}</span>
-          )}
-        </h2>
-
-        {exerciseGroups.length === 0 ? (
-          <div className="empty">
-            <CalendarIcon />
-            {/* An unread day and an empty one want different sentences. */}
-            <p>{loaded ? 'Nothing logged on this day yet — add the first set above.' : 'Reading this day…'}</p>
-          </div>
-        ) : (
-          <SessionSets
-            exerciseGroups={exerciseGroups}
-            onRemoveSet={handleRemoveSet}
-            onEditSet={handleEditSet}
-            onSelectExercise={selectAndFocus}
-            highlightId={flashedSetId}
-          />
-        )}
-      </section>
-
+            )}
+          </section>
+        </div>
+      </div>
     </main>
   )
 }

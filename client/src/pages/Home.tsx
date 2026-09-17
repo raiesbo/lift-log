@@ -152,138 +152,148 @@ function Home() {
     <main className="page">
       <LiveAnnouncer message={announcement} />
 
-      <section className="placard">
-        <h1>Log a set</h1>
+      <div className="page-columns">
+        {/* The form and the record it writes into share a track: the stamp has to land under the
+            button that fired it, which is the same reason the day route puts its form first. */}
+        <div className="page-column">
+          <section className="placard">
+            <h1>Log a set</h1>
 
-        <form className="log-form" noValidate onSubmit={handleSubmit}>
-          <div className="log-subject">
-            <div className="log-field-head">
-              <label className="stencil field-label" htmlFor="log-exercise">
-                Exercise
-              </label>
-              {/* The dropdown is the fast path for a movement you can name; the library is the one
-                  for a movement you have to recognise. */}
-              <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
-                Browse all
-                <ChevronRightIcon />
-              </Link>
-            </div>
+            <form className="log-form" noValidate onSubmit={handleSubmit}>
+              <div className="log-subject">
+                <div className="log-field-head">
+                  <label className="stencil field-label" htmlFor="log-exercise">
+                    Exercise
+                  </label>
+                  {/* The dropdown is the fast path for a movement you can name; the library is the one
+                      for a movement you have to recognise. */}
+                  <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
+                    Browse all
+                    <ChevronRightIcon />
+                  </Link>
+                </div>
 
-            <div className="exercise-field">
-              <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
-              <select
-                id="log-exercise"
-                className="control exercise-select"
-                value={exerciseTypeId}
-                onChange={(event) => selectExercise(event.target.value)}
-              >
-                <ExerciseOptions />
-              </select>
-            </div>
+                <div className="exercise-field">
+                  <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
+                  <select
+                    id="log-exercise"
+                    className="control exercise-select"
+                    value={exerciseTypeId}
+                    onChange={(event) => selectExercise(event.target.value)}
+                  >
+                    <ExerciseOptions />
+                  </select>
+                </div>
 
-            {lastSessionSets.length > 0 && lastSessionDate && (
-              <div className="last-session">
-                <span className="last-session-label">Last time ({formatShortDate(lastSessionDate)})</span>
-                <ul className="last-session-sets">
-                  {lastSessionSets.map((workoutSet) => (
-                    <li key={workoutSet.id}>
-                      {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit)} × {workoutSet.reps}
-                    </li>
-                  ))}
-                </ul>
+                {lastSessionSets.length > 0 && lastSessionDate && (
+                  <div className="last-session">
+                    <span className="last-session-label">Last time ({formatShortDate(lastSessionDate)})</span>
+                    <ul className="last-session-sets">
+                      {lastSessionSets.map((workoutSet) => (
+                        <li key={workoutSet.id}>
+                          {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit)} × {workoutSet.reps}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
+
+              <div className="log-entry">
+                <div className="log-form-row">
+                  <label className="log-field">
+                    <span className="stencil field-label">{weightFieldTerm(isBodyweight)}</span>
+                    <input
+                      ref={weightInput}
+                      className="readout log-field-input"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step={weightStep(unit)}
+                      placeholder="—"
+                      value={weight}
+                      onChange={(event) => setWeight(event.target.value)}
+                      aria-invalid={formError?.field === 'weight' || undefined}
+                    />
+                    <span className="log-field-unit">{unit}</span>
+                  </label>
+
+                  <label className="log-field">
+                    <span className="stencil field-label">Reps</span>
+                    <input
+                      className="readout log-field-input"
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      step="1"
+                      placeholder="—"
+                      value={reps}
+                      onChange={(event) => setReps(event.target.value)}
+                      aria-invalid={formError?.field === 'reps' || undefined}
+                    />
+                  </label>
+                </div>
+
+                {formError && (
+                  <p className="field-error" role="alert">
+                    {formError.message}
+                  </p>
+                )}
+
+                <button type="submit" className="btn is-primary log-submit">
+                  Add set
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="placard" ref={sessionRef}>
+            {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
+            <h2>
+              Today&apos;s workout
+              {todayLoaded && todaySets.length > 0 && (
+                <span className="title-qualifier">· {countLabel(todaySets.length, 'set')}</span>
+              )}
+            </h2>
+
+            {exerciseGroups.length === 0 ? (
+              <div className="empty">
+                <DumbbellIcon />
+                {/* A session still being read and one that is genuinely empty want different sentences. */}
+                <p>
+                  {todayLoaded
+                    ? 'Nothing logged yet — pick an exercise above and add your first set.'
+                    : 'Reading today…'}
+                </p>
+              </div>
+            ) : (
+              <SessionSets
+                exerciseGroups={exerciseGroups}
+                onRemoveSet={handleRemoveSet}
+                onEditSet={handleEditSet}
+                onSelectExercise={selectAndFocus}
+                highlightId={flashedSetId}
+                completedExerciseIds={completedExerciseIds}
+              />
             )}
+          </section>
+        </div>
+
+        {/* The day's checklist is the one thing you read rather than write, so on a rack it
+            stands beside the log instead of under it — and on a phone it stays where it was. */}
+        <div className="page-column">
+          <div className="section-break">
+            <TodayPlan
+              routine={todayRoutine}
+              routines={routines}
+              loaded={planLoaded}
+              progress={planState}
+              onSelect={selectFromPlan}
+              onApply={(routineId) => assignRoutine(todayISO(), routineId)}
+              onClear={() => unassignDate(todayISO())}
+            />
           </div>
-
-          <div className="log-entry">
-            <div className="log-form-row">
-              <label className="log-field">
-                <span className="stencil field-label">{weightFieldTerm(isBodyweight)}</span>
-                <input
-                  ref={weightInput}
-                  className="readout log-field-input"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step={weightStep(unit)}
-                  placeholder="—"
-                  value={weight}
-                  onChange={(event) => setWeight(event.target.value)}
-                  aria-invalid={formError?.field === 'weight' || undefined}
-                />
-                <span className="log-field-unit">{unit}</span>
-              </label>
-
-              <label className="log-field">
-                <span className="stencil field-label">Reps</span>
-                <input
-                  className="readout log-field-input"
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  step="1"
-                  placeholder="—"
-                  value={reps}
-                  onChange={(event) => setReps(event.target.value)}
-                  aria-invalid={formError?.field === 'reps' || undefined}
-                />
-              </label>
-            </div>
-
-            {formError && (
-              <p className="field-error" role="alert">
-                {formError.message}
-              </p>
-            )}
-
-            <button type="submit" className="btn is-primary log-submit">
-              Add set
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="placard" ref={sessionRef}>
-        {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
-        <h2>
-          Today&apos;s workout
-          {todayLoaded && todaySets.length > 0 && (
-            <span className="title-qualifier">· {countLabel(todaySets.length, 'set')}</span>
-          )}
-        </h2>
-
-        {exerciseGroups.length === 0 ? (
-          <div className="empty">
-            <DumbbellIcon />
-            {/* A session still being read and one that is genuinely empty want different sentences. */}
-            <p>
-              {todayLoaded
-                ? 'Nothing logged yet — pick an exercise above and add your first set.'
-                : 'Reading today…'}
-            </p>
-          </div>
-        ) : (
-          <SessionSets
-            exerciseGroups={exerciseGroups}
-            onRemoveSet={handleRemoveSet}
-            onEditSet={handleEditSet}
-            onSelectExercise={selectAndFocus}
-            highlightId={flashedSetId}
-            completedExerciseIds={completedExerciseIds}
-          />
-        )}
-      </section>
-
-      <div className="section-break">
-        <TodayPlan
-          routine={todayRoutine}
-          routines={routines}
-          loaded={planLoaded}
-          progress={planState}
-          onSelect={selectFromPlan}
-          onApply={(routineId) => assignRoutine(todayISO(), routineId)}
-          onClear={() => unassignDate(todayISO())}
-        />
+        </div>
       </div>
     </main>
   )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
+import MuscleSplit from '../components/MuscleSplit'
 import TrendCharts from '../components/TrendCharts'
 import { CalendarIcon } from '../components/icons'
 import { parseISODate, toISODate } from '../lib/date'
@@ -39,6 +40,7 @@ function History() {
     loadRecentActivity()
   }, [loadRecentActivity, bodyweight])
 
+  const hasActivity = activityByDate.size > 0
   const today = currentMonth()
   const viewedKey = monthKey(viewed.year, viewed.month)
   const canGoNext = viewedKey < monthKey(today.year, today.month)
@@ -69,39 +71,52 @@ function History() {
         <p>Every day you trained, and whether the numbers are moving.</p>
       </div>
 
-      {/* Rendered whether or not anything has been logged: every square up to today is the way
-          into that day's record, so hiding it on an empty log would hide the entry point from
-          exactly the person who needs it. */}
-      <section className="placard history-calendar">
-        <CalendarHeatmap
-          activityByDate={activityByDate}
-          year={viewed.year}
-          month={viewed.month}
-          canGoPrev={canGoPrev}
-          canGoNext={canGoNext}
-          onPrevMonth={handlePrevMonth}
-          onNextMonth={handleNextMonth}
-          /* Today routes to the Log page, not to the day page. Both can write to today, but
-             only one has the readouts, the plan checklist and the last-session card — sending a
-             tap on today to the lesser of two surfaces for the same date is a trap. */
-          onSelectDay={(date) => navigate(date === todayISO() ? '/' : `/history/${date}`)}
-        />
-      </section>
+      <div className="page-columns">
+        {/* What you trained: the month you can walk into, and the balance it came out at. The
+            split sits with the calendar rather than after the charts because it reads as a
+            summary of the same period, and because a rack of two tracks wants the tallest panel
+            paired with the shortest one. */}
+        <div className="page-column">
+          {/* Rendered whether or not anything has been logged: every square up to today is the
+              way into that day's record, so hiding it on an empty log would hide the entry point
+              from exactly the person who needs it. */}
+          <section className="placard history-calendar">
+            <CalendarHeatmap
+              activityByDate={activityByDate}
+              year={viewed.year}
+              month={viewed.month}
+              canGoPrev={canGoPrev}
+              canGoNext={canGoNext}
+              onPrevMonth={handlePrevMonth}
+              onNextMonth={handleNextMonth}
+              /* Today routes to the Log page, not to the day page. Both can write to today, but
+                 only one has the readouts, the plan checklist and the last-session card — sending
+                 a tap on today to the lesser of two surfaces for the same date is a trap. */
+              onSelectDay={(date) => navigate(date === todayISO() ? '/' : `/history/${date}`)}
+            />
+          </section>
 
-      <div className="page-group section-break">
-        {activityByDate.size === 0 ? (
-          <div className="placard">
-            <div className="empty">
-              <CalendarIcon />
-              <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
-              <Link to="/" className="btn">
-                Log your first set
-              </Link>
-            </div>
+          {hasActivity && <MuscleSplit activityByDate={activityByDate} />}
+        </div>
+
+        {/* Whether the numbers are moving. */}
+        <div className="page-column">
+          <div className="page-group section-break">
+            {hasActivity ? (
+              <TrendCharts activityByDate={activityByDate} />
+            ) : (
+              <div className="placard">
+                <div className="empty">
+                  <CalendarIcon />
+                  <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
+                  <Link to="/" className="btn">
+                    Log your first set
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
-        ) : (
-          <TrendCharts activityByDate={activityByDate} />
-        )}
+        </div>
       </div>
     </main>
   )

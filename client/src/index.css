@@ -23,6 +23,38 @@
  *      temperature appears anywhere: no cool grey next to a warm one, no blue-white on bone.
  */
 
+/*
+ * BREAKPOINT REGISTRY
+ *
+ * Custom properties do not work inside a media query condition — `@media (min-width:
+ * var(--bp-wide))` is simply invalid — so these values have to be repeated as literals at every
+ * use site. This block is the single place they are *named* and justified; every query
+ * downstream cites its name in a comment so a grep for the name finds all of them.
+ *
+ * Responsive behaviour runs in two directions off one fixed number — `--measure`, the width a
+ * placard is read at — and the placard never changes size in either direction:
+ *
+ *   BELOW the shell — a phone-tightening sequence. 460 drops the header wordmark, 430 trims
+ *   History's calendar gutters, 400 reflows the routine editor's action row, 360 gives up the
+ *   header gutters before the tabs. 320px is supported.
+ *
+ *   ABOVE it — a second track of the same measure. The viewport buys another column; it never
+ *   buys a wider one.
+ *
+ *   wide 980px — the shell holds two measures side by side, and every page takes both.
+ *
+ * `wide` is derived rather than chosen. Two measures, the gap between them, the page's two
+ * gutters and the frame's two hairlines is `--shell-wide` (938px); 980 is that plus a gutter of
+ * mat on each side, so the frame is never flush against the screen edge. It sits deliberately
+ * clear of 768 and 834: two measures do not fit on a portrait tablet, and the layout that
+ * "fits" there is two columns *narrower* than the phone's one.
+ *
+ * There is one regime and it measures one box. These are `@media` on the viewport, because the
+ * viewport sizes the shell and the shell sizes every page. An earlier cut ran viewport `@media`
+ * for the shell and `@container` on `.page` for the tracks — two boxes and two sets of numbers
+ * behind a single layout, which is how the shell came to be 422px wider than anything in it.
+ */
+
 :root {
   /*
    * The mat and the placard, warm-neutral throughout. Every step holds R >= B, which is what
@@ -109,10 +141,31 @@
   --condensed: 'Barlow Condensed', 'Barlow', -apple-system, system-ui, sans-serif;
 
   /*
-   * Width of the centred app column — also anchors the settings drawer's right edge, so on a
-   * desktop the frame, the header and every placard share one edge.
+   * THE SINGLE-COLUMN SHELL, and the number every width in this system is derived from. 480px
+   * of shell is 438px of placard once the frame's two hairlines and the page's two gutters come
+   * out of it, and *that* is the measure: the width a placard is designed to be read at. It
+   * stays that width at every viewport — a wider screen buys another track, never a wider one.
+   * That is what lets the readout scale, the seven-column calendar's square cells and every
+   * full-bleed negative-margin rule keep working untouched above the phone: the box they live
+   * in never changes size.
    */
   --app-width: 480px;
+  --frame: 1px;
+  --measure: calc(var(--app-width) - 2 * var(--space-5) - 2 * var(--frame));
+  /*
+   * THE RACK, made explicit: two measures, the gap between them, the page's two gutters and the
+   * frame. Deriving the shell from the placards rather than picking a round ceiling is what
+   * makes the one law this layout has — the frame, the sign and every placard share an edge —
+   * structural instead of a cap restated per page. A fixed 1360 here left History's sign 189px
+   * inside a frame that was bounding nothing.
+   */
+  --shell-wide: calc(2 * var(--measure) + 3 * var(--space-5) + 2 * var(--frame));
+  /*
+   * How wide the shell actually is, and the *only* thing the settings drawer anchors to. These
+   * used to be one token doing three jobs — frame width, page max-width and drawer anchor — so
+   * widening the app silently moved the drawer. Redefined at `wide` below.
+   */
+  --shell-width: var(--app-width);
 
   /* ── Semantic: dark, the scene the product is designed for ─────────────────── */
   --mat: var(--mat-900);
@@ -241,9 +294,19 @@
   --heat-ink-low: var(--ink);
 }
 
+/*
+ * `wide` — the shell takes a second measure. This is the only place the shell's width changes,
+ * which is why the drawer's anchor expression never has to.
+ */
+@media (min-width: 980px) {
+  :root {
+    --shell-width: var(--shell-wide);
+  }
+}
+
 #root {
-  width: var(--app-width);
-  max-width: 100%;
+  width: 100%;
+  max-width: var(--shell-width);
   margin: 0 auto;
   border-inline: 1px solid var(--rule);
   min-height: 100svh;
@@ -354,10 +417,66 @@ input[type='number'] {
   gap: var(--space-5);
   flex-grow: 1;
   width: 100%;
-  max-width: var(--app-width);
+  max-width: var(--shell-width);
   margin: 0 auto;
   padding: var(--space-5) var(--space-5) var(--space-12);
   box-sizing: border-box;
+}
+
+/*
+ * THE RACK. The page's content box *is* n measures and the gaps between them — nothing is
+ * capped or centred inside it — so the sign, the panels and the frame land on one edge by
+ * construction. A page with only one stack fills track 1 and leaves track 2 open rather than
+ * centring itself, because a narrow placard bolted under the left end of a wide rack is
+ * coherent and a placard floating in the middle of one is not.
+ *
+ * `align-items: start` lets a short panel stay short. Where a track then ends higher than its
+ * neighbour the mat shows through, which is the correct result: these are panels bolted to a
+ * wall, not tiles that have to tessellate.
+ */
+.page-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+/*
+ * A track's own stack, and the one thing a grid cannot express without a wrapper: two tracks
+ * whose panels stack independently instead of aligning into shared rows. Row alignment is what
+ * left a thousand pixels of mat under History's calendar while the column beside it ran on.
+ *
+ * Below `wide` it is `display: contents`, so its panels are the page's own children in DOM
+ * order and the phone layout is untouched — which is also why a column's panels have to be
+ * contiguous in the markup: that order is still the order a phone reads them in.
+ */
+.page-column {
+  display: contents;
+}
+
+/* `wide` — two tracks. See the breakpoint registry. */
+@media (min-width: 980px) {
+  .page-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+
+  /*
+   * A section break is vertical-flow punctuation — it separates a panel from the one *above*
+   * it. At the head of a track there is nothing above, and the margin would only push one
+   * track's contents out of line with the other's. Deeper inside a track it still means what
+   * it means.
+   */
+  .page-columns > .section-break,
+  .page-columns > .page-column > .section-break:first-child {
+    margin-top: 0;
+  }
 }
 
 .page-head {
@@ -407,6 +526,8 @@ input[type='number'] {
   font-size: var(--text-sm);
   color: var(--ink-2);
   max-width: 46ch;
+  /* The measure is the cap; this only stops the last line arriving as a single orphaned word. */
+  text-wrap: pretty;
 }
 
 /*

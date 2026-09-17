@@ -89,178 +89,184 @@ function Plan() {
         <p>Days you've committed to, and the routines you build them from.</p>
       </div>
 
-      <section className="placard">
-        <h2>Scheduled</h2>
+      <div className="page-columns">
+        <div className="page-column">
+          <section className="placard">
+            <h2>Scheduled</h2>
 
-        {plannedDays.length === 0 ? (
-          <div className="empty">
-            <CalendarIcon />
-            {/* Waits for the read, as the Routines list below already did. Claiming an empty
-                schedule before the store has answered is the same defect the Log page had. */}
-            <p>
-              {!loaded
-                ? 'Reading your schedule…'
-                : routines.length === 0
-                  ? 'Nothing planned yet — build a routine below, then pick a day for it.'
-                  : 'Nothing planned yet — pick a routine and a day below.'}
-            </p>
-          </div>
-        ) : (
-          <ul className="planned-days">
-            {plannedDays.map((day) => {
-              const routine = routineForDay(routines, day)
-              return (
-                <li key={day.date}>
-                  <div className="planned-day-text">
-                    <span className="planned-day-date">
-                      {formatPlanDate(day.date)}
-                      {day.date === today && <span className="planned-day-today">Today</span>}
-                    </span>
-                    <span className="planned-day-routine">{routine?.name ?? 'Unknown routine'}</span>
-                    <span className="planned-day-exercises">
-                      {exerciseSummary(routine?.exercises.map((entry) => entry.exerciseTypeId) ?? [])}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={() => unassignDate(day.date)}
-                    aria-label={`Remove the plan for ${formatPlanDate(day.date)}`}
-                  >
-                    <XIcon />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-
-        {routines.length > 0 && (
-          <form className="assign-form placard-footer" onSubmit={handleAssign}>
-            <label>
-              Routine
-              <select
-                className="control exercise-select"
-                value={selectedRoutineId}
-                onChange={(event) => setAssignRoutineId(event.target.value)}
-              >
-                {routines.map((routine) => (
-                  <option key={routine.id} value={routine.id}>
-                    {routine.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Day
-              <input
-                className="control"
-                type="date"
-                min={today}
-                value={assignDate}
-                onChange={(event) => setAssignDate(event.target.value)}
-                required
-              />
-            </label>
-
-            <button type="submit" className="btn is-primary">
-              Plan this day
-            </button>
-          </form>
-        )}
-      </section>
-
-      {/* The library the schedule draws from — a step back from it, not a peer. */}
-      <section className="placard section-break">
-        <h2>Routines</h2>
-
-        {loaded && routines.length === 0 && (
-          <div className="empty">
-            <ListIcon />
-            <p>No routines left — build one and you can drop it onto any day.</p>
-          </div>
-        )}
-
-        <ul className="routine-list">
-          {routines.map((routine) => {
-            const exerciseTypeIds = routine.exercises.map((entry) => entry.exerciseTypeId)
-            const plannedCount = plannedCountByRoutine.get(routine.id) ?? 0
-            return (
-              <RoutineRow
-                key={routine.id}
-                name={routine.name}
-                meta={exerciseSummary(exerciseTypeIds)}
-                exerciseTypeIds={exerciseTypeIds}
-                action={
-                  <Link
-                    to={`/plan/routines/${routine.id}`}
-                    className="icon-button"
-                    aria-label={`Edit ${routine.name}`}
-                  >
-                    {/* A pencil, not the list's usual right-chevron: the row's own chevron already means "expand". */}
-                    <PencilIcon />
-                  </Link>
-                }
-                footer={
-                  armedDelete === routine.id ? (
-                    <span className="routine-confirm hazard-zone">
-                      <button type="button" className="btn is-danger" onClick={() => handleDelete(routine.id)}>
-                        Delete
+            {plannedDays.length === 0 ? (
+              <div className="empty">
+                <CalendarIcon />
+                {/* Waits for the read, as the Routines list below already did. Claiming an empty
+                    schedule before the store has answered is the same defect the Log page had. */}
+                <p>
+                  {!loaded
+                    ? 'Reading your schedule…'
+                    : routines.length === 0
+                      ? 'Nothing planned yet — build a routine below, then pick a day for it.'
+                      : 'Nothing planned yet — pick a routine and a day below.'}
+                </p>
+              </div>
+            ) : (
+              <ul className="planned-days">
+                {plannedDays.map((day) => {
+                  const routine = routineForDay(routines, day)
+                  return (
+                    <li key={day.date}>
+                      <div className="planned-day-text">
+                        <span className="planned-day-date">
+                          {formatPlanDate(day.date)}
+                          {day.date === today && <span className="planned-day-today">Today</span>}
+                        </span>
+                        <span className="planned-day-routine">{routine?.name ?? 'Unknown routine'}</span>
+                        <span className="planned-day-exercises">
+                          {exerciseSummary(routine?.exercises.map((entry) => entry.exerciseTypeId) ?? [])}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => unassignDate(day.date)}
+                        aria-label={`Remove the plan for ${formatPlanDate(day.date)}`}
+                      >
+                        <XIcon />
                       </button>
-                      <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(null)}>
-                        Cancel
-                      </button>
-                      <span className="setting-hint is-warning">
-                        {plannedCount > 0
-                          ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared.`
-                          : 'This routine will be gone for good.'}
-                      </span>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn is-danger-quiet routine-delete"
-                      onClick={() => setArmedDelete(routine.id)}
-                    >
-                      <XIcon />
-                      Delete routine
-                    </button>
+                    </li>
                   )
-                }
-              />
-            )
-          })}
-        </ul>
+                })}
+              </ul>
+            )}
 
-        <div className="placard-footer">
-          {newName === null ? (
-            <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
-              + New routine
-            </button>
-          ) : (
-            <form className="new-routine-form" onSubmit={handleCreate}>
-              <input
-                className="control"
-                type="text"
-                placeholder="Push A"
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                autoFocus
-                required
-              />
-              <span className="new-routine-actions">
+            {routines.length > 0 && (
+              <form className="assign-form placard-footer" onSubmit={handleAssign}>
+                <label>
+                  Routine
+                  <select
+                    className="control exercise-select"
+                    value={selectedRoutineId}
+                    onChange={(event) => setAssignRoutineId(event.target.value)}
+                  >
+                    {routines.map((routine) => (
+                      <option key={routine.id} value={routine.id}>
+                        {routine.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Day
+                  <input
+                    className="control"
+                    type="date"
+                    min={today}
+                    value={assignDate}
+                    onChange={(event) => setAssignDate(event.target.value)}
+                    required
+                  />
+                </label>
+
                 <button type="submit" className="btn is-primary">
-                  Create
+                  Plan this day
                 </button>
-                <button type="button" className="btn is-quiet" onClick={() => setNewName(null)}>
-                  Cancel
-                </button>
-              </span>
-            </form>
-          )}
+              </form>
+            )}
+          </section>
         </div>
-      </section>
+
+        {/* The library the schedule draws from — a step back from it, not a peer. */}
+        <div className="page-column">
+          <section className="placard section-break">
+            <h2>Routines</h2>
+
+            {loaded && routines.length === 0 && (
+              <div className="empty">
+                <ListIcon />
+                <p>No routines left — build one and you can drop it onto any day.</p>
+              </div>
+            )}
+
+            <ul className="routine-list">
+              {routines.map((routine) => {
+                const exerciseTypeIds = routine.exercises.map((entry) => entry.exerciseTypeId)
+                const plannedCount = plannedCountByRoutine.get(routine.id) ?? 0
+                return (
+                  <RoutineRow
+                    key={routine.id}
+                    name={routine.name}
+                    meta={exerciseSummary(exerciseTypeIds)}
+                    exerciseTypeIds={exerciseTypeIds}
+                    action={
+                      <Link
+                        to={`/plan/routines/${routine.id}`}
+                        className="icon-button"
+                        aria-label={`Edit ${routine.name}`}
+                      >
+                        {/* A pencil, not the list's usual right-chevron: the row's own chevron already means "expand". */}
+                        <PencilIcon />
+                      </Link>
+                    }
+                    footer={
+                      armedDelete === routine.id ? (
+                        <span className="routine-confirm hazard-zone">
+                          <button type="button" className="btn is-danger" onClick={() => handleDelete(routine.id)}>
+                            Delete
+                          </button>
+                          <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(null)}>
+                            Cancel
+                          </button>
+                          <span className="setting-hint is-warning">
+                            {plannedCount > 0
+                              ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared.`
+                              : 'This routine will be gone for good.'}
+                          </span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn is-danger-quiet routine-delete"
+                          onClick={() => setArmedDelete(routine.id)}
+                        >
+                          <XIcon />
+                          Delete routine
+                        </button>
+                      )
+                    }
+                  />
+                )
+              })}
+            </ul>
+
+            <div className="placard-footer">
+              {newName === null ? (
+                <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
+                  + New routine
+                </button>
+              ) : (
+                <form className="new-routine-form" onSubmit={handleCreate}>
+                  <input
+                    className="control"
+                    type="text"
+                    placeholder="Push A"
+                    value={newName}
+                    onChange={(event) => setNewName(event.target.value)}
+                    autoFocus
+                    required
+                  />
+                  <span className="new-routine-actions">
+                    <button type="submit" className="btn is-primary">
+                      Create
+                    </button>
+                    <button type="button" className="btn is-quiet" onClick={() => setNewName(null)}>
+                      Cancel
+                    </button>
+                  </span>
+                </form>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
     </main>
   )
 }
