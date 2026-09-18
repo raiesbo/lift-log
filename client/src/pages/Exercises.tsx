@@ -34,6 +34,14 @@ function Exercises() {
     return new Set(group ? [group] : [])
   })
 
+  /*
+   * A shut `<details>` still holds its children in the DOM, and every card here inlines a drawing
+   * — so rendering all seven groups up front built ~1,700 SVG nodes to show seven closed rows.
+   * Grids are built on the first open and kept from then on: opening costs one group, reopening
+   * costs nothing, and the group the arrival seeds is mounted before the first paint.
+   */
+  const [builtGroups, setBuiltGroups] = useState<Set<MuscleGroup>>(openGroups)
+
   function toggleGroup(group: MuscleGroup, open: boolean) {
     setOpenGroups((current) => {
       const next = new Set(current)
@@ -41,6 +49,7 @@ function Exercises() {
       else next.delete(group)
       return next
     })
+    if (open) setBuiltGroups((current) => (current.has(group) ? current : new Set(current).add(group)))
   }
 
   return (
@@ -68,17 +77,19 @@ function Exercises() {
 
                 {/* The library selects and navigates; it never logs — which is what keeps
                     `getOrCreateWorkoutForDate` down to a single caller. */}
-                <ul className="exercise-library-grid">
-                  {exercises.map((exercise) => (
-                    <li key={exercise.id}>
-                      <Link className="exercise-library-card" to={`/?exercise=${encodeURIComponent(exercise.id)}`}>
-                        <ExerciseImage exerciseTypeId={exercise.id} size="lg" />
-                        <span className="exercise-library-name">{exercise.name}</span>
-                        <span className="equipment-badge">{EQUIPMENT_LABELS[exercise.equipment]}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                {builtGroups.has(group) && (
+                  <ul className="exercise-library-grid">
+                    {exercises.map((exercise) => (
+                      <li key={exercise.id}>
+                        <Link className="exercise-library-card" to={`/?exercise=${encodeURIComponent(exercise.id)}`}>
+                          <ExerciseImage exerciseTypeId={exercise.id} size="lg" />
+                          <span className="exercise-library-name">{exercise.name}</span>
+                          <span className="equipment-badge">{EQUIPMENT_LABELS[exercise.equipment]}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </details>
             ))}
           </div>

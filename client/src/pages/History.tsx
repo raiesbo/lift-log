@@ -1,15 +1,25 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
 import MuscleSplit from '../components/MuscleSplit'
-import TrendCharts from '../components/TrendCharts'
 import { CalendarIcon } from '../components/icons'
 import { parseISODate, toISODate } from '../lib/date'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
 import './History.css'
+
+/*
+ * The charting library is the single largest thing the app can load and this is the only page
+ * that draws with it, so it is split off even from this route's own chunk: the calendar — which
+ * is the navigation into every day — paints without waiting on it.
+ *
+ * No fallback, deliberately. This region is already empty for the first tick while the activity
+ * read comes back from Dexie, so an empty region here is the page's existing resting state
+ * rather than a new one, and a spinner would be a flash in a place that has none.
+ */
+const TrendCharts = lazy(() => import('../components/TrendCharts'))
 
 function currentMonth() {
   const now = new Date()
@@ -103,7 +113,9 @@ function History() {
         <div className="page-column">
           <div className="page-group section-break">
             {hasActivity ? (
-              <TrendCharts activityByDate={activityByDate} />
+              <Suspense fallback={null}>
+                <TrendCharts activityByDate={activityByDate} />
+              </Suspense>
             ) : (
               <div className="placard">
                 <div className="empty">

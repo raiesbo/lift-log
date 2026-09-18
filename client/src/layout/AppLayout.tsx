@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { Outlet, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import Header from '../components/Header'
 import SettingsDrawer from '../components/SettingsDrawer'
+import { warmRoutes } from '../lib/warmRoutes'
 import './AppLayout.css'
 
 function AppLayout() {
@@ -9,6 +10,10 @@ function AppLayout() {
   const navigationType = useNavigationType()
   const navigate = useNavigate()
   const settingsOpen = searchParams.has('settings')
+
+  // Every route but this shell and the Log page is a separate chunk; pull them in on idle so the
+  // split shows up as a smaller cold launch and never as a wait on the first tap of a tab.
+  useEffect(warmRoutes, [])
 
   // Popping is only right when the gear *pushed* an entry for this drawer. A cold deep-link to
   // /history?settings (POP) or the /settings redirect (REPLACE) has no entry of its own, and

@@ -8,7 +8,7 @@
  * white ground from an unexamined generator default, a mark using half the area its safe zone
  * allowed, and three different dark hexes for one ground. Presence is not correctness.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { MARK, MAT, SAFE_RADIUS, maxInkRadius } from './brand.ts'
@@ -41,6 +41,21 @@ if (failures.length === 0) {
   }
   for (const url of precached) {
     check(existsSync(join(dist, url)), `precached ${url} does not exist in dist/`)
+  }
+
+  /*
+   * The other direction, and it is the one code splitting made load-bearing. Every route but the
+   * Log page is its own chunk now, so a chunk the precache misses is not a slower first paint —
+   * it is a route that throws when tapped in a basement, and nothing else in the build fails.
+   * Only `.js` and `.css`: a `--sourcemap` build also emits `.map` files, which are debugging
+   * artefacts and have no business in an offline cache.
+   */
+  const shippedCode = readdirSync(join(dist, 'assets')).filter((file) => /\.(js|css)$/.test(file))
+  for (const file of shippedCode) {
+    check(
+      precached.includes(`assets/${file}`),
+      `assets/${file} is not precached — a split chunk outside workbox.globPatterns is a route that fails offline`,
+    )
   }
 
   const manifest = JSON.parse(readFileSync(join(dist, 'manifest.webmanifest'), 'utf8'))

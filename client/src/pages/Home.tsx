@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import LiveAnnouncer from '../components/LiveAnnouncer'
@@ -23,6 +24,9 @@ import { useSetLogger } from '../hooks/useSetLogger'
 import './Home.css'
 
 function Home() {
+  // Selected, not the whole store: an unselected `useWorkoutStore()` re-renders this page — the
+  // form, the plan and every logged row — on any change to any field it holds, including ones it
+  // does not read. `useShallow` compares the picked fields instead.
   const {
     todaySets,
     todayLoaded,
@@ -34,7 +38,20 @@ function Home() {
     updateSet,
     removeSet,
     loadLastSession,
-  } = useWorkoutStore()
+  } = useWorkoutStore(
+    useShallow((state) => ({
+      todaySets: state.todaySets,
+      todayLoaded: state.todayLoaded,
+      todayRoutine: state.todayRoutine,
+      lastSessionSets: state.lastSessionSets,
+      lastSessionDate: state.lastSessionDate,
+      loadToday: state.loadToday,
+      addSet: state.addSet,
+      updateSet: state.updateSet,
+      removeSet: state.removeSet,
+      loadLastSession: state.loadLastSession,
+    })),
+  )
   const unit = useSettingsStore((state) => state.unit)
   const routines = usePlanStore((state) => state.routines)
   const planLoaded = usePlanStore((state) => state.loaded)

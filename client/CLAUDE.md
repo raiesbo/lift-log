@@ -586,6 +586,52 @@ UI work:
 - Reuse the existing token system (see "Design system" above) for any new UI — polish comes from consistent
   spacing/color/motion applied everywhere, not one-off values in a single component.
 
+## Code splitting
+
+The Log page is the cold-launch surface and everything else is a separate chunk. Adding a page
+means adding a split route, not an import at the top of `router.tsx`.
+
+- **`src/router.tsx` splits every route but the index.** They use react-router's own `lazy`
+  (`lazy: async () => ({ Component: (await import('./pages/X')).default })`), not `React.lazy`:
+  the data router holds the current page on screen until the chunk resolves, so a navigation
+  never paints a spinner where a page was. Home is eager because it is `start_url`, every
+  launcher shortcut and every resume.
+- **`src/lib/warmRoutes.ts` pulls the chunks in on idle**, one per idle slice, called once from
+  `AppLayout`. Splitting alone would only *move* the cost to the first tap on a tab, mid-set.
+  The order is deliberate — parsing a chunk is not interruptible once it starts, so the charting
+  library, which is larger than every other chunk put together, goes last. Failures are
+  swallowed: offline before workbox finished precaching is a normal state, and the route's own
+  `lazy` refetches.
+- **`TrendCharts` is split out of the History chunk as well**, because Recharts is the single
+  largest thing the app can load and the calendar — which is the way into every day — must not
+  wait on it. Its Suspense fallback is `null` on purpose: that region is already empty for the
+  first tick while the activity read returns from Dexie.
+- **`SettingsDrawerBody` is split from `SettingsDrawer`**, so backup, restore and the whole sync
+  client load with the drawer rather than with the app. The shell (backdrop, panel, head, slide)
+  stays eager — it is what the gear animates on the first tap — and the body is mounted on first
+  open and *kept* mounted, because the drawer takes 0.25s to slide shut and has to be showing
+  its contents the whole way out.
+- **The split is safe offline only because workbox globs `**/*.js`** — every chunk is precached
+  like the old single bundle was, and a chunk the precache misses is not a slower first paint but
+  a route that throws when tapped in a basement. `check:pwa` asserts it **both ways** now: every
+  precached URL exists in `dist/`, and every emitted `assets/*.{js,css}` is in the precache.
+  Verified end to end by killing the origin after the worker installed — cold start, every split
+  route, the drawer and the 378KB charts chunk all served from `cache-storage`.
+- `bun run build` no longer prints a chunk-size warning. If it starts again, something large has
+  landed back on the launch path.
+- **`vite.config.ts` preloads three fonts** (Barlow 400/600, Barlow Condensed 700) from a small
+  plugin that reads their hashed names out of the bundle. Without it the browser cannot know a
+  font exists until it has fetched *and parsed* the stylesheet declaring it, so a cold first load
+  paints its opening frame in the fallback grotesque. The other three faces are reached further
+  in and are left to normal discovery.
+- **The exercise drawings stay on the launch path, and that is correct.** The Log page's picker
+  shows one at first paint, so deferring them would make the primary surface pop its illustration
+  in. They are ~100KB of markup that gzips to ~10KB, and they are why the `Exercises` route chunk
+  is only 2KB — the art is already in the launch chunk it shares.
+- **The exercise library builds a group's grid on first open, not at mount.** A shut `<details>`
+  still holds its children, and every card inlines a drawing — rendering all seven groups up
+  front built ~2,500 DOM nodes to show seven closed rows. It is 127 at rest now.
+
 ## PWA
 
 - Configured via the `VitePWA` plugin in `vite.config.ts` (`registerType: 'autoUpdate'`, `generateSW` strategy —

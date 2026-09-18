@@ -1,13 +1,8 @@
-import { useEffect, useRef } from 'react'
-import { syncConfigured } from '../lib/api'
-import { useSettingsStore } from '../store/settingsStore'
-import BodyweightSetting from './BodyweightSetting'
-import DataSettings from './DataSettings'
-import SyncSettings from './SyncSettings'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { XIcon } from './icons'
-import ThemeSetting from './ThemeSetting'
-import UnitSetting from './UnitSetting'
 import './SettingsDrawer.css'
+
+const SettingsDrawerBody = lazy(() => import('./SettingsDrawerBody'))
 
 interface SettingsDrawerProps {
   open: boolean
@@ -16,7 +11,14 @@ interface SettingsDrawerProps {
 
 function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const drawerRef = useRef<HTMLElement>(null)
-  const unit = useSettingsStore((state) => state.unit)
+  /*
+   * Mounted on the first open and kept mounted from then on — the drawer takes 0.25s to slide
+   * shut and has to be showing its contents the whole way out. `warmRoutes` has normally pulled
+   * the chunk in on idle long before the gear is tapped, so the fallback is a frame that in
+   * practice never renders; a placeholder there would be a flash, not a reassurance.
+   */
+  const [bodyMounted, setBodyMounted] = useState(false)
+  if (open && !bodyMounted) setBodyMounted(true)
 
   useEffect(() => {
     if (!open) return
@@ -64,34 +66,11 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         </header>
 
         <div className="settings-drawer-body">
-          <section>
-            <h3>Units</h3>
-            <UnitSetting />
-          </section>
-
-          <section>
-            <h3>Bodyweight</h3>
-            {/* Keyed on the unit so a toggle re-seeds the field by remounting rather than by
-                writing state from an effect. */}
-            <BodyweightSetting key={unit} />
-          </section>
-
-          <section>
-            <h3>Appearance</h3>
-            <ThemeSetting />
-          </section>
-
-          {syncConfigured() && (
-            <section>
-              <h3>Account</h3>
-              <SyncSettings />
-            </section>
+          {bodyMounted && (
+            <Suspense fallback={null}>
+              <SettingsDrawerBody />
+            </Suspense>
           )}
-
-          <section>
-            <h3>Data</h3>
-            <DataSettings />
-          </section>
         </div>
       </aside>
     </>

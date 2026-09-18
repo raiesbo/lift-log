@@ -36,7 +36,8 @@
  *
  *   BELOW the shell — a phone-tightening sequence. 460 drops the header wordmark, 430 trims
  *   History's calendar gutters, 400 reflows the routine editor's action row, 360 gives up the
- *   header gutters before the tabs. 320px is supported.
+ *   header gutters and both its outer gaps before the tabs. 320px is supported, and is measured:
+ *   the strip has overflowed it twice, so check `scrollWidth` at 320 after touching the header.
  *
  *   ABOVE it — a second track of the same measure. The viewport buys another column; it never
  *   buys a wider one.

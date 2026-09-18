@@ -124,16 +124,22 @@
  * Dropping the wordmark isn't enough at 320px — four tabs plus the gear still overflowed and
  * the whole page scrolled sideways. The gutters and the gaps give way before the tabs do,
  * since each tab keeps its own 40px-tall target.
+ *
+ * Every number here is spent to buy the strip 20px, because the strip was 13px over at 320
+ * again and the page scrolled sideways for the second time. What is deliberately *not* spent:
+ * the nav's own 4px gap, which is the only dead space between two adjacent 40px targets — four
+ * destinations packed edge to edge is a mistap on the device this is used on. The header's
+ * gutter falls under the page's here, and below 460 it already had.
  */
 @media (max-width: 360px) {
   .app-header {
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
   }
 
   .app-header-nav {
     gap: var(--space-1);
-    margin-right: var(--space-2);
+    margin-right: var(--space-1);
   }
 }
 

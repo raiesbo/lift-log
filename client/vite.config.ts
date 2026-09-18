@@ -1,13 +1,55 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { VitePWA } from "vite-plugin-pwa";
+
+// The faces the first screen is set in: body prose, the h1 and the readouts, and the condensed
+// cut every label, nav tab and button wears. The other three (Barlow 500 and 700, Barlow
+// Condensed 600) are reached further in and are left to be discovered normally.
+const PRELOADED_FONTS = ["barlow-400", "barlow-600", "barlow-condensed-700"];
+
+/**
+ * Preloads those three from `index.html`.
+ *
+ * Without it the browser cannot know a font exists until it has fetched *and parsed* the
+ * stylesheet that declares it, so on a cold first load the lettering starts a round trip behind
+ * the CSS and the app paints its opening frame in the fallback grotesque. The filenames are
+ * content-hashed, so they have to be read out of the bundle rather than written down here.
+ */
+function preloadFonts(): Plugin {
+  return {
+    name: "lift-log:preload-fonts",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        const fonts = Object.keys(ctx.bundle ?? {}).filter((file) =>
+          PRELOADED_FONTS.some((name) => file.includes(`/${name}-`) && file.endsWith(".woff2")),
+        );
+
+        return fonts.map((file) => ({
+          tag: "link",
+          attrs: {
+            rel: "preload",
+            as: "font",
+            type: "font/woff2",
+            href: `/${file}`,
+            // Fonts are fetched in CORS mode whatever their origin, so a preload without this
+            // is a second, uncredited fetch of the same file rather than a warm cache hit.
+            crossorigin: "anonymous",
+          },
+          injectTo: "head-prepend" as const,
+        }));
+      },
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
+    preloadFonts(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,
