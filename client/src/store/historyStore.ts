@@ -45,6 +45,12 @@ interface HistoryState {
   activityByDate: Map<string, DailyActivity>
   rangeStart: string | null
   hasMoreActivity: boolean
+  /**
+   * The activity read was refused rather than empty. This one matters more than it looks: with no
+   * flag, History renders "No workouts logged yet — log today's first set" over a full log it
+   * simply could not open, which is a worse answer than saying nothing.
+   */
+  activityFailed: boolean
   loadRecentActivity: () => Promise<void>
   loadMoreActivity: () => Promise<void>
 
@@ -57,6 +63,8 @@ interface HistoryState {
   daySets: WorkoutSet[]
   /** Separates "still reading" from "that day is empty"; the two want different screens. */
   dayLoaded: boolean
+  /** And this separates both from "couldn't read" — see `workoutStore.todayFailed`. */
+  dayFailed: boolean
   loadDay: (date: string) => Promise<void>
   /** Resolves with the new set's id so the day page can flash the row, exactly as the Log page does. */
   addDaySet: (exerciseTypeId: string, values: SetValues) => Promise<string | undefined>
@@ -73,25 +81,33 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   activityByDate: new Map(),
   rangeStart: null,
   hasMoreActivity: false,
+  activityFailed: false,
 
   loadRecentActivity: async () => {
     const requestId = ++activityRequestId
-    const end = toISODate(new Date())
-    // Recompute over whatever range is already loaded, not just the initial window — callers
-    // re-run this when the bodyweight setting changes, and collapsing back to six months would
-    // blank out any older month the user had paged in and is currently looking at.
-    const start = get().rangeStart ?? addMonths(end, -INITIAL_MONTHS)
-    const [activities, hasMoreActivity] = await Promise.all([
-      fetchActivityRange(start, end),
-      hasWorkoutsBefore(start),
-    ])
-    if (requestId !== activityRequestId) return
+    try {
+      const end = toISODate(new Date())
+      // Recompute over whatever range is already loaded, not just the initial window — callers
+      // re-run this when the bodyweight setting changes, and collapsing back to six months would
+      // blank out any older month the user had paged in and is currently looking at.
+      const start = get().rangeStart ?? addMonths(end, -INITIAL_MONTHS)
+      const [activities, hasMoreActivity] = await Promise.all([
+        fetchActivityRange(start, end),
+        hasWorkoutsBefore(start),
+      ])
+      if (requestId !== activityRequestId) return
 
-    set({
-      activityByDate: new Map(activities.map((activity) => [activity.date, activity])),
-      rangeStart: start,
-      hasMoreActivity,
-    })
+      set({
+        activityByDate: new Map(activities.map((activity) => [activity.date, activity])),
+        rangeStart: start,
+        hasMoreActivity,
+        activityFailed: false,
+      })
+    } catch {
+      // `activityByDate` is left alone for the same reason `loadToday` leaves `todaySets` alone:
+      // this reruns when the bodyweight setting changes, over a calendar already on screen.
+      set({ activityFailed: true })
+    }
   },
 
   loadMoreActivity: async () => {
@@ -121,16 +137,22 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   dayDate: null,
   daySets: [],
   dayLoaded: false,
+  dayFailed: false,
 
   loadDay: async (date) => {
     const requestId = ++dayRequestId
-    set({ dayDate: date, daySets: [], dayLoaded: false })
+    set({ dayDate: date, daySets: [], dayLoaded: false, dayFailed: false })
 
-    const workout = await findWorkoutByDate(date)
-    const sets = workout ? await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt') : []
-    if (requestId !== dayRequestId) return
+    try {
+      const workout = await findWorkoutByDate(date)
+      const sets = workout ? await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt') : []
+      if (requestId !== dayRequestId) return
 
-    set({ daySets: sets, dayLoaded: true })
+      set({ daySets: sets, dayLoaded: true })
+    } catch {
+      if (requestId !== dayRequestId) return
+      set({ dayLoaded: true, dayFailed: true })
+    }
   },
 
   addDaySet: async (exerciseTypeId, values) => {

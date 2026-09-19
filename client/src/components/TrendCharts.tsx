@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import ExerciseOptions from './ExerciseOptions'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { DailyActivity } from '../lib/dailyActivity'
+import { exerciseName } from '../lib/exerciseCatalog'
 import { formatShortDate } from '../lib/formatDate'
 import { countLabel } from '../lib/plural'
 import { bucketActivityByPeriod } from '../lib/trends'
@@ -24,6 +25,47 @@ const AXIS_TICK = { fill: 'var(--ink-2)', fontSize: 12 }
 // app honours in CSS. Read once at module load, like ExerciseOptions' capability check.
 const ANIMATE = !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
+interface SeriesRow {
+  /** The x value, already formatted — a week's start or a day. */
+  label: string
+  /** The y value with its unit, already formatted. */
+  value: string
+}
+
+/**
+ * The same series as a table, for a reader who is not getting the picture.
+ *
+ * Recharts emits bare SVG with no accessible name, and the only way to read a value off one of
+ * these charts is a tooltip that opens on pointer hover. So all three were silent to a screen
+ * reader — and "whether the numbers are moving" is one of the three things PRODUCT.md says this
+ * app exists for, which made it the one real hole in an app that names every icon button.
+ *
+ * The fix is the one `MuscleSplit` already uses on its trough: **the figures are the content and
+ * the drawing restates them**, so the chart is marked `aria-hidden` and this carries the numbers.
+ * Two representations of one series, and a reader is never read the same number twice.
+ */
+function SeriesTable({ caption, valueHeading, rows }: { caption: string; valueHeading: string; rows: SeriesRow[] }) {
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">{valueHeading}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label}>
+            <th scope="row">{row.label}</th>
+            <td>{row.value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 interface TrendChartsProps {
   activityByDate: Map<string, DailyActivity>
 }
@@ -36,6 +78,23 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
   const weeklyTrend = useMemo(
     () => bucketActivityByPeriod(activities, 'week').map((p) => ({ ...p, volume: toDisplayWeight(p.volume, unit) })),
     [activities, unit],
+  )
+
+  const volumeRows = useMemo(
+    () =>
+      weeklyTrend.map((point) => ({
+        label: `Week of ${formatShortDate(point.periodStart)}`,
+        value: `${formatNumber(point.volume, 0)}${unit}`,
+      })),
+    [weeklyTrend, unit],
+  )
+  const frequencyRows = useMemo(
+    () =>
+      weeklyTrend.map((point) => ({
+        label: `Week of ${formatShortDate(point.periodStart)}`,
+        value: countLabel(point.workoutCount, 'workout'),
+      })),
+    [weeklyTrend],
   )
 
   const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
@@ -56,46 +115,62 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
 
   const isReps = progressMetric === 'reps'
   const progressTitle = isReps ? 'Max reps' : 'Max weight'
+  const progressRows = useMemo(
+    () =>
+      progressTrend.map((point) => ({
+        label: formatShortDate(point.date),
+        value: isReps ? countLabel(point.value, 'rep') : `${formatNumber(point.value)}${unit}`,
+      })),
+    [progressTrend, isReps, unit],
+  )
 
   return (
     <>
       <section className="placard trend-placard">
         <h2>Volume</h2>
-        <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={weeklyTrend}>
-            <CartesianGrid stroke="var(--rule)" vertical={false} />
-            <XAxis dataKey="periodStart" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-            <YAxis width={40} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelStyle={TOOLTIP_LABEL_STYLE}
-              itemStyle={{ color: 'var(--ink-2)' }}
-              labelFormatter={(value) => formatShortDate(String(value))}
-              // Already converted by `weeklyTrend`; this only rounds and names the unit.
-              formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, 'Volume']}
-            />
-            <Line type="monotone" dataKey="volume" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
-          </LineChart>
-        </ResponsiveContainer>
+        <SeriesTable caption="Total volume by week" valueHeading="Volume" rows={volumeRows} />
+        {/* The picture, restating the table above it — see `SeriesTable`. */}
+        <div aria-hidden="true">
+          <ResponsiveContainer width="100%" height={180}>
+            <LineChart data={weeklyTrend}>
+              <CartesianGrid stroke="var(--rule)" vertical={false} />
+              <XAxis dataKey="periodStart" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
+              <YAxis width={40} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                itemStyle={{ color: 'var(--ink-2)' }}
+                labelFormatter={(value) => formatShortDate(String(value))}
+                // Already converted by `weeklyTrend`; this only rounds and names the unit.
+                formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, 'Volume']}
+              />
+              <Line type="monotone" dataKey="volume" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </section>
 
       <section className="placard trend-placard">
         <h2>Frequency</h2>
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={weeklyTrend}>
-            <CartesianGrid stroke="var(--rule)" vertical={false} />
-            <XAxis dataKey="periodStart" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-            <YAxis width={28} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-            <Tooltip
-              contentStyle={TOOLTIP_STYLE}
-              labelStyle={TOOLTIP_LABEL_STYLE}
-              itemStyle={{ color: 'var(--ink-2)' }}
-              labelFormatter={(value) => formatShortDate(String(value))}
-              formatter={(value) => [countLabel(Number(value), 'workout'), 'Sessions']}
-            />
-            <Bar dataKey="workoutCount" fill="var(--ink-2)" radius={[1, 1, 0, 0]} isAnimationActive={ANIMATE} />
-          </BarChart>
-        </ResponsiveContainer>
+        <SeriesTable caption="Sessions trained by week" valueHeading="Sessions" rows={frequencyRows} />
+        {/* The picture, restating the table above it — see `SeriesTable`. */}
+        <div aria-hidden="true">
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={weeklyTrend}>
+              <CartesianGrid stroke="var(--rule)" vertical={false} />
+              <XAxis dataKey="periodStart" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
+              <YAxis width={28} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                itemStyle={{ color: 'var(--ink-2)' }}
+                labelFormatter={(value) => formatShortDate(String(value))}
+                formatter={(value) => [countLabel(Number(value), 'workout'), 'Sessions']}
+              />
+              <Bar dataKey="workoutCount" fill="var(--ink-2)" radius={[1, 1, 0, 0]} isAnimationActive={ANIMATE} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </section>
 
       <section className="placard trend-placard">
@@ -114,30 +189,40 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
         {progressTrend.length === 0 ? (
           <p className="trend-empty">No sets logged for this exercise yet.</p>
         ) : (
-          <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={progressTrend}>
-              <CartesianGrid stroke="var(--rule)" vertical={false} />
-              <XAxis dataKey="date" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-              <YAxis width={40} allowDecimals={!isReps} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={TOOLTIP_STYLE}
-                labelStyle={TOOLTIP_LABEL_STYLE}
-                itemStyle={{ color: 'var(--ink-2)' }}
-                labelFormatter={(value) => formatShortDate(String(value))}
-                formatter={(value) => [isReps ? `${value} reps` : `${value}${unit}`, progressTitle]}
-              />
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke="var(--ink)"
-                strokeWidth={2}
-                dot={{ r: 2.5, fill: 'var(--ink-2)' }}
-                // The one yellow left on this page: the point under the pointer is state.
-                activeDot={{ r: 4, fill: 'var(--signal)', stroke: 'none' }}
-                isAnimationActive={ANIMATE}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <>
+            <SeriesTable
+              caption={`${progressTitle} per day, ${exerciseName(exerciseTypeId)}`}
+              valueHeading={progressTitle}
+              rows={progressRows}
+            />
+            {/* The picture, restating the table above it — see `SeriesTable`. */}
+            <div aria-hidden="true">
+              <ResponsiveContainer width="100%" height={180}>
+                <LineChart data={progressTrend}>
+                  <CartesianGrid stroke="var(--rule)" vertical={false} />
+                  <XAxis dataKey="date" tickFormatter={formatShortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
+                  <YAxis width={40} allowDecimals={!isReps} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={TOOLTIP_STYLE}
+                    labelStyle={TOOLTIP_LABEL_STYLE}
+                    itemStyle={{ color: 'var(--ink-2)' }}
+                    labelFormatter={(value) => formatShortDate(String(value))}
+                    formatter={(value) => [isReps ? `${value} reps` : `${value}${unit}`, progressTitle]}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="var(--ink)"
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: 'var(--ink-2)' }}
+                    // The one yellow left on this page: the point under the pointer is state.
+                    activeDot={{ r: 4, fill: 'var(--signal)', stroke: 'none' }}
+                    isAnimationActive={ANIMATE}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </>
         )}
       </section>
     </>

@@ -14,6 +14,7 @@ import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
 import { countLabel } from '../lib/plural'
+import { READ_FAILED } from '../lib/storageError'
 import { weightFieldTerm, weightInputValue } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
@@ -30,6 +31,7 @@ function Home() {
   const {
     todaySets,
     todayLoaded,
+    todayFailed,
     todayRoutine,
     lastSessionSets,
     lastSessionDate,
@@ -42,6 +44,7 @@ function Home() {
     useShallow((state) => ({
       todaySets: state.todaySets,
       todayLoaded: state.todayLoaded,
+      todayFailed: state.todayFailed,
       todayRoutine: state.todayRoutine,
       lastSessionSets: state.lastSessionSets,
       lastSessionDate: state.lastSessionDate,
@@ -55,6 +58,7 @@ function Home() {
   const unit = useSettingsStore((state) => state.unit)
   const routines = usePlanStore((state) => state.routines)
   const planLoaded = usePlanStore((state) => state.loaded)
+  const planFailed = usePlanStore((state) => state.loadFailed)
   const loadPlan = usePlanStore((state) => state.loadPlan)
   // Planning today goes through `planStore` so the Plan page's schedule stays in step; it calls
   // `loadToday()` back into `workoutStore` for us.
@@ -81,6 +85,7 @@ function Home() {
     reps,
     setReps,
     formError,
+    writeError,
     weightInput,
     sessionRef,
     flashedSetId,
@@ -251,9 +256,12 @@ function Home() {
                   </label>
                 </div>
 
-                {formError && (
+                {/* One slot: validation refuses the numbers, a write failure refuses to keep
+                    them, and only one can be true at a time — the write is only attempted once
+                    validation has passed. */}
+                {(formError || writeError) && (
                   <p className="field-error" role="alert">
-                    {formError.message}
+                    {formError?.message ?? writeError}
                   </p>
                 )}
 
@@ -278,9 +286,11 @@ function Home() {
                 <DumbbellIcon />
                 {/* A session still being read and one that is genuinely empty want different sentences. */}
                 <p>
-                  {todayLoaded
-                    ? 'Nothing logged yet — pick an exercise above and add your first set.'
-                    : 'Reading today…'}
+                  {!todayLoaded
+                    ? 'Reading today…'
+                    : todayFailed
+                      ? READ_FAILED
+                      : 'Nothing logged yet — pick an exercise above and add your first set.'}
                 </p>
               </div>
             ) : (
@@ -304,6 +314,7 @@ function Home() {
               routine={todayRoutine}
               routines={routines}
               loaded={planLoaded}
+              failed={planFailed}
               progress={planState}
               onSelect={selectFromPlan}
               onApply={(routineId) => assignRoutine(todayISO(), routineId)}

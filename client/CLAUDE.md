@@ -387,16 +387,21 @@ or font-size — only tokens.
 - **Semantic tokens** — `--mat` (page ground), `--placard` (panel), `--placard-raised`, `--rule`,
   `--rule-row`, `--rule-strong`, `--ink` / `--ink-2` / `--ink-3`, `--signal`, `--signal-ink`, `--signal-line`,
   `--signal-wash`, `--hazard`, `--hazard-solid`, `--hazard-solid-hover`, `--shadow`, `--backdrop`, `--heat-0`…
-  `--heat-4` plus `--heat-ink-low` / `--heat-ink-high`.
+  `--heat-4` plus `--heat-ink-low` / `--heat-ink-high`, and `--inset-top` / `--inset-bottom` (see below).
 - **Three boundary weights, and they are not interchangeable.** `--rule` is a boundary you are meant to feel
   rather than see (placard edges, head strips, section rules). `--rule-row` divides rows that used to be
   separated by a border — it reads 2.79:1 on the placard in dark, where plain `--rule` reads 1.47:1 and the
   rows ran together. `--rule-strong` is a control edge (input borders, framed buttons). Promoting one to
   another's job is a defect this build already made once in each direction: a control-strength line around
   content, and a felt boundary asked to divide a list.
-- **Contrast is measured, not eyeballed.** `--ink-3` carries 11px field labels and must clear 4.5:1 against
-  *three* grounds (`--mat`, `--placard`, `--placard-raised`) in *both* themes; the tightest pair is currently
-  4.68:1. Re-run that check when touching the ramp — the raised fill is the one that fails first.
+- **Contrast is measured, not eyeballed, and the rule covers every token that sets text.** `--ink-3` carries
+  11px field labels and must clear 4.5:1 against *three* grounds (`--mat`, `--placard`, `--placard-raised`) in
+  *both* themes; the tightest pair is currently 4.68:1. Re-run that check when touching the ramp — the raised
+  fill is the one that fails first. **`--hazard` is subject to the same rule and was not checked against it for
+  a long time**: it writes warnings, field errors and the quiet-danger label, and in light it was `--hazard-600`
+  at 3.60:1 on `--mat` — the hazard zone's own fill — so the app's least legible text was the line explaining
+  what an armed delete was about to destroy. Light is `--hazard-700` (4.97:1) now. `--hazard-solid` keeps
+  `-600`, because a fill is measured by the ink on it (bone, 4.52:1) rather than by itself.
 - **Radii are machined**: 2/3/4px. The 14px radius this replaced was the rounded-card tracker the direction
   refuses. `--radius-full` survives only for genuinely circular marks.
 - **Two voices, and the split is load-bearing.** `--condensed` (Barlow Condensed) is the vinyl-cut signage
@@ -483,6 +488,17 @@ or font-size — only tokens.
 - **The header's side padding is `.page`'s gutter**, and holding those in step is the whole of the desktop
   alignment law: the shell hugs the rack, so a header on the page's gutter puts the brand on the first placard's
   left edge and the gear on the last one's right edge at both shell widths.
+- **`--inset-top` / `--inset-bottom` wrap `env(safe-area-inset-*)`, and they are not optional.** `index.html`
+  sets `viewport-fit=cover` with `apple-mobile-web-app-status-bar-style: black-translucent`, which hands the
+  web view the whole screen — that pairing is what lets `--mat` run unbroken under the status bar, and the
+  **ground** is meant to go there. The content is not, and for a long time it did: the sticky header's mark and
+  its four tabs sat behind the status bar on every notched iPhone, in the installed standalone PWA, which is
+  how PRODUCT.md says this app is opened. Three places read them — `.app-header`'s top gutter, `.page`'s foot
+  and the drawer's own head and foot. The header splits its `padding` into top/inline/bottom so the 460px and
+  360px queries, which touch only `padding-inline`, can't overwrite the inset. The foot takes
+  `max(var(--space-12), var(--inset-bottom))` rather than a sum: 48px already clears a 34px home indicator, so
+  adding them would spend 82px solving a solved problem. **Horizontal insets are deliberately absent** — the
+  manifest pins `orientation: portrait`, and the 360px sequence spends its gutters to the pixel.
 - **The brand mark is ink, not signal.** `scripts/brand.ts` holds the geometry — a loaded bar, machined
   corners, sleeve ends past the outermost plates — and every icon, the favicon, the Android monochrome
   layer and the header mark are emitted from it by `bun run generate-brand-assets`. The mark carries **no
@@ -695,6 +711,20 @@ means adding a split route, not an import at the top of `router.tsx`.
 - Zustand stores are a reactive cache over Dexie, not an independent source of truth: read initial state from
   Dexie, write through to Dexie on every mutation, and avoid holding state in a store that isn't also persisted.
   `syncStore` is the one deliberate exception — it holds remote session state, which has no Dexie row.
+- **Dexie fails soft too, and `lib/storageError.ts` is the only place that says so.** The "every call fails
+  soft" rule below was written for the network and left the *local* stores with no catch at all, which is the
+  worse half: a rejected write — a full quota, private browsing, an evicted store — threw out of an async event
+  handler, left the fields untouched and drew nothing, so tapping ADD SET in a basement was indistinguishable
+  from a tap that missed. Two rules now:
+  - **A refused write reports and keeps the input.** `useSetLogger` catches all three mutations, puts
+    `WRITE_FAILED` in the form's existing `.field-error` slot and announces it. **It must never clear the
+    fields on failure** — they are the only place those two numbers exist.
+  - **A refused read resolves rather than hanging, and says which it was.** `loadToday`, `loadPlan`, `loadDay`
+    and `loadRecentActivity` each set a `*Failed` flag beside their existing `*Loaded` one, because
+    "still reading", "nothing logged" and "couldn't look" are three different screens and the third used to
+    render as one of the first two — History told a user with six months of history to log their first set.
+    A failed *refresh* leaves the data already on screen alone; these re-run when the bodyweight setting
+    changes, over a live page.
 - Keep offline-first/installable PWA properties in mind for every feature — service worker caching strategy and
   manifest correctness matter as much as the UI.
 - **A sync server now exists (`../server/CLAUDE.md`), and it changes nothing about the rules above.** It holds an

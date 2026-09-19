@@ -152,6 +152,28 @@
    */
   --app-width: 480px;
   --frame: 1px;
+  /*
+   * THE SAFE AREA. `index.html` sets `viewport-fit=cover` and a translucent status bar, and that
+   * pairing is deliberate: it is what lets `--mat` run edge to edge under the system bars, so the
+   * ground is unbroken from the top of the screen. The *ground* is meant to go there. The content
+   * is not — without these the sticky header's mark and its four tabs sit under the status bar on
+   * every notched phone, in the installed standalone PWA, which is how this app is opened.
+   *
+   * Read at the three edges content actually reaches: the header's top, the page's foot, and the
+   * drawer's own top and foot. `env()` falls back to 0px wherever there is no inset, so these are
+   * inert in a desktop browser and on a phone without a cutout.
+   *
+   * The foot takes `max()` rather than a sum. The 48px page foot is already clear of a 34px home
+   * indicator, so adding the two would spend 82px to solve a problem that is solved; `max()` says
+   * what is actually required — the foot is never *less* than the inset — and holds if a later
+   * device asks for more.
+   *
+   * Horizontal insets are deliberately absent. The manifest pins `orientation: portrait`, so the
+   * installed app never meets a side cutout, and the 360px sequence below spends its gutters to
+   * the pixel — a `max()` there would silently undo the 20px it buys the header strip.
+   */
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
   --measure: calc(var(--app-width) - 2 * var(--space-5) - 2 * var(--frame));
   /*
    * THE RACK, made explicit: two measures, the gap between them, the page's two gutters and the
@@ -258,7 +280,19 @@
     --signal-line: var(--signal-700);
     --focus-ring: var(--signal-800);
     --signal-wash: rgba(181, 137, 0, 0.16);
-    --hazard: var(--hazard-600);
+    /*
+     * `--hazard-700`, not `-600`, and the reason is the Measured Contrast Rule finally being
+     * pointed at this ramp. `--hazard` is *text* — warnings, field errors, the quiet-danger
+     * label — and the light theme rendered it on three grounds without any of them being
+     * checked. On `--mat` it read 3.60:1, which is under AA for 13px body, and `--mat` is the
+     * hazard zone's own fill: the lowest-contrast text in the app was the sentence naming what
+     * an armed delete is about to destroy. `--hazard-700` clears 4.97:1 on mat, 6.59:1 on the
+     * placard and 5.86:1 on placard-raised, and R >= B still holds.
+     *
+     * Only the text token moves. `--hazard-solid` keeps `-600` for the commit button's fill,
+     * where bone on it reads 4.52:1 and the ink is the thing being measured, not the red.
+     */
+    --hazard: var(--hazard-700);
     --backdrop: rgba(40, 36, 28, 0.42);
     --shadow: 0 2px 6px rgba(40, 36, 28, 0.18);
     --heat-0: #eceae4;
@@ -285,7 +319,8 @@
   --signal-line: var(--signal-700);
   --focus-ring: var(--signal-800);
   --signal-wash: rgba(181, 137, 0, 0.16);
-  --hazard: var(--hazard-600);
+  /* See the media-query block above: `--hazard` is text, and `-600` failed AA on `--mat`. */
+  --hazard: var(--hazard-700);
   --backdrop: rgba(40, 36, 28, 0.42);
   --shadow: 0 2px 6px rgba(40, 36, 28, 0.18);
   --heat-0: #eceae4;
@@ -420,7 +455,7 @@ input[type='number'] {
   width: 100%;
   max-width: var(--shell-width);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-12);
+  padding: var(--space-5) var(--space-5) max(var(--space-12), var(--inset-bottom));
   box-sizing: border-box;
 }
 
@@ -1046,6 +1081,14 @@ input[aria-invalid='true'] {
   font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--ink-2);
+}
+
+/*
+ * `.page-head` is a flex column with its own gap, so the hint's top margin — which exists for the
+ * case where it follows a control directly — would be counted twice under a page's sign.
+ */
+.page-head > .setting-hint {
+  margin-top: 0;
 }
 
 .setting-hint.is-warning,

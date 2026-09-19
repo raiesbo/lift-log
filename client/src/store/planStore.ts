@@ -47,9 +47,19 @@ interface PlanState {
   routines: Routine[]
   plannedDays: PlannedDay[]
   loaded: boolean
+  /** The read was refused rather than empty — see `workoutStore.todayFailed`. */
+  loadFailed: boolean
+  /**
+   * The last write was refused. One flag for the whole store rather than one per action: the two
+   * pages that mutate a plan show one message each, and a routine editor that reported "couldn't
+   * reorder" separately from "couldn't rename" would be naming the call rather than the problem,
+   * which is the same on every path — this device will not hold the write.
+   */
+  writeFailed: boolean
 
   loadPlan: () => Promise<void>
-  createRoutine: (name: string) => Promise<string>
+  /** Resolves with the new routine's id, or `undefined` when the write was refused. */
+  createRoutine: (name: string) => Promise<string | undefined>
   renameRoutine: (id: string, name: string) => Promise<void>
   deleteRoutine: (id: string) => Promise<void>
   addRoutineExercise: (routineId: string, exerciseTypeId: string) => Promise<void>
@@ -72,18 +82,27 @@ export const usePlanStore = create<PlanState>((set) => ({
   routines: [],
   plannedDays: [],
   loaded: false,
+  loadFailed: false,
+  writeFailed: false,
 
   loadPlan: async () => {
     const requestId = ++planRequestId
-    if (!sweptPastWorkouts) {
-      sweptPastWorkouts = true
-      await prunePastEmptyWorkouts()
+    try {
+      if (!sweptPastWorkouts) {
+        // Left flagged even if the sweep is what threw: it is housekeeping, and retrying it on
+        // every navigation of a database that cannot be written is a full scan per page for no
+        // gain. The rows it would have removed are stale, not wrong.
+        sweptPastWorkouts = true
+        await prunePastEmptyWorkouts()
+      }
+
+      const [routines, plannedDays] = await Promise.all([readRoutines(), readPlannedDays()])
+      if (requestId !== planRequestId) return
+
+      set({ routines, plannedDays, loaded: true, loadFailed: false })
+    } catch {
+      set({ loaded: true, loadFailed: true })
     }
-
-    const [routines, plannedDays] = await Promise.all([readRoutines(), readPlannedDays()])
-    if (requestId !== planRequestId) return
-
-    set({ routines, plannedDays, loaded: true })
   },
 
   createRoutine: async (name) => {
@@ -97,8 +116,15 @@ export const usePlanStore = create<PlanState>((set) => ({
       updatedAt: now,
     }
 
-    await db.routines.add(routine)
-    set((state) => ({ routines: [...state.routines, routine].sort(byName) }))
+    try {
+      await db.routines.add(routine)
+    } catch {
+      // Returns nothing rather than the id, so the caller can't navigate into an editor for a
+      // routine that was never written.
+      set({ writeFailed: true })
+      return undefined
+    }
+    set((state) => ({ routines: [...state.routines, routine].sort(byName), writeFailed: false }))
     return routine.id
   },
 
@@ -110,16 +136,25 @@ export const usePlanStore = create<PlanState>((set) => ({
     planRequestId++
     // Strips the routine off *every* workout, past included: `backup.ts` rejects a workout
     // pointing at a routine the file doesn't contain.
-    const affectedDates = await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
-      const workouts = await db.workouts.where('routineId').equals(id).toArray()
-      for (const workout of workouts) await releaseWorkoutDay(workout.date)
-      await db.routines.delete(id)
-      return workouts.map((workout) => workout.date)
-    })
+    let affectedDates: string[]
+    try {
+      affectedDates = await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
+        const workouts = await db.workouts.where('routineId').equals(id).toArray()
+        for (const workout of workouts) await releaseWorkoutDay(workout.date)
+        await db.routines.delete(id)
+        return workouts.map((workout) => workout.date)
+      })
+    } catch {
+      // The transaction rolled back, so the routine and every plan pointing at it are still
+      // there — leaving the lists untouched is what keeps the screen true.
+      set({ writeFailed: true })
+      return
+    }
 
     set((state) => ({
       routines: state.routines.filter((routine) => routine.id !== id),
       plannedDays: state.plannedDays.filter((day) => day.routineId !== id),
+      writeFailed: false,
     }))
 
     if (affectedDates.includes(todayISO())) await useWorkoutStore.getState().loadToday()
@@ -211,7 +246,13 @@ export const usePlanStore = create<PlanState>((set) => ({
     if (date < todayISO()) return
     planRequestId++
 
-    const workout = await assignRoutineToDate(date, routineId)
+    let workout
+    try {
+      workout = await assignRoutineToDate(date, routineId)
+    } catch {
+      set({ writeFailed: true })
+      return
+    }
     // The routine went away under us — nothing was written, so don't claim the day either.
     if (!workout) return
 
@@ -220,6 +261,7 @@ export const usePlanStore = create<PlanState>((set) => ({
         ...state.plannedDays.filter((day) => day.date !== date),
         { date, workoutId: workout.id, routineId },
       ].sort((a, b) => a.date.localeCompare(b.date)),
+      writeFailed: false,
     }))
 
     await refreshTodayIfAffected(date)
@@ -227,8 +269,16 @@ export const usePlanStore = create<PlanState>((set) => ({
 
   unassignDate: async (date) => {
     planRequestId++
-    await releaseWorkoutDay(date)
-    set((state) => ({ plannedDays: state.plannedDays.filter((day) => day.date !== date) }))
+    try {
+      await releaseWorkoutDay(date)
+    } catch {
+      set({ writeFailed: true })
+      return
+    }
+    set((state) => ({
+      plannedDays: state.plannedDays.filter((day) => day.date !== date),
+      writeFailed: false,
+    }))
     await refreshTodayIfAffected(date)
   },
 }))
@@ -245,21 +295,32 @@ async function writeRoutine(
   change: (routine: Routine) => Routine,
 ): Promise<void> {
   planRequestId++
-  const updated = await db.transaction('rw', db.routines, async () => {
-    const current = await db.routines.get(id)
-    if (!current) return undefined
+  let updated: Routine | undefined
+  try {
+    updated = await db.transaction('rw', db.routines, async () => {
+      const current = await db.routines.get(id)
+      if (!current) return undefined
 
-    const next = change(current)
-    if (next === current) return undefined
+      const next = change(current)
+      if (next === current) return undefined
 
-    const result: Routine = { ...next, updatedAt: Date.now() }
-    await db.routines.put(result)
-    return result
-  })
+      const result: Routine = { ...next, updatedAt: Date.now() }
+      await db.routines.put(result)
+      return result
+    })
+  } catch {
+    // Seven of this store's mutations go through here, which is why the catch lives here rather
+    // than seven times over. The in-memory routine is left as it was, so the editor keeps showing
+    // what is actually stored rather than a change that did not land.
+    set(() => ({ writeFailed: true }))
+    return
+  }
   if (!updated) return
 
+  const result = updated
   set((state) => ({
-    routines: state.routines.map((routine) => (routine.id === id ? updated : routine)).sort(byName),
+    routines: state.routines.map((routine) => (routine.id === id ? result : routine)).sort(byName),
+    writeFailed: false,
   }))
 }
 

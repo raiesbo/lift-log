@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
 import { planDoneCount, type PlanExerciseProgress } from '../lib/planProgress'
 import { countLabel } from '../lib/plural'
+import { READ_FAILED } from '../lib/storageError'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
 import { CheckIcon, XIcon } from './icons'
@@ -13,6 +14,8 @@ interface TodayPlanProps {
   /** False until `planStore` has read. Without it this placard tells a user with six routines
    *  that they have none, on every resume — see `workoutStore.todayLoaded`. */
   loaded: boolean
+  /** The plan read was refused. Distinct from `!loaded`, which is still in progress. */
+  failed: boolean
   /** One entry per routine exercise, in routine order — see `lib/planProgress.ts`. */
   progress: PlanExerciseProgress[]
   onSelect: (exerciseTypeId: string) => void
@@ -20,7 +23,7 @@ interface TodayPlanProps {
   onClear: () => void
 }
 
-function TodayPlan({ routine, routines, loaded, progress, onSelect, onApply, onClear }: TodayPlanProps) {
+function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onApply, onClear }: TodayPlanProps) {
   if (!routine) {
     return (
       <section className="placard today-plan">
@@ -28,6 +31,8 @@ function TodayPlan({ routine, routines, loaded, progress, onSelect, onApply, onC
         <h2>Today&apos;s plan</h2>
         {!loaded ? (
           <p className="today-plan-prompt">Reading today&apos;s plan…</p>
+        ) : failed ? (
+          <p className="today-plan-prompt">{READ_FAILED}</p>
         ) : routines.length === 0 ? (
           <p className="today-plan-prompt">
             No plan for today. <Link to="/plan">Build a routine</Link> and you can start from it here.

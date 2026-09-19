@@ -6,6 +6,7 @@ import { CalendarIcon, ListIcon, PencilIcon, XIcon } from '../components/icons'
 import { exerciseName } from '../lib/exerciseCatalog'
 import { formatPlanDate } from '../lib/formatDate'
 import { countLabel } from '../lib/plural'
+import { READ_FAILED, WRITE_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
 import { routineForDay, usePlanStore } from '../store/planStore'
 import './Plan.css'
@@ -21,6 +22,8 @@ function Plan() {
     routines,
     plannedDays,
     loaded,
+    loadFailed,
+    writeFailed,
     loadPlan,
     createRoutine,
     deleteRoutine,
@@ -31,6 +34,8 @@ function Plan() {
       routines: state.routines,
       plannedDays: state.plannedDays,
       loaded: state.loaded,
+      loadFailed: state.loadFailed,
+      writeFailed: state.writeFailed,
       loadPlan: state.loadPlan,
       createRoutine: state.createRoutine,
       deleteRoutine: state.deleteRoutine,
@@ -66,6 +71,9 @@ function Plan() {
     if (!name) return
 
     const id = await createRoutine(name)
+    // Refused: `writeFailed` says so below, and the half-typed name stays in the field.
+    if (!id) return
+
     setNewName(null)
     navigate(`/plan/routines/${id}`)
   }
@@ -87,6 +95,13 @@ function Plan() {
       <div className="page-head">
         <h1>Plan</h1>
         <p>Days you've committed to, and the routines you build them from.</p>
+        {/* Scheduling, creating and deleting all write; one message for all of them, because the
+            problem is the same on every path — see `planStore.writeFailed`. */}
+        {writeFailed && (
+          <p className="setting-hint is-error" role="alert">
+            {WRITE_FAILED}
+          </p>
+        )}
       </div>
 
       <div className="page-columns">
@@ -102,9 +117,11 @@ function Plan() {
                 <p>
                   {!loaded
                     ? 'Reading your schedule…'
-                    : routines.length === 0
-                      ? 'Nothing planned yet — build a routine below, then pick a day for it.'
-                      : 'Nothing planned yet — pick a routine and a day below.'}
+                    : loadFailed
+                      ? READ_FAILED
+                      : routines.length === 0
+                        ? 'Nothing planned yet — build a routine below, then pick a day for it.'
+                        : 'Nothing planned yet — pick a routine and a day below.'}
                 </p>
               </div>
             ) : (

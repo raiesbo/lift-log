@@ -6,6 +6,7 @@ import ExerciseOptions from '../components/ExerciseOptions'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, ListIcon, PlusIcon, XIcon } from '../components/icons'
 import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { countLabel } from '../lib/plural'
+import { WRITE_FAILED } from '../lib/storageError'
 import { weightFieldLabel } from '../lib/setInput'
 import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { usePlanStore, type RoutineTargetField } from '../store/planStore'
@@ -62,6 +63,7 @@ function RoutineEditor() {
     routines,
     plannedDays,
     loaded,
+    writeFailed,
     loadPlan,
     renameRoutine,
     deleteRoutine,
@@ -76,6 +78,7 @@ function RoutineEditor() {
       routines: state.routines,
       plannedDays: state.plannedDays,
       loaded: state.loaded,
+      writeFailed: state.writeFailed,
       loadPlan: state.loadPlan,
       renameRoutine: state.renameRoutine,
       deleteRoutine: state.deleteRoutine,
@@ -209,6 +212,14 @@ function RoutineEditor() {
           <ChevronLeftIcon />
           Plan
         </Link>
+        {/* This editor has no Save button — every change writes through immediately — so a refused
+            write is the one thing that can make the screen disagree with the database, and it has
+            to say so rather than just not happening. */}
+        {writeFailed && (
+          <p className="setting-hint is-error" role="alert">
+            {WRITE_FAILED}
+          </p>
+        )}
       </div>
 
       {/*

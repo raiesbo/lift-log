@@ -5,6 +5,7 @@ import CalendarHeatmap from '../components/CalendarHeatmap'
 import MuscleSplit from '../components/MuscleSplit'
 import { CalendarIcon } from '../components/icons'
 import { parseISODate, toISODate } from '../lib/date'
+import { READ_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -32,15 +33,17 @@ function monthKey(year: number, month: number): string {
 
 function History() {
   const navigate = useNavigate()
-  const { activityByDate, rangeStart, hasMoreActivity, loadRecentActivity, loadMoreActivity } = useHistoryStore(
-    useShallow((state) => ({
-      activityByDate: state.activityByDate,
-      rangeStart: state.rangeStart,
-      hasMoreActivity: state.hasMoreActivity,
-      loadRecentActivity: state.loadRecentActivity,
-      loadMoreActivity: state.loadMoreActivity,
-    })),
-  )
+  const { activityByDate, rangeStart, hasMoreActivity, activityFailed, loadRecentActivity, loadMoreActivity } =
+    useHistoryStore(
+      useShallow((state) => ({
+        activityByDate: state.activityByDate,
+        rangeStart: state.rangeStart,
+        hasMoreActivity: state.hasMoreActivity,
+        activityFailed: state.activityFailed,
+        loadRecentActivity: state.loadRecentActivity,
+        loadMoreActivity: state.loadMoreActivity,
+      })),
+    )
   const bodyweight = useSettingsStore((state) => state.bodyweight)
   const [viewed, setViewed] = useState(currentMonth)
 
@@ -118,12 +121,21 @@ function History() {
               </Suspense>
             ) : (
               <div className="placard">
+                {/* An unread log and an empty one are opposite answers. Offering "log your first
+                    set" to someone whose six months of history simply failed to open is the
+                    worst of the two ways to be wrong. */}
                 <div className="empty">
                   <CalendarIcon />
-                  <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
-                  <Link to="/" className="btn">
-                    Log your first set
-                  </Link>
+                  {activityFailed ? (
+                    <p>{READ_FAILED}</p>
+                  ) : (
+                    <>
+                      <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
+                      <Link to="/" className="btn">
+                        Log your first set
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             )}

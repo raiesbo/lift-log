@@ -11,6 +11,7 @@ import { isValidISODate } from '../lib/date'
 import { formatWorkoutDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { countLabel } from '../lib/plural'
+import { READ_FAILED } from '../lib/storageError'
 import { weightFieldLabel } from '../lib/setInput'
 import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
@@ -26,11 +27,12 @@ function WorkoutDetail() {
   // page only ever records something that has already happened.
   const isLoggable = !!date && isValidISODate(date) && date <= todayISO()
 
-  const { dayDate, daySets, dayLoaded, loadDay, addDaySet, updateDaySet, removeDaySet } = useHistoryStore(
+  const { dayDate, daySets, dayLoaded, dayFailed, loadDay, addDaySet, updateDaySet, removeDaySet } = useHistoryStore(
     useShallow((state) => ({
       dayDate: state.dayDate,
       daySets: state.daySets,
       dayLoaded: state.dayLoaded,
+      dayFailed: state.dayFailed,
       loadDay: state.loadDay,
       addDaySet: state.addDaySet,
       updateDaySet: state.updateDaySet,
@@ -45,6 +47,7 @@ function WorkoutDetail() {
    */
   const isCurrentDay = dayDate === date
   const loaded = isCurrentDay && dayLoaded
+  const failedToRead = isCurrentDay && dayFailed
   const sets = useMemo(() => (isCurrentDay ? daySets : []), [isCurrentDay, daySets])
   const exerciseGroups = useMemo(() => groupSetsByExercise(sets), [sets])
   const unit = useSettingsStore((state) => state.unit)
@@ -57,6 +60,7 @@ function WorkoutDetail() {
     reps,
     setReps,
     formError,
+    writeError,
     weightInput,
     sessionRef,
     flashedSetId,
@@ -201,9 +205,11 @@ function WorkoutDetail() {
                 </label>
               </div>
 
-              {formError && (
+              {/* One slot: validation refuses the numbers, a write failure refuses to keep them,
+                  and only one can be true at a time. */}
+              {(formError || writeError) && (
                 <p className="field-error" role="alert">
-                  {formError.message}
+                  {formError?.message ?? writeError}
                 </p>
               )}
 
@@ -228,7 +234,13 @@ function WorkoutDetail() {
               <div className="empty">
                 <CalendarIcon />
                 {/* An unread day and an empty one want different sentences. */}
-                <p>{loaded ? 'Nothing logged on this day yet — add the first set above.' : 'Reading this day…'}</p>
+                <p>
+                  {!loaded
+                    ? 'Reading this day…'
+                    : failedToRead
+                      ? READ_FAILED
+                      : 'Nothing logged on this day yet — add the first set above.'}
+                </p>
               </div>
             ) : (
               <SessionSets

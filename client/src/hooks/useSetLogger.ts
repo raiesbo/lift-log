@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatLoad } from '../lib/load'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
+import { WRITE_FAILED } from '../lib/storageError'
 import type { WeightUnit } from '../lib/units'
 import type { WorkoutSet } from '../types/workout'
 import { useAnnouncement } from './useAnnouncement'
@@ -33,6 +34,13 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
   const [weight, setWeightValue] = useState('')
   const [reps, setRepsValue] = useState('')
   const [formError, setFormError] = useState<SetInputError | null>(null)
+  /*
+   * Separate from `formError` because it is not about a field. A rejected Dexie write used to be
+   * completely silent — the await threw out of an async event handler, the fields kept their
+   * values, no row appeared and no stamp fired. In a basement, mid-set, that is a tap you assume
+   * you missed. It is cleared by the next edit like `formError` is, since typing is a retry.
+   */
+  const [writeError, setWriteError] = useState<string | null>(null)
   const { sessionRef, flashedSetId, stamp } = useSetStamp()
   const { message: announcement, announce } = useAnnouncement()
   const weightInput = useRef<HTMLInputElement>(null)
@@ -42,11 +50,13 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
   function setWeight(value: string) {
     setWeightValue(value)
     setFormError(null)
+    setWriteError(null)
   }
 
   function setReps(value: string) {
     setRepsValue(value)
     setFormError(null)
+    setWriteError(null)
   }
 
   /**
@@ -58,6 +68,7 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     if (isBodyweightExercise(nextId) !== isBodyweight) setWeight('')
     setExerciseTypeId(nextId)
     setFormError(null)
+    setWriteError(null)
   }
 
   /** Reload an exercise the page already names — the session list's group marks. */
@@ -77,7 +88,20 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     }
 
     setFormError(null)
-    stamp(await addSet(exerciseTypeId, result.values))
+    setWriteError(null)
+
+    let newSetId: string | undefined
+    try {
+      newSetId = await addSet(exerciseTypeId, result.values)
+    } catch {
+      // The fields are the only place these two numbers exist, so they are left exactly as typed
+      // — clearing them here would destroy the set in the course of failing to save it.
+      setWriteError(WRITE_FAILED)
+      announce(WRITE_FAILED)
+      return
+    }
+
+    stamp(newSetId)
     // The ordinal is what a lifter actually tracks mid-exercise, and it is the half of this
     // sentence that changes between otherwise identical sets.
     const setNumber = sets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
@@ -90,13 +114,25 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
 
   /** A correction stamps the row it landed on, the same way logging a new set stamps its own. */
   async function handleEditSet(id: string, values: SetValues, setExerciseTypeId: string) {
-    await updateSet(id, values)
+    try {
+      await updateSet(id, values)
+    } catch {
+      setWriteError(WRITE_FAILED)
+      announce(WRITE_FAILED)
+      return
+    }
     stamp(id)
     announce(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
   }
 
   async function handleRemoveSet(id: string) {
-    await removeSet(id)
+    try {
+      await removeSet(id)
+    } catch {
+      setWriteError(WRITE_FAILED)
+      announce(WRITE_FAILED)
+      return
+    }
     announce('Set removed.')
   }
 
@@ -108,6 +144,7 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     reps,
     setReps,
     formError,
+    writeError,
     weightInput,
     sessionRef,
     flashedSetId,

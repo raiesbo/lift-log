@@ -14,7 +14,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  /*
+   * Top / inline / bottom, split out because the strip's top gutter is the one edge that has to
+   * clear the status bar. The two phone queries below only ever touch `padding-inline`, so the
+   * inset rides through them untouched — see THE SAFE AREA in index.css.
+   */
+  padding: calc(var(--space-4) + var(--inset-top)) var(--space-5) var(--space-4);
   background: var(--mat);
   border-bottom: 1px solid var(--rule);
 }

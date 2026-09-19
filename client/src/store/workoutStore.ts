@@ -20,6 +20,13 @@ interface WorkoutState {
    * day route, which had it first.
    */
   todayLoaded: boolean
+  /**
+   * The read was refused rather than empty. Dexie can reject — a full quota, private browsing, an
+   * evicted store — and every load in this file used to await it with no catch, so the page sat on
+   * "Reading today…" forever with nothing to say. `todayLoaded` still flips, because the read *is*
+   * over; this is what separates "nothing logged" from "couldn't look".
+   */
+  todayFailed: boolean
   todayRoutine: Routine | null
   lastSessionSets: WorkoutSet[]
   lastSessionDate: string | null
@@ -35,15 +42,21 @@ interface WorkoutState {
 export const useWorkoutStore = create<WorkoutState>((set) => ({
   todaySets: [],
   todayLoaded: false,
+  todayFailed: false,
   todayRoutine: null,
   lastSessionSets: [],
   lastSessionDate: null,
 
   loadToday: async () => {
-    const workout = await getOrCreateTodayWorkout()
-    const sets = await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt')
-    const routine = workout.routineId ? ((await db.routines.get(workout.routineId)) ?? null) : null
-    set({ todaySets: sets, todayRoutine: routine, todayLoaded: true })
+    try {
+      const workout = await getOrCreateTodayWorkout()
+      const sets = await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt')
+      const routine = workout.routineId ? ((await db.routines.get(workout.routineId)) ?? null) : null
+      set({ todaySets: sets, todayRoutine: routine, todayLoaded: true, todayFailed: false })
+    } catch {
+      // Leaves `todaySets` alone: a refresh that fails must not blank a session already on screen.
+      set({ todayLoaded: true, todayFailed: true })
+    }
   },
 
   addSet: async (exerciseTypeId, values) => {
@@ -67,38 +80,56 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
   },
 
   loadLastSession: async (exerciseTypeId) => {
-    const todayWorkout = await getOrCreateTodayWorkout()
-
-    /*
-     * Newest-first over this one exercise, stopping at the first set belonging to any day but
-     * today. The compound index is what makes `reverse()` mean "most recent": the plain
-     * `exerciseTypeId` index orders ties by primary key, which is a random UUID. This used to
-     * read every set the exercise had ever had and sort them in JS, on every change of the
-     * picker — the only query in the app that grew with total history on an interaction path.
-     */
-    const latest = await db.sets
-      .where('[exerciseTypeId+createdAt]')
-      .between([exerciseTypeId, Dexie.minKey], [exerciseTypeId, Dexie.maxKey])
-      .reverse()
-      .filter((workoutSet) => workoutSet.workoutId !== todayWorkout.id)
-      .first()
-
-    if (!latest) {
+    // Deliberately swallowed and left empty rather than reported: the last-session card is a
+    // convenience beside the picker, and a second failure message for it would say the same
+    // thing `todayFailed` already says, twice, on one screen.
+    try {
+      await readLastSession(exerciseTypeId, set)
+    } catch {
       set({ lastSessionSets: [], lastSessionDate: null })
-      return
     }
-
-    const [lastSessionSets, lastWorkout] = await Promise.all([
-      db.sets
-        .where('workoutId')
-        .equals(latest.workoutId)
-        .filter((workoutSet) => workoutSet.exerciseTypeId === exerciseTypeId)
-        .sortBy('createdAt'),
-      db.workouts.get(latest.workoutId),
-    ])
-    set({ lastSessionSets, lastSessionDate: lastWorkout?.date ?? null })
   },
 }))
+
+/**
+ * The last time this exercise was trained on any day but today. Split out of the action purely so
+ * the action can be a `try` around it without burying the query two levels deeper.
+ */
+async function readLastSession(
+  exerciseTypeId: string,
+  set: (partial: Partial<WorkoutState>) => void,
+): Promise<void> {
+  const todayWorkout = await getOrCreateTodayWorkout()
+
+  /*
+   * Newest-first over this one exercise, stopping at the first set belonging to any day but
+   * today. The compound index is what makes `reverse()` mean "most recent": the plain
+   * `exerciseTypeId` index orders ties by primary key, which is a random UUID. This used to
+   * read every set the exercise had ever had and sort them in JS, on every change of the
+   * picker — the only query in the app that grew with total history on an interaction path.
+   */
+  const latest = await db.sets
+    .where('[exerciseTypeId+createdAt]')
+    .between([exerciseTypeId, Dexie.minKey], [exerciseTypeId, Dexie.maxKey])
+    .reverse()
+    .filter((workoutSet) => workoutSet.workoutId !== todayWorkout.id)
+    .first()
+
+  if (!latest) {
+    set({ lastSessionSets: [], lastSessionDate: null })
+    return
+  }
+
+  const [lastSessionSets, lastWorkout] = await Promise.all([
+    db.sets
+      .where('workoutId')
+      .equals(latest.workoutId)
+      .filter((workoutSet) => workoutSet.exerciseTypeId === exerciseTypeId)
+      .sortBy('createdAt'),
+    db.workouts.get(latest.workoutId),
+  ])
+  set({ lastSessionSets, lastSessionDate: lastWorkout?.date ?? null })
+}
 
 // Planning today from the Log page goes through `planStore.assignRoutine`/`unassignDate` rather
 // than a pair of actions here: those already write through `workoutDay` *and* keep `plannedDays`

@@ -210,7 +210,7 @@ One warm-neutral ramp lit by a single lamp, with exactly one saturated hue for s
 
 **The Three Weights Rule.** `--rule`, `--rule-row` and `--rule-strong` are not interchangeable. Feel, divide, hit. Promoting one to another's job is a defect, not a shortcut.
 
-**The Measured Contrast Rule.** `--ink-3` must clear 4.5:1 against *three* grounds — mat, placard and placard-raised — in *both* themes. The raised fill fails first; the tightest pair currently sits at 4.68:1.
+**The Measured Contrast Rule.** Every token that sets *text* must clear 4.5:1 against *three* grounds — mat, placard and placard-raised — in *both* themes. `--ink-3` is the one it was written for: it carries 11px field labels, the raised fill fails it first, and the tightest pair sits at 4.68:1. `--hazard` is the one it was written *without*, and that omission shipped — it renders warnings and field errors, and in light it read 3.60:1 on `--mat`, which is the hazard zone's own fill, so the lowest-contrast text in the app was the sentence naming what an armed delete would destroy. It is `--hazard-700` in light now and clears 4.97:1 there. A token that fills rather than writes — `--hazard-solid`, `--signal` — is measured by the ink that lands on it instead.
 
 ## Typography
 

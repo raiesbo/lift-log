@@ -59,7 +59,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  /* The drawer is `position: fixed` from top to bottom, so its own head meets the status bar
+     exactly as the app header does — see THE SAFE AREA in index.css. */
+  padding: calc(var(--space-4) + var(--inset-top)) var(--space-5) var(--space-4);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -88,7 +90,7 @@
   gap: var(--space-6);
   flex-grow: 1;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-5) var(--space-12);
+  padding: var(--space-5) var(--space-5) max(var(--space-12), var(--inset-bottom));
 }
 
 /* Section marks on the drawer are signage, like every other label in the world. */
