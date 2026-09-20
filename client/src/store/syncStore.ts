@@ -3,6 +3,7 @@ import * as api from '../lib/api'
 import { ApiError } from '../lib/api'
 import { createBackup, parseBackup, restoreBackup } from '../lib/backup'
 import type { MessageKey, TParams } from '../lib/i18n'
+import { applyBackupFavorites, currentFavorites } from './favoritesStore'
 import { applyBackupSettings, currentBackupSettings } from './settingsStore'
 
 const STORAGE_KEY = 'lift-log:auth'
@@ -135,7 +136,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
 
     backUpNow: () =>
       authenticated(async (token) => {
-        const backup = await createBackup(currentBackupSettings())
+        const backup = await createBackup(currentBackupSettings(), currentFavorites())
         const stored = await api.uploadBackup(token, backup, deviceLabel())
         set({ lastBackupAt: stored.createdAt })
         return {
@@ -153,6 +154,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         const backup = parseBackup(JSON.stringify(stored.payload))
         await restoreBackup(backup)
         applyBackupSettings(backup.settings)
+        applyBackupFavorites(backup.favorites)
         // Three stores cache this data; a reload is the honest way to get them all back in sync.
         window.location.reload()
         return null

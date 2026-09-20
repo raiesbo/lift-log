@@ -242,6 +242,8 @@ export const es: LocaleCatalog = {
 
     'exercises.title': 'Ejercicios',
     'exercises.intro': '{count} movimientos que puedes registrar, agrupados por lo que trabajan. Elige uno para cargarlo.',
+    'exercises.favorites': 'Favoritos',
+    'exercises.favorite': 'Marcar {exercise} como favorito',
 
     'plan.title': 'Plan',
     'plan.intro': 'Los días a los que te has comprometido, y las rutinas con las que los construyes.',
@@ -406,6 +408,7 @@ export const es: LocaleCatalog = {
     'backup.badWorkouts': 'Esa copia tiene registros de entrenamiento mal formados.',
     'backup.badSets': 'Esa copia tiene registros de series mal formados.',
     'backup.badRoutines': 'Esa copia tiene registros de rutinas mal formados.',
+    'backup.badFavorites': 'Esa copia tiene una lista de favoritos mal formada.',
     'backup.duplicateDate': 'Esa copia tiene más de un entrenamiento en el mismo día.',
     'backup.duplicateWorkoutId': 'Esa copia tiene más de un entrenamiento con el mismo id.',
     'backup.duplicateSetId': 'Esa copia tiene más de una serie con el mismo id.',

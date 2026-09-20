@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { backupFilename, BackupError, clearAllData, createBackup, parseBackup, restoreBackup } from '../lib/backup'
 import type { MessageKey, TParams } from '../lib/i18n'
 import { useT } from '../store/localeStore'
+import { applyBackupFavorites, currentFavorites } from '../store/favoritesStore'
 import { applyBackupSettings, currentBackupSettings } from '../store/settingsStore'
 import './DataSettings.css'
 
@@ -23,7 +24,7 @@ function DataSettings() {
   async function handleExport() {
     setArmed('none')
     try {
-      const backup = await createBackup(currentBackupSettings())
+      const backup = await createBackup(currentBackupSettings(), currentFavorites())
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
@@ -55,6 +56,7 @@ function DataSettings() {
       await restoreBackup(backup)
       // Older backups carry no settings; leave the current ones alone rather than clearing them.
       applyBackupSettings(backup.settings)
+      applyBackupFavorites(backup.favorites)
       // Three stores cache this data; a reload is the honest way to get them all back in sync.
       window.location.reload()
     } catch (error) {

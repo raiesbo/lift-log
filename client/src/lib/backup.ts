@@ -33,15 +33,35 @@ export interface Backup {
   /** Non-optional unlike `settings`: a restore replaces everything, so an absent field means none existed. */
   routines: Routine[]
   settings?: BackupSettings
+  /**
+   * Favorited catalog ids. Top-level rather than inside `BackupSettings`, whose discriminator is
+   * *settings that change how stored sets are interpreted* — a favorite changes neither what a
+   * stored number means nor what volume a set computed to, it is authored data of its own.
+   *
+   * Optional like `settings` and unlike `routines`: absent means the file predates the feature and a
+   * restore must leave the device's own list alone, where an empty array is a real "none" that
+   * clears it. **The format version stays 2** — an older build ignores the key and is still correct
+   * in everything it does read, which is the bar `BackupSettings` above sets for a bump.
+   */
+  favorites?: string[]
 }
 
-export async function createBackup(settings: BackupSettings): Promise<Backup> {
+export async function createBackup(settings: BackupSettings, favorites: string[]): Promise<Backup> {
   const [workouts, sets, routines] = await Promise.all([
     db.workouts.toArray(),
     db.sets.toArray(),
     db.routines.toArray(),
   ])
-  return { format: FORMAT, version: VERSION, exportedAt: new Date().toISOString(), workouts, sets, routines, settings }
+  return {
+    format: FORMAT,
+    version: VERSION,
+    exportedAt: new Date().toISOString(),
+    workouts,
+    sets,
+    routines,
+    settings,
+    favorites,
+  }
 }
 
 export function backupFilename(date = new Date()): string {
@@ -153,6 +173,12 @@ export function parseBackup(raw: string): Backup {
     throw new BackupError('That backup has malformed routine records.', 'backup.badRoutines')
   }
 
+  // Absent leaves the device's own list alone, so it can't be defaulted to `[]` here.
+  const { favorites } = parsed
+  if (favorites !== undefined && !(Array.isArray(favorites) && favorites.every((id) => typeof id === 'string'))) {
+    throw new BackupError('That backup has a malformed favorites list.', 'backup.badFavorites')
+  }
+
   // `workouts.date` is a unique index, so duplicates would fail mid-restore.
   const dates = new Set(parsed.workouts.map((workout) => workout.date))
   if (dates.size !== parsed.workouts.length) {
@@ -192,6 +218,10 @@ export function parseBackup(raw: string): Backup {
     sets: parsed.sets,
     routines,
     settings: parseSettings(parsed.settings),
+    // Ids are deliberately unchecked against the catalog, like `exerciseTypeId`: one this build has
+    // never heard of simply doesn't render, and dropping it would lose a favorite on a round trip
+    // through an older build.
+    ...(favorites ? { favorites: favorites as string[] } : {}),
   }
 }
 
@@ -218,6 +248,7 @@ export async function restoreBackup(backup: Backup): Promise<void> {
   })
 }
 
+/** Clears the log, not the device: favorites, bodyweight and the unit are preferences and survive. */
 export async function clearAllData(): Promise<void> {
   await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
     await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear()])

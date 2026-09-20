@@ -58,7 +58,8 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/assets/exercises/` — one schematic SVG drawing per exercise, keyed by catalog id, rendered by
   `src/components/ExerciseImage.tsx`. See "Exercise art" below before adding or editing a drawing.
 - `src/pages/Exercises.tsx` (`/exercises`) — the exercise library *and* the visual picker: every catalog
-  entry as a two-column grid of large drawings, grouped by muscle. An entry is a link to
+  entry as a two-column grid of large drawings, grouped by muscle, with a **Favorites** section
+  pinned above them — see "Favorites" below. An entry is a link to
   `/?exercise=<id>`, which is the whole of the coupling between the two pages — **the library selects
   and navigates, it never logs**, so `getOrCreateWorkoutForDate` keeps its single caller and there is
   still exactly one path into it. The Log page's "Browse all" link points back at
@@ -149,9 +150,15 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   arrived, and a v1 build's `isWorkout` would have accepted a workout carrying `routineId` and written it into a
   database with no `routines` table, so the version gate has to refuse it. `routines` is tolerated as *absent* when
   parsing (v1 files still restore) but is always non-optional on the parsed result — a restore replaces everything,
-  so "no routines field" genuinely means "no routines existed".
+  so "no routines field" genuinely means "no routines existed". **`favorites` is top-level and optional, and the
+  version stays 2**: it fails the `BackupSettings` discriminator (it changes neither what a stored number means nor
+  what volume a set computed to), and it is optional like `settings` rather than required like `routines` because
+  absent has to mean "this file predates the feature, leave the device's list alone" where `[]` means "none, clear
+  it". Its ids are unvalidated, like `exerciseTypeId` — an id off the catalog is kept on the round trip and simply
+  doesn't render. `clearAllData` leaves favorites alone, the same way it already leaves bodyweight and the unit:
+  it clears the log, not the device.
 - `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`, `planStore`)
-  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`, `localeStore`). `settingsStore` also exports
+  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`, `localeStore`, `favoritesStore`). `settingsStore` also exports
   `currentBackupSettings` / `applyBackupSettings` — the gather/apply pair both the file export and the sync
   upload go through. They live together because the failure mode is asymmetry: a settings field added to the
   export and forgotten in the restore reads as data loss, and there were two hand-rolled copies of this before
@@ -646,6 +653,45 @@ only entry points — the first returns SVG source or null, the second always re
   small to help while repeating the exercise name that sits next to it.
 - To review drawings, render them to a static contact sheet with `react-dom/server` and screenshot
   it — path data can't be checked by reading it.
+
+## Favorites
+
+A user-curated list of catalog ids, starred from the library page, surfaced in two places: a Favorites
+placard at the top of `/exercises` and a Favorites `<optgroup>` at the top of every exercise picker.
+It is the labelled, explicit form of the affordance the UX principle below records as tried and removed —
+the value is the user's own choice rather than an inferred recency, and it carries a name.
+
+- **It is a list beside the catalog, not a flag on an entry.** `EXERCISE_CATALOG` is a compiled constant
+  with nothing to set a flag on, so favorites overlay it the way the i18n name map and the art map already
+  do — keyed by id, falling through for an id that isn't there.
+- **`src/store/favoritesStore.ts` keeps it in `localStorage`, not Dexie**, and the middle reason is the
+  load-bearing one: nothing about a flat set of ≤91 short strings is relational; `ExerciseOptions` renders
+  on the eager Log page at first paint, where a Dexie read would pop the group in a frame late; and the
+  catalog it keys off is not in Dexie either. State is a single `Set<string>` rather than a list plus a
+  lookup, so membership and order cannot disagree. `currentFavorites` / `applyBackupFavorites` are exported
+  together for the same reason `settingsStore`'s pair is — a field added to the export and forgotten in the
+  restore reads as data loss — and both backup paths (`DataSettings`, `syncStore`) call both halves.
+- **`favoriteExercises` (`lib/exerciseCatalog.ts`) orders them by the catalog, not by when they were
+  starred.** A shortcut list that reshuffles itself is not a shortcut. Both surfaces go through it so their
+  order cannot drift, and filtering the catalog is also what drops an unknown id.
+- **A favorite is listed twice, and that is the point.** `ExerciseOptions` emits it in the Favorites group
+  *and* under its muscle: the group is a shortcut, not a move, so browsing by muscle stays complete. A
+  native `<select>` resolves a duplicate value to the first matching option — the favorite one — so nothing
+  reconciles them; only the React keys are prefixed.
+- **Empty means absent, both places.** No section on the library page, no optgroup in the pickers — an
+  emptied `<optgroup>` still renders its label, which is the same trap the `exclude` filter already avoids.
+- **The star is a sibling of the card's link, never a child.** `.exercise-library-card` is a whole `<a>`,
+  and interactive content inside an anchor is neither valid nor operable, so the toggle is absolutely
+  positioned over the card's corner from the `<li>`. It uses `.icon-button` (already the 40px floor), sits
+  visible at rest rather than on hover, and carries `aria-pressed` with **one stable `aria-label`** — the
+  state belongs to the control, not to a name that swaps under the reader.
+- **The mark is bone, not signal.** Favoriting is genuinely state, so yellow would be defensible by the
+  palette law — but a grid of yellow stars spends the signal across a whole screen at once, which is the
+  achromatic-field law (3) in the Design system. `--ink-3` outline off, solid `--ink` on.
+- **The section is a `<details>` like the muscle groups, open by default.** Reaching the shortcut must not
+  cost a tap, but a long favorites list would otherwise be a wall between the page head and the catalog, so
+  it collapses on the same summary/chevron/count row the groups use. It is *not* built lazily the way a
+  group is — the list is short, and it is the first thing the page is opened for.
 
 ## Accessibility contract
 

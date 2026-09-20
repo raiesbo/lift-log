@@ -139,6 +139,8 @@ export const en = {
 
   'exercises.title': 'Exercises',
   'exercises.intro': '{count} movements you can log, grouped by what they train. Pick one to load it.',
+  'exercises.favorites': 'Favorites',
+  'exercises.favorite': 'Favorite {exercise}',
 
   'plan.title': 'Plan',
   'plan.intro': "Days you've committed to, and the routines you build them from.",
@@ -291,6 +293,7 @@ export const en = {
   'backup.badWorkouts': 'That backup has malformed workout records.',
   'backup.badSets': 'That backup has malformed set records.',
   'backup.badRoutines': 'That backup has malformed routine records.',
+  'backup.badFavorites': 'That backup has a malformed favorites list.',
   'backup.duplicateDate': 'That backup has more than one workout on the same day.',
   'backup.duplicateWorkoutId': 'That backup has more than one workout with the same id.',
   'backup.duplicateSetId': 'That backup has more than one set with the same id.',

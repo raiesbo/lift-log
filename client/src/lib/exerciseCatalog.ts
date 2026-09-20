@@ -94,3 +94,12 @@ export function groupExercisesByMuscle() {
   }
   return groups
 }
+
+/**
+ * The favorited entries, in **catalog order** rather than the order they were starred — a shortcut
+ * list that reshuffles itself is not a shortcut. Filtering the catalog also drops an id this build
+ * has never heard of, which is why nothing validates the stored list.
+ */
+export function favoriteExercises(favorites: ReadonlySet<string>): ExerciseType[] {
+  return EXERCISE_CATALOG.filter((exercise) => favorites.has(exercise.id))
+}

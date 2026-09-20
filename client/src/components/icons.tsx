@@ -140,3 +140,16 @@ export function DumbbellIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
     </Icon>
   )
 }
+
+/* The one icon with a filled state: `Icon` sets `fill="none"` on the svg and the path's own `fill`
+ * overrides it, so on and off are one shape rather than two drawings that can drift. */
+export function StarIcon({ size = 18, strokeWidth = 1.75, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <Icon size={size} strokeWidth={strokeWidth}>
+      <path
+        d="M12 3.5l2.6 5.5 5.9.85-4.25 4.2 1 5.95L12 17.2l-5.25 2.8 1-5.95L3.5 9.85l5.9-.85L12 3.5z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+    </Icon>
+  )
+}

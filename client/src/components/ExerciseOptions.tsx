@@ -1,4 +1,6 @@
-import { equipmentKey, groupExercisesByMuscle, muscleKey } from '../lib/exerciseCatalog'
+import type { ExerciseType } from '../types/workout'
+import { equipmentKey, favoriteExercises, groupExercisesByMuscle, muscleKey } from '../lib/exerciseCatalog'
+import { useFavorites } from '../store/favoritesStore'
 import { useExerciseName, useT } from '../store/localeStore'
 
 // The catalog is a static module-level array, so the grouping is computed once here rather than
@@ -25,9 +27,39 @@ interface ExerciseOptionsProps {
 function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
   const t = useT()
   const exerciseName = useExerciseName()
+  const favorites = useFavorites()
+
+  function options(exercises: ExerciseType[], keyPrefix = '') {
+    return exercises.map((exercise) => {
+      const equipment = ` · ${t(equipmentKey(exercise.equipment))}`
+      return (
+        <option key={`${keyPrefix}${exercise.id}`} value={exercise.id}>
+          {SUPPORTS_RICH_OPTIONS ? (
+            <>
+              {exerciseName(exercise.id)}
+              <span className="option-equipment">{equipment}</span>
+            </>
+          ) : (
+            `${exerciseName(exercise.id)}${equipment}`
+          )}
+        </option>
+      )
+    })
+  }
+
+  /*
+   * A favorite is listed twice — here and under its own muscle — because this group is a shortcut,
+   * not a move: browsing by muscle has to stay complete. A native select resolves a duplicate value
+   * to the *first* matching option, which is the one in this group, so nothing has to reconcile them.
+   */
+  const favorited = favoriteExercises(favorites).filter((exercise) => !exclude?.has(exercise.id))
 
   return (
     <>
+      {favorited.length > 0 && (
+        <optgroup label={t('exercises.favorites')}>{options(favorited, 'favorite-')}</optgroup>
+      )}
+
       {CATALOG_GROUPS.map(([group, exercises]) => {
         // An emptied optgroup would still render its label.
         const visible = exclude ? exercises.filter((exercise) => !exclude.has(exercise.id)) : exercises
@@ -35,21 +67,7 @@ function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
 
         return (
           <optgroup key={group} label={t(muscleKey(group))}>
-            {visible.map((exercise) => {
-              const equipment = ` · ${t(equipmentKey(exercise.equipment))}`
-              return (
-                <option key={exercise.id} value={exercise.id}>
-                  {SUPPORTS_RICH_OPTIONS ? (
-                    <>
-                      {exerciseName(exercise.id)}
-                      <span className="option-equipment">{equipment}</span>
-                    </>
-                  ) : (
-                    `${exerciseName(exercise.id)}${equipment}`
-                  )}
-                </option>
-              )
-            })}
+            {options(visible)}
           </optgroup>
         )
       })}

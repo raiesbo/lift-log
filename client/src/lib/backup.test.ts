@@ -227,6 +227,29 @@ describe('parseBackup', () => {
     })
   })
 
+  describe('favorites', () => {
+    it('leaves favorites absent when the backup has none, so a restore keeps the device list', () => {
+      expect(parseBackup(serialize({})).favorites).toBeUndefined()
+    })
+
+    it('carries the list, including an empty one — "none" is a real value', () => {
+      expect(parseBackup(serialize({ favorites: ['squat', 'bench-press'] })).favorites).toEqual([
+        'squat',
+        'bench-press',
+      ])
+      expect(parseBackup(serialize({ favorites: [] })).favorites).toEqual([])
+    })
+
+    it('keeps an id the catalog has never heard of, like it keeps an unknown exerciseTypeId', () => {
+      expect(parseBackup(serialize({ favorites: ['zercher-hold'] })).favorites).toEqual(['zercher-hold'])
+    })
+
+    it('rejects a list that is not strings', () => {
+      expect(() => parseBackup(serialize({ favorites: 'squat' }))).toThrow('malformed favorites list')
+      expect(() => parseBackup(serialize({ favorites: [{ id: 'squat' }] }))).toThrow('malformed favorites list')
+    })
+  })
+
   it('falls back to an empty exportedAt rather than carrying a non-string through', () => {
     expect(parseBackup(serialize({ exportedAt: 12345 })).exportedAt).toBe('')
   })
