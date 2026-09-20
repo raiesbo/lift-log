@@ -117,9 +117,8 @@ describe('muscleVolumeBreakdown', () => {
   })
 
   it('breaks a volume tie with the supplied labels, so ties read alphabetically in the language on screen', () => {
-    // Legs and shoulders on identical volume. "Legs" sorts before "Shoulders", while "Piernas"
-    // sorts after "Hombros" — so the two languages genuinely disagree, and only the labeller the
-    // caller supplies can settle it in the one being read.
+    // "Legs" sorts before "Shoulders" while "Piernas" sorts after "Hombros", so the two
+    // languages genuinely disagree.
     const tied = computeDailyActivity(
       [workout('w1', '2026-03-02')],
       [set('s1', 'w1', 'squat', 50, 10), set('s2', 'w1', 'overhead-press', 50, 10)],

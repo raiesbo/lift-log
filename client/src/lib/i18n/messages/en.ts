@@ -1,22 +1,14 @@
 /*
- * The source of truth for the key union: every other catalog is type-checked against this one,
- * and `catalog.test.ts` asserts they agree on keys, shapes and placeholders.
+ * The source of truth for the key union: every other catalog is type-checked against this one.
  *
- * Keys are flat and dotted rather than nested. A nested catalog needs recursive key-path types to
- * stay checkable, and those are exactly what degrades to `string` without `strict` — which this
- * project does not set. `keyof typeof en` on a flat object does not degrade.
+ * Keys are flat and dotted because recursive key-path types degrade to `string` without `strict`,
+ * which this project does not set. A value is a string or a `{ one, other }` pair selected with
+ * `Intl.PluralRules`.
  *
- * A value is either a string or a `{ one, other }` pair. The pair is selected with
- * `Intl.PluralRules`, never with `count === 1`: English and Spanish both need only those two
- * categories, but a language that needs `few`/`many` then costs a catalog entry rather than a
- * rewrite. See `t.ts`.
- *
- * Placeholders are `{named}`. A whole sentence is one key — never a sentence assembled from
- * fragments at the call site, because Spanish reorders and agrees ("una serie", "un día") and a
- * fragment has nowhere to carry that.
+ * **A whole sentence is one key.** Never one assembled from fragments at the call site: Spanish
+ * reorders and agrees, and a fragment has nowhere to carry that.
  */
 export const en = {
-  // Brand and chrome
   'app.skipToContent': 'Skip to content',
   'app.brandLabel': 'Lift Log',
   'app.settings': 'Settings',
@@ -24,20 +16,15 @@ export const en = {
   'settings.languageSection': 'Language',
   'settings.languageHint':
     'Changes the words, not your log. Your sets, routines and history are stored the same way in either language.',
-  /* Language names are endonyms in every locale — a picker that renders "Spanish" to someone who
-     only reads Spanish is naming the option in the one language they cannot use. */
   'locale.en': 'English',
   'locale.es': 'Español',
-  /** Mirrors index.html's own <meta name="description">, which is the pre-JS floor. */
   'app.description': 'Track your lifts, fully offline.',
 
-  // Navigation. Held to a character budget — see MAX_CHARS in catalog.test.ts.
   'nav.log': 'Log',
   'nav.plan': 'Plan',
   'nav.exercises': 'Exercises',
   'nav.history': 'History',
 
-  // Route titles, spoken by RouteAnnouncer on navigation.
   'route.log': 'Log',
   'route.plan': 'Plan',
   'route.exercises': 'Exercises',
@@ -46,8 +33,6 @@ export const en = {
   'route.notADay': 'Not a day',
   'route.error': 'Something broke',
 
-  // Domain vocabulary. Keyed by the stable ids in `types/workout.ts`, so a logged set never
-  // depends on how its exercise is spelled.
   'exercise.unknown': 'Unknown exercise',
 
   'muscle.chest': 'Chest',
@@ -70,11 +55,8 @@ export const en = {
   'equipment.ab-wheel': 'Ab wheel',
   'equipment.plyo-box': 'Plyo box',
 
-  /** The bodyweight mark inside a formatted load: 'BW', 'BW+10kg'. Two characters, because it
-      sits in the same row as the figure it qualifies. See `lib/load.ts`. */
   'load.bodyweightTerm': 'BW',
 
-  // History: the muscle split readout.
   'muscleSplit.title': 'Muscle split',
   'muscleSplit.subtitle': 'by volume',
   'muscleSplit.window': 'Window',
@@ -86,14 +68,12 @@ export const en = {
   'history.window.4w.phrase': '4 weeks',
   'history.window.12w.phrase': '12 weeks',
 
-  // History: the calendar.
   'heatmap.previousMonth': 'Previous month',
   'heatmap.nextMonth': 'Next month',
   'heatmap.cellFuture': '{date} — not yet',
   'heatmap.cellLogged': '{date} — {volume}, open this workout',
   'heatmap.cellEmpty': '{date} — nothing logged, open this day',
 
-  // History: the trend charts.
   'trends.volume': 'Volume',
   'trends.volumeCaption': 'Total volume by week',
   'trends.frequency': 'Frequency',
@@ -106,19 +86,19 @@ export const en = {
   'trends.noSets': 'No sets logged for this exercise yet.',
   'trends.perDayCaption': '{metric} per day, {exercise}',
   'trends.workoutCount': { one: '{count} workout', other: '{count} workouts' },
-  'trends.repCount': { one: '{count} rep', other: '{count} reps' },
 
-  // The session list and the inline set editor.
+
   'session.setCount': { one: '{count} set', other: '{count} sets' },
-  'session.groupSummary': '{exercise}, {sets}, top {load} by {reps} reps',
+  /* Passed in as `{reps}` by the caller: a bare count read "by 1 reps". */
+  'session.repCount': { one: '{count} rep', other: '{count} reps' },
+  'session.groupSummary': '{exercise}, {sets}, top {load} by {reps}',
   'session.topSet': 'top {load}',
-  'session.editSet': 'Edit set {index} of {exercise}, {load} by {reps} reps',
+  'session.editSet': 'Edit set {index} of {exercise}, {load} by {reps}',
   'session.removeSet': 'Remove set {index} of {exercise}',
   'session.reps': 'Reps',
   'session.save': 'Save',
   'session.cancel': 'Cancel',
 
-  // The Log page's plan checklist.
   'today.planTitle': "Today's plan",
   'today.reading': "Reading today's plan…",
   'today.noPlan': 'No plan for today. {link} and you can start from it here.',
@@ -131,13 +111,10 @@ export const en = {
   'today.progress': '{done} of {total} done',
   'today.tally': '{logged} of {target} sets',
 
-  // Live-region announcements. The stamp is purely visual, so without these a screen-reader user
-  // logs a set and is told nothing at all.
-  'log.announceLogged': 'Logged {exercise} set {index}, {load} by {reps} reps.',
-  'log.announceUpdated': 'Set updated to {load} by {reps} reps.',
+  'log.announceLogged': 'Logged {exercise} set {index}, {load} by {reps}.',
+  'log.announceUpdated': 'Set updated to {load} by {reps}.',
   'log.announceRemoved': 'Set removed.',
 
-  // The Log page.
   'log.title': 'Log a set',
   'log.exercise': 'Exercise',
   'log.browseAll': 'Browse all',
@@ -147,7 +124,6 @@ export const en = {
   'log.reading': 'Reading today…',
   'log.empty': 'Nothing logged yet — pick an exercise above and add your first set.',
 
-  // The day route: one past calendar day, editable.
   'day.backToHistory': 'History',
   'day.notADayTitle': 'Not a day',
   'day.future': "That day hasn't happened yet — a future day is something you plan, not something you log.",
@@ -161,11 +137,9 @@ export const en = {
   'day.reading': 'Reading this day…',
   'day.empty': 'Nothing logged on this day yet — add the first set above.',
 
-  // The exercise library.
   'exercises.title': 'Exercises',
   'exercises.intro': '{count} movements you can log, grouped by what they train. Pick one to load it.',
 
-  // The Plan page.
   'plan.title': 'Plan',
   'plan.intro': "Days you've committed to, and the routines you build them from.",
   'plan.scheduled': 'Scheduled',
@@ -195,7 +169,6 @@ export const en = {
   'plan.create': 'Create',
   'plan.nameRequired': 'Give the routine a name — "Push A", "Legs", whatever you call it.',
 
-  // The routine editor.
   'editor.backToPlan': 'Plan',
   'editor.notFoundTitle': 'Routine not found',
   'editor.notFound': "This routine couldn't be found — it may have been deleted.",
@@ -218,18 +191,15 @@ export const en = {
   'editor.deleteWarningPlanned': { one: "It's planned on {count} day, which will be cleared. Workouts you've already logged keep their sets.", other: "It's planned on {count} days, which will be cleared. Workouts you've already logged keep their sets." },
   'editor.deleteWarning': "This can't be undone.",
 
-  // The route error boundary.
   'error.brokeTitle': 'Something broke',
   'error.brokeBody': "This screen didn't load. Your log is untouched — it's on this device, not in the part that failed.",
   'error.backToLog': 'Back to the log',
 
-  // The History page.
   'history.title': 'History',
   'history.intro': 'Every day you trained, and whether the numbers are moving.',
   'history.empty': "No workouts logged yet — log today's first set, or tap any day above to fill one in.",
   'history.logFirstSet': 'Log your first set',
 
-  // The settings drawer.
   'settings.title': 'Settings',
   'settings.close': 'Close settings',
   'settings.units': 'Units',
@@ -249,7 +219,6 @@ export const en = {
   'settings.account': 'Account',
   'settings.data': 'Data',
 
-  // The Data section: export, import, clear.
   'data.exportBackup': 'Export backup',
   'data.chooseAndReplace': 'Choose file & replace',
   'data.importBackup': 'Import backup',
@@ -264,7 +233,6 @@ export const en = {
   'data.clearWarning': 'This permanently deletes every workout and set on this device.',
   'data.hint': 'A backup file is yours to keep, wherever you put it. Export now and then, or after a big session.',
 
-  // The Account section. Note: a message the *server* wrote is shown as it arrived — see api.ts.
   'sync.email': 'Email',
   'sync.password': 'Password',
   'sync.emailRequired': 'Enter the email address for your account.',
@@ -297,35 +265,26 @@ export const en = {
   'sync.serverCopyRemoved': 'Removed every copy from the server.',
   'sync.somethingWentWrong': 'Something went wrong.',
 
-  // Field validation. `lib/setInput.ts` names the key; the four forms render it.
   'setInput.weightRequired': 'Enter the weight you lifted.',
   'setInput.weightNotANumber': 'Weight has to be a number, 0 or more.',
   'setInput.repsRequired': 'Enter how many reps you did.',
   'setInput.repsNotWhole': 'Reps has to be a whole number, 1 or more.',
 
-  // What the weight field is asking for. A bodyweight exercise already carries the lifter, so
-  // the number means the plate or vest on top of it — "Weight" would be a lie about what is
-  // stored. The unit goes in a separate key because where the parenthetical sits is a per-
-  // language choice.
   'field.weightTerm': 'Weight',
   'field.addedTerm': 'Added',
   'field.withUnit': '{term} ({unit})',
 
-  // Storage failures. See `lib/storageError.ts` for why there are exactly two.
   'error.writeFailed':
     "Couldn't save that — this device's storage refused the write. Your numbers are still here, so you can try again.",
   'error.readFailed':
     "Couldn't read your log from this device's storage. Close and reopen the app to try again.",
 
-  // Network failures the client itself produces. A message the *server* sent is shown as it
-  // arrived — see `lib/api.ts`.
   'error.notConfigured': 'This build has no sync server configured.',
   'error.network': "Couldn't reach the server. Check your connection and try again.",
   'error.unreadable': 'The server sent a response the app could not read.',
   'error.serverProblem': 'The server had a problem. Try again in a moment.',
   'error.rejected': 'The server rejected that request.',
 
-  // Backup validation, thrown by `lib/backup.ts` and rendered by the Data section.
   'backup.notJson': "That file isn't valid JSON.",
   'backup.notABackup': "That doesn't look like a Lift Log backup.",
   'backup.newerVersion': 'That backup was made by a newer version of Lift Log.',

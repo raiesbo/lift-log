@@ -17,12 +17,11 @@ export function syncConfigured(): boolean {
 /**
  * `status` is 0 when the request never reached a server — offline, DNS failure, CORS.
  *
- * **`messageKey` is set when the client composed the failure itself, and null when the sentence
- * came from the server.** The server writes English prose and this build cannot translate it, so
- * a caller renders `t(messageKey)` when there is one and falls back to `message` when there is
- * not — which keeps today's specificity ("that email is already registered") rather than trading
- * it for a generic translated line. Giving those responses a stable code, so they could be
- * translated too, is a server change and is deliberately not part of this one.
+ * **`messageKey` is set when the client composed the failure and null when the sentence came from
+ * the server.** The server writes English this build cannot translate, so a caller renders
+ * `t(messageKey)` when there is one and falls back to `message` when there is not — keeping
+ * "that email is already registered" rather than a generic translated line. Giving those
+ * responses a stable code is a server change.
  */
 export class ApiError extends Error {
   readonly status: number
@@ -113,7 +112,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 interface FailureMessage {
   message: string
-  /** Null means the sentence is the server's own and is shown as it arrived. */
+  /** Null means the sentence is the server's own. */
   messageKey: MessageKey | null
 }
 

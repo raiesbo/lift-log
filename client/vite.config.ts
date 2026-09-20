@@ -68,16 +68,9 @@ export default defineConfig({
           if (id.includes('node_modules/dexie')) return 'dexie'
           /*
            * The exercise catalog and its 91 inlined drawings, for the same reason — and this one
-           * had already gone wrong the way the note above describes. The art is reachable from the
-           * eager Log page (the picker shows one at first paint) and from the Exercises route, so
-           * the chunker hoists it; adding the i18n layer changed the sharing graph enough to flip
-           * *how*, and it came out as a 135KB chunk named `compiler-runtime` after whichever module
-           * Rollup happened to pick. A chunk named for something it does not contain is a debugging
-           * trap, and an unpinned one re-hashes — and re-enters the precache — on unrelated edits.
-           *
-           * Both catalogs ride with it: `messages/en` is the fallback every locale falls back to,
-           * so it is eager by design. `messages/es` is `import()`ed and stays its own chunk, which
-           * `check:pwa` asserts.
+           * had already gone wrong that way: adding the i18n layer flipped the heuristic and it
+           * came out as a 135KB chunk named `compiler-runtime`, after whichever module Rollup
+           * happened to pick. A chunk named for something it does not contain is a debugging trap.
            */
           if (id.includes('/src/assets/exercises/') || id.includes('/src/data/exercises')) return 'exercise-catalog'
         },
@@ -114,18 +107,12 @@ export default defineConfig({
         short_name: "Lift Log",
         description: "Track your lifts, fully offline.",
         /*
-         * One build, one manifest, one `lang` — the spec has no per-locale field, so the
-         * installed app's name, description and launcher shortcuts stay English whatever the
-         * in-app language is set to. Those are the surfaces the app can never re-render, and two
-         * of the three are brand strings anyway (PRODUCT.md, "Brand Commitments").
-         *
-         * Shipping a second `manifest-es.webmanifest` and swapping the <link> is not the fix:
-         * `.webmanifest` is not in `workbox.globPatterns` below, and today's is precached only
-         * because this plugin injects it into the precache itself — so a hand-added one would be
-         * absent offline, on the very file that gates installability.
-         *
-         * `<html lang>` is the half that does follow the setting; `store/localeStore.ts` rewrites
-         * it before the first render. `check:pwa` pins both halves so they cannot drift.
+         * One build, one manifest, one `lang`: the spec has no per-locale field, so the installed
+         * app's name, description and shortcuts stay English. A second `manifest-es.webmanifest`
+         * is not the fix — `.webmanifest` is not in `workbox.globPatterns` below, and today's is
+         * precached only because this plugin injects it, so a hand-added one would be absent
+         * offline on the file that gates installability. `<html lang>` is the half that does
+         * follow the setting, rewritten by `store/localeStore.ts` before the first render.
          */
         lang: "en",
         dir: "ltr",

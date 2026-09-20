@@ -111,10 +111,8 @@ function isWorkoutSet(value: unknown): value is WorkoutSet {
   )
 }
 
-/**
- * A backup this build refuses, and why. `messageKey` is the sentence the user is shown; extending
- * `Error` keeps it printable by anything that catches broadly and only knows about `Error`.
- */
+/** `messageKey` is what the user is shown; extending `Error` keeps it printable by anything that
+ *  catches broadly. */
 export class BackupError extends Error {
   readonly messageKey: MessageKey
 
@@ -126,12 +124,8 @@ export class BackupError extends Error {
 }
 
 /**
- * Throws a `BackupError` naming what is wrong with `raw`, or returns it parsed.
- *
- * The `message` is English and is for a developer reading a stack trace; `messageKey` is what the
- * Data section renders, in whichever language the app is set to. Both are carried because this
- * module is pure and node-tested, and a test that asserts on prose is easier to read than one
- * that asserts on a catalog path — while the screen must not show the prose.
+ * Throws a `BackupError` naming what is wrong with `raw`, or returns it parsed. `message` is
+ * English, for a stack trace; `messageKey` is what the Data section renders.
  */
 export function parseBackup(raw: string): Backup {
   let parsed: unknown

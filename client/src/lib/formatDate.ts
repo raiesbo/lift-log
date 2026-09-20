@@ -4,10 +4,8 @@ import type { Locale } from './i18n'
 /*
  * Every date the user reads, and the only module that turns one into words.
  *
- * The locale is an explicit parameter rather than `undefined`. `undefined` means "whatever the
- * browser is set to", which was right while the app was English-only and is wrong the moment the
- * user can choose: a Spanish UI on an English phone would have printed English weekdays, and the
- * setting would have looked broken in the one place it had no effect.
+ * The locale is explicit rather than `undefined`. `undefined` means "whatever the browser is set
+ * to", so a Spanish UI on an English phone would print English weekdays.
  */
 
 type Preset = 'workout' | 'short' | 'plan' | 'month' | 'timestamp'
@@ -20,11 +18,8 @@ const OPTIONS: Record<Preset, Intl.DateTimeFormatOptions> = {
   timestamp: { dateStyle: 'medium', timeStyle: 'short' },
 }
 
-/*
- * Constructing an `Intl.DateTimeFormat` is the expensive half of formatting a date, and the
- * calendar formats one per cell — up to 42 per month grid, plus one per `aria-label`, and again
- * on every re-render. `toLocaleDateString` builds a new one every call.
- */
+/* The calendar formats up to 42 cells per grid plus an `aria-label` each, on every re-render,
+ * and `toLocaleDateString` builds a new `Intl.DateTimeFormat` every call. */
 const cache = new Map<string, Intl.DateTimeFormat>()
 
 function formatter(locale: Locale, preset: Preset): Intl.DateTimeFormat {
@@ -53,22 +48,16 @@ export function formatMonthLabel(year: number, month: number, locale: Locale): s
   return formatter(locale, 'month').format(new Date(year, month, 1))
 }
 
-/**
- * A stored instant, for the sync panel's "last backed up" line. It lives here rather than beside
- * its one caller because a second date formatter somewhere else is how the first one came to be
- * calling `undefined` unnoticed.
- */
+/** A stored instant, for the sync panel. Here rather than beside its one caller because a second
+ *  date formatter elsewhere is how the first one came to be passing `undefined` unnoticed. */
 export function formatTimestamp(value: string | number | Date, locale: Locale): string {
   return formatter(locale, 'timestamp').format(new Date(value))
 }
 
 /**
- * The seven column heads of the calendar, Monday first — `buildMonthGrid` builds the grid that
- * way, so this order is load-bearing rather than a preference.
- *
- * Derived rather than translated: `en` yields exactly the M T W T F S S this replaced, and `es`
- * yields L M X J V S D, where the X for miercoles is the convention that keeps it apart from
- * martes. A hand-written list would have to get that right per language.
+ * Monday first, because `buildMonthGrid` lays the grid out that way. Derived rather than
+ * translated: `es` yields L M X J V S D, where the X for miércoles is what keeps it apart from
+ * martes — a hand-written list would have to get that right per language.
  */
 export function weekdayInitials(locale: Locale): string[] {
   const narrow = new Intl.DateTimeFormat(locale, { weekday: 'narrow' })

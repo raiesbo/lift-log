@@ -101,10 +101,12 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   pure half of language detection so it can be tested; the `localStorage`/`navigator` reads stay in the
   store. **A whole sentence is one key** — never one assembled from fragments at the call site, because
   Spanish reorders and agrees (*una serie*, *un día*) and a fragment has nowhere to carry that.
-- `src/lib/i18n/messages/es.ts` — Spanish. Its `exercises` map is an **override** keyed by catalog id, so
-  the 91 English names ship once rather than twice and an untranslated id falls through to English rather
-  than to a blank. Chrome strings are chosen against a pixel budget rather than translated literally —
-  see "Design system" for the nav strip, which is the binding case.
+- `src/lib/i18n/messages/es.ts` — **peninsular Spanish (es-ES)**: where Spain and Latin America differ,
+  Spain wins (*multipower*, *gemelos*, *entreno*). `pickLocale` matches on the primary subtag, so es-MX
+  lands here too; a regional split would be a second catalog rather than a vocabulary argument inside
+  this one. Its `exercises` map is an **override** keyed by catalog id, so the 91 English names ship once
+  rather than twice and an untranslated id falls through to English rather than to a blank. Chrome
+  strings are chosen against a pixel budget rather than translated literally — see "Design system".
 - `src/lib/fieldLabels.ts` — `weightFieldTerm` / `weightFieldLabel`, which used to live in `setInput.ts`.
   They name a field rather than validate one, and keeping them there would have forced a `t` into the
   module every form's validation goes through. The four forms still share one source, which was the

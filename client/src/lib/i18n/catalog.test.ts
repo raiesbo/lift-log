@@ -7,23 +7,19 @@ import { LOCALES } from './types'
 import type { LocaleCatalog, MessageKey, PluralForms } from './types'
 
 /*
- * This file stands in for the component tests this project does not have. `tsc` catches a key
- * missing from a catalog; nothing else catches a placeholder dropped from one form of a plural,
- * a Spanish string left in English, or a nav tab that grew past the width it has to fit in.
+ * Stands in for the component tests this project does not have. `tsc` catches a key missing from
+ * a catalog; nothing else catches a placeholder dropped from one form of a plural, a Spanish
+ * string left in English, or a nav tab that outgrew the width it has to fit in.
  *
- * Weakening a case here is not a refactor — it is removing the only check between a broken
- * translation and a user.
+ * Weakening a case here is not a refactor.
  */
 
 const CATALOGS: Record<string, LocaleCatalog> = { en: EN_CATALOG, es }
 
 const KEYS = Object.keys(en) as MessageKey[]
 
-/**
- * Keys whose Spanish is legitimately identical to their English: proper nouns, unit symbols, and
- * the handful of words the two languages spell the same. Everything else being identical means an
- * extraction that pasted English into `es.ts` and never came back.
- */
+/** Keys whose Spanish is legitimately identical. Everything else matching means an extraction
+ *  that pasted English into `es.ts` and never came back. */
 const SAME_IN_BOTH = new Set<MessageKey>([
   'app.brandLabel',
   'nav.plan',
@@ -44,25 +40,19 @@ const SAME_IN_BOTH = new Set<MessageKey>([
 ])
 
 /**
- * Character budgets for strings living in chrome that cannot reflow. Measured in the face each
- * one is actually set in — the nav strip is Barlow Condensed 700 at 14px, where the four English
- * tabs fill their 320px row to within a pixel, so the Spanish four have no width to borrow.
- * A generous character count is a coarse proxy for a pixel width, but it is the guard that stops
- * `HISTORIAL` (219px, overflows) from replacing `DIARIO` (210px) in a later edit.
+ * Character budgets for chrome that cannot reflow — a coarse proxy for the measured pixel widths
+ * in the comments below, but enough to stop `HISTORIAL` (219px) replacing `DIARIO` (210px) in a
+ * row that holds 216.
  */
 const MAX_CHARS: Partial<Record<MessageKey, number>> = {
-  // The nav strip, measured in Barlow Condensed 700 at 14px against a 320px row:
-  // LOG/PLAN/EXERCISES/HISTORY is 215px and the row holds 216. HOY/PLAN/EJERCICIOS/DIARIO is
-  // 210px; the same four with HISTORIAL is 219px and scrolls the page sideways.
+  // Barlow Condensed 700 at 14px, 320px row: EN 215px, ES 210px, ceiling 216px.
   'nav.log': 4,
   'nav.plan': 4,
   'nav.exercises': 10,
   'nav.history': 7,
-  // The primary action, in the same signage voice. ADD SET is 51px and AÑADIR is 45px; a literal
-  // AÑADIR SERIE is 83px, on the one control the whole design points at.
+  // ADD SET 51px, AÑADIR 45px, a literal AÑADIR SERIE 83px.
   'log.addSet': 8,
-  // Two buttons on one segmented row beside their label. 4 WKS/12 WKS is 160px, 4 SEM/12 SEM is
-  // 154px, and the row has 288px at 320px viewport width.
+  // Two buttons on one row: EN 160px, ES 154px, and the row has 288px at 320px.
   'history.window.4w': 6,
   'history.window.12w': 7,
 }
@@ -93,7 +83,6 @@ describe.each(LOCALES.filter((locale) => locale !== 'en'))('%s catalog', (locale
   it('carries no key English does not have', () => {
     const known = new Set<string>(KEYS)
     const extra = Object.keys(entries(catalog)).filter((key) => !known.has(key))
-    // An orphan is a rename that updated en.ts and left the old key behind here.
     expect(extra, `orphaned in ${locale}.ts: ${extra.join(', ')}`).toEqual([])
   })
 
@@ -115,8 +104,7 @@ describe.each(LOCALES.filter((locale) => locale !== 'en'))('%s catalog', (locale
     const wrong = KEYS.filter((key) => {
       const mine = entries(catalog)[key]
       if (!isPlural(mine)) return false
-      // `{count}` vanishing from one form is invisible until someone logs exactly one set.
-      return placeholders(mine.one).join() !== placeholders(mine.other).join()
+        return placeholders(mine.one).join() !== placeholders(mine.other).join()
     })
     expect(wrong, `one/other disagree on placeholders: ${wrong.join(', ')}`).toEqual([])
   })
@@ -134,14 +122,11 @@ describe.each(LOCALES.filter((locale) => locale !== 'en'))('%s catalog', (locale
   it('names only real exercises in its overrides', () => {
     const ids = new Set(EXERCISE_CATALOG.map((exercise) => exercise.id))
     const unknown = Object.keys(catalog.exercises).filter((id) => !ids.has(id))
-    // A typo here is silent: the override is simply never looked up.
     expect(unknown, `not in EXERCISE_CATALOG: ${unknown.join(', ')}`).toEqual([])
   })
 
   it('names every exercise in the catalog', () => {
-    // `exerciseName` falls back to the English name, so a gap here is a soft failure rather than
-    // a broken screen — which is exactly why it needs a test. An exercise added to the catalog
-    // and never translated would otherwise sit in English in a Spanish app indefinitely.
+    // The fallback is silent, which is exactly why this needs a test.
     const missing = EXERCISE_CATALOG.filter((exercise) => catalog.exercises[exercise.id] === undefined).map(
       (exercise) => exercise.id,
     )

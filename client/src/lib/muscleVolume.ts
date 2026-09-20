@@ -25,8 +25,7 @@ export function windowStart(window: MuscleVolumeWindow, today: string): string {
   return addDays(today, -(window.days - 1))
 }
 
-/** No `label`: naming a muscle group is locale-dependent, and a pure module is the wrong place
- *  to hold a translated string. `MuscleSplit` names `muscleGroup` at render. */
+/** No `label`: a pure module is the wrong place to hold a translated string. */
 export interface MuscleVolumeSlice {
   muscleGroup: MuscleGroup
   volume: number
@@ -54,11 +53,8 @@ export interface MuscleVolumeSlice {
 export function muscleVolumeBreakdown(
   activities: DailyActivity[],
   since: string,
-  /**
-   * How to name a group, used **only** to break a tie between two groups of equal volume. The
-   * default orders by id, which is stable but English-shaped; the caller passes its translated
-   * labeller so an alphabetical tiebreak happens in the language being read.
-   */
+  /** Used **only** to break a tie between groups of equal volume, so that tiebreak sorts
+   *  alphabetically in the language being read. */
   labelOf: (muscleGroup: MuscleGroup) => string = (muscleGroup) => muscleGroup,
 ): MuscleVolumeSlice[] {
   const totals = new Map<MuscleGroup, number>()

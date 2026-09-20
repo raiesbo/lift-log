@@ -19,13 +19,20 @@ describe('pickLocale', () => {
   })
 
   it('walks the whole preference list rather than reading only the first entry', () => {
-    // A phone set to Catalan first and Spanish second should open in Spanish, not in English.
     expect(pickLocale(null, ['ca-ES', 'es-ES', 'en'])).toBe('es')
   })
 
   it('takes the first supported entry when several match', () => {
     expect(pickLocale(null, ['en-GB', 'es-ES'])).toBe('en')
     expect(pickLocale(null, ['es-ES', 'en-GB'])).toBe('es')
+  })
+
+  it('survives a browser that reports no language list at all', () => {
+    // Runs before the first render, so anything thrown here is a blank app.
+    expect(pickLocale(null, undefined)).toBe('en')
+    expect(pickLocale(null, [undefined as unknown as string])).toBe('en')
+    expect(pickLocale(null, [''])).toBe('en')
+    expect(pickLocale(null, ['', 'es-ES'])).toBe('es')
   })
 
   it('falls back to English for no preference at all', () => {

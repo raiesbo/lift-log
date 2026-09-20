@@ -4,12 +4,7 @@ const PLACEHOLDER = /\{(\w+)\}/g
 
 const LINK_PLACEHOLDER = '{link}'
 
-/**
- * An unsupplied placeholder renders as the literal `{name}` rather than as an empty string.
- * There are no component tests in this project, so a message that silently dropped a number would
- * reach a user; a visible `{reps}` does not survive one look at the screen. `splitLink` below
- * depends on this being the behaviour, not a diagnostic.
- */
+/** An unsupplied placeholder renders as the literal `{name}`. `splitLink` depends on that. */
 function interpolate(template: string, params?: TParams): string {
   if (params === undefined) return template
   return template.replace(PLACEHOLDER, (whole, name: string) => {
@@ -19,22 +14,22 @@ function interpolate(template: string, params?: TParams): string {
 }
 
 export function makeT(locale: Locale, catalog: LocaleCatalog): TFunction {
-  // One PluralRules per locale rather than one per call: `session.setCount` renders once per
-  // exercise group on every session list, and constructing an Intl object is the expensive half.
   const plurals = new Intl.PluralRules(locale)
-  // Widened once: `Messages` maps each key to its own value type, so an indexed read narrows to
-  // whichever shapes the catalog happens to contain today. The runtime handles both, always.
   const messages: Record<MessageKey, string | PluralForms> = catalog.messages
 
   return function t(key: MessageKey, params?: TParams): string {
     const entry = messages[key]
+
+    // Every string on every screen passes through here, and reading a missing entry throws inside
+    // render — which React turns into a blank page. A visible key is diagnosable; a blank page is
+    // not. `MessageKey` should make this unreachable, which is not a thing to bet the app on.
+    if (entry === undefined) return key
     if (typeof entry === 'string') return interpolate(entry, params)
 
     const count = params?.count
-    if (typeof count !== 'number') return interpolate(entry.other, params)
-    const category = plurals.select(count)
-    const form = category === 'one' ? entry.one : entry.other
-    return interpolate(form, params)
+    const category = typeof count === 'number' ? plurals.select(count) : 'other'
+    const form = (category === 'one' ? entry.one : entry.other) ?? entry.other
+    return form === undefined ? key : interpolate(form, params)
   }
 }
 
@@ -45,14 +40,8 @@ export interface SplitMessage {
 
 /**
  * A message carrying one `{link}`, split around it so the caller renders an element in the gap.
- * Two sentences in the app embed a link mid-sentence, and Spanish is free to put it anywhere in
- * the clause — including first or last, which is why this returns both halves rather than a
- * prefix the caller appends to.
- *
- * It works by *not* passing `link`, so `interpolate` leaves the placeholder literal and there is
- * no sentinel to collide with real copy. The alternative — markup in the catalog — would mean
- * parsing it, and this app inlines HTML in exactly one place (the exercise art) for reasons that
- * do not extend to translated prose.
+ * Spanish can put the link anywhere in the clause, which is why both halves come back rather than
+ * a prefix the caller appends to. Passing no `link` param is what leaves the placeholder literal.
  */
 export function splitLink(t: TFunction, key: MessageKey, params?: TParams): SplitMessage {
   const rendered = t(key, params)

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { makeT, splitLink } from './t'
 import type { LocaleCatalog, Locale, MessageKey, Messages } from './types'
 
-/** A stand-in catalog: `t` is generic over the catalog, so its mechanics are testable without
- *  coupling these cases to real copy that will be reworded. */
+/** A stand-in catalog, so these cases are not coupled to real copy that will be reworded. */
 function catalogOf(messages: Record<string, unknown>): LocaleCatalog {
   return { messages: messages as Messages, exercises: {} }
 }
@@ -29,13 +28,29 @@ describe('interpolation', () => {
   })
 
   it('leaves an unsupplied placeholder literal rather than blanking it', () => {
-    // There are no component tests here, so a silently dropped number would reach a user.
     expect(tFor('en', { m: 'by {reps} reps' })('m', {})).toBe('by {reps} reps')
     expect(tFor('en', { m: 'by {reps} reps' })('m')).toBe('by {reps} reps')
   })
 
   it('leaves a message with no placeholders alone', () => {
     expect(tFor('en', { m: 'Add set' })('m', { unused: 'x' })).toBe('Add set')
+  })
+})
+
+describe('failing soft', () => {
+  it('renders an unknown key as the key rather than throwing', () => {
+    // A throw inside render is a blank page, and `MessageKey` only makes this unreachable in
+    // theory.
+    expect(tFor('en', {})('session.setCount')).toBe('session.setCount')
+  })
+
+  it('renders an unknown key even when params are supplied', () => {
+    expect(tFor('en', {})('some.key', { count: 3 })).toBe('some.key')
+  })
+
+  it('survives a plural entry missing the form the count selects', () => {
+    const t = tFor('en', { sets: { other: '{count} sets' } })
+    expect(t('sets', { count: 1 })).toBe('1 sets')
   })
 })
 
@@ -58,8 +73,8 @@ describe('plurals', () => {
   })
 
   it('uses Intl categories rather than count === 1', () => {
-    // 1.0 is `one`; 1.5 is `other` in both languages, which a === 1 check gets right by luck and
-    // a language with a `few` category would not.
+    // 1.5 is `other` in both languages — which `=== 1` gets right by luck, and a language with
+    // a `few` category would not.
     const t = tFor('en', EN)
     expect(t('sets', { count: 1.5 })).toBe('1.5 sets')
   })

@@ -5,8 +5,7 @@ import { useT } from '../store/localeStore'
 import { applyBackupSettings, currentBackupSettings } from '../store/settingsStore'
 import './DataSettings.css'
 
-/** Carries the key rather than the sentence, so a status already on screen is re-rendered in the
- *  new language when the drawer's Language row changes it — the panel does not unmount. */
+/** The key rather than the sentence, so a status already on screen follows a language change. */
 type Status =
   | { kind: 'idle' }
   | { kind: 'error'; messageKey: MessageKey; params?: TParams }
@@ -59,8 +58,7 @@ function DataSettings() {
       // Three stores cache this data; a reload is the honest way to get them all back in sync.
       window.location.reload()
     } catch (error) {
-      // `BackupError` names which check refused the file; anything else is a surprise, and the
-      // generic line is the honest thing to show for one.
+      // `BackupError` names which check refused the file; anything else gets the generic line.
       setStatus({
         kind: 'error',
         messageKey: error instanceof BackupError ? error.messageKey : 'data.importFailed',

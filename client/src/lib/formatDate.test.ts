@@ -8,16 +8,10 @@ import {
   weekdayInitials,
 } from './formatDate'
 
-/*
- * This module had no test while it passed `undefined` as the locale: there was nothing to assert
- * that didn't depend on the machine running it. An explicit locale is what makes it testable, so
- * these cases are the point of the change rather than an afterthought.
- */
-
 describe('the runtime has the data these tests need', () => {
   it('ships full ICU', () => {
-    // A small-icu build formats every locale as English, which would turn every case below into
-    // a baffling diff rather than into this sentence.
+    // A small-icu build formats every locale as English, turning every case below into a
+    // baffling diff rather than this sentence.
     expect(formatMonthLabel(2026, 2, 'es')).not.toBe(formatMonthLabel(2026, 2, 'en'))
   })
 })
@@ -25,7 +19,7 @@ describe('the runtime has the data these tests need', () => {
 describe('formatting follows the locale it is given, not the machine', () => {
   it('names months in each language', () => {
     expect(formatMonthLabel(2026, 2, 'en')).toBe('March 2026')
-    // Spanish lowercases month names and joins with "de". Pinned because it reads like a bug.
+    // Lowercase month, joined with "de". Pinned because it reads like a bug.
     expect(formatMonthLabel(2026, 2, 'es')).toBe('marzo de 2026')
   })
 
@@ -48,8 +42,7 @@ describe('formatting follows the locale it is given, not the machine', () => {
   })
 
   it('reads a date string as a local calendar day, not as UTC', () => {
-    // parseISODate builds a local date; a `new Date('2026-03-15')` here would shift a timezone
-    // west of UTC back to the 14th.
+    // `new Date('2026-03-15')` would shift a timezone west of UTC back to the 14th.
     expect(formatShortDate('2026-03-15', 'en')).toBe('Mar 15')
     expect(formatShortDate('2026-01-01', 'en')).toBe('Jan 1')
   })

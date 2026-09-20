@@ -13,11 +13,9 @@ export function effectiveLoad(workoutSet: WorkoutSet, bodyweight: number | null)
  * *setting*, so a set reads correctly whether or not one has been configured — but not of the
  * unit, which is what the reader is looking at. `weight` is always kilograms; see `lib/units.ts`.
  *
- * The bodyweight mark is a **parameter, not a message key**, and that split is deliberate: this
- * composes a figure that nine call sites print inline beside a rep count, so returning something
- * for them to assemble would push formatting into nine components. Spanish passes 'PC' (peso
- * corporal) — two characters, like 'BW', so no row reflows. The default keeps every caller that
- * does not care, and every existing test, reading exactly as before.
+ * The bodyweight mark is a parameter rather than a message key: this composes a figure nine call
+ * sites print inline, so returning something for them to assemble would push formatting into nine
+ * components. Spanish passes 'PC' — two characters, like 'BW', so no row reflows.
  */
 export function formatLoad(
   exerciseTypeId: string,

@@ -15,9 +15,8 @@
  * whether the numbers they just typed still exist. On a failed write they do, and the message
  * says so; there is no undo to offer and no retry button, because the form itself is the retry.
  *
- * They are message **keys** rather than sentences now: the prose is read in whichever language
- * the app is set to, so it lives in the catalog and every caller already holds a `t`. The two
- * names stay, because what a caller wants to say is "the write was refused", not a catalog path.
+ * They are keys rather than sentences: the prose is read in whichever language the app is set to.
+ * The two names stay, because a caller wants to say "the write was refused", not a catalog path.
  */
 import type { MessageKey } from './i18n'
 

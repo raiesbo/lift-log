@@ -4,20 +4,19 @@ const FALLBACK: Locale = 'en'
 
 /**
  * Which language to open in. Pure so it can be tested; the `localStorage` and `navigator` reads
- * that feed it stay in `localeStore`, which is untestable in a node environment for the same
- * reason `themeStore` is.
+ * that feed it stay in `localeStore`.
  *
- * `preferred` is `navigator.languages` — the whole ordered list, not `navigator.language`. A
- * device set to Catalan first and Spanish second should open in Spanish rather than in English,
- * and only the list carries that.
- *
- * Matching is on the primary subtag, so `es-419`, `es-MX` and `es-AR` all resolve to `es`. There
- * is one Spanish here; regional splits would be a second catalog, not a second match rule.
+ * `preferred` is the whole of `navigator.languages`, so a device set to Catalan first and Spanish
+ * second opens in Spanish, and matching is on the primary subtag so every es-* region resolves to
+ * the one Spanish catalog. Defensive about its input because it runs before the first render —
+ * `navigator.languages` is absent on some embedded web views, and a throw here is a blank app.
  */
-export function pickLocale(stored: string | null, preferred: readonly string[]): Locale {
+export function pickLocale(stored: string | null, preferred: readonly string[] | undefined): Locale {
   if (isLocale(stored)) return stored
+  if (!Array.isArray(preferred)) return FALLBACK
 
   for (const tag of preferred) {
+    if (typeof tag !== 'string') continue
     const primary = tag.toLowerCase().split('-')[0]
     if (isLocale(primary)) return primary
   }

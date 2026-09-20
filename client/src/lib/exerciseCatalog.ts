@@ -11,16 +11,11 @@ export function getExercise(id: string): ExerciseType | undefined {
 }
 
 /**
- * The name to show for an exercise, in the language being read.
+ * The catalog entry *is* the English name; `catalog.exercises` is an override map. An untranslated
+ * id falls through to English rather than to a blank.
  *
- * The **catalog entry is the English name** — `catalog.exercises` is an override map, empty for
- * English, so the 83 names ship once rather than twice. An id the active catalog has not
- * translated falls through to the English name, which is a far better screen than a blank or a
- * key: a Spanish user meeting an exercise added in a later build sees it in English rather than
- * losing the row.
- *
- * Still falls back rather than throwing, for the original reason: a restored backup can carry ids
- * this build has never heard of, because `lib/backup.ts` deliberately does not validate them.
+ * Still falls back rather than throwing: a restored backup can carry ids this build has never
+ * heard of, because `lib/backup.ts` deliberately does not validate them.
  */
 export function exerciseName(id: string, catalog: LocaleCatalog): string {
   const override = catalog.exercises[id]
@@ -55,13 +50,8 @@ export function getExerciseArtImage(id: string): string | null {
   return EXERCISE_ART_IMAGES[id] ?? null
 }
 
-/*
- * `EQUIPMENT_LABELS` and `MUSCLE_GROUP_LABELS` used to be spelled out here. They are catalog keys
- * now — `equipment.<id>` and `muscle.<id>` — because they are words on screen rather than data,
- * and a `Record<Equipment, string>` has nowhere to put a second language. The **orders** below
- * are the data that survives: `MUSCLE_GROUPS` was previously read off the label record's key
- * order, which made a display concern load-bearing for the muscle split's row order.
- */
+/* The labels are catalog keys (`equipment.<id>`, `muscle.<id>`); these arrays are the orders that
+ * are data. `MUSCLE_GROUPS` sets the muscle split's row order. */
 
 export const EQUIPMENT: Equipment[] = [
   'barbell',
@@ -79,8 +69,8 @@ export const EQUIPMENT: Equipment[] = [
 
 export const MUSCLE_GROUPS: MuscleGroup[] = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'full-body']
 
-/* No cast: `equipment.${Equipment}` is a union of literal types, so these compile only while
- * every id has a matching catalog key. Adding equipment without its label is a build error. */
+/* No cast: the template literal is a union of literals, so adding equipment without its catalog
+ * label is a build error. */
 export function equipmentKey(equipment: Equipment): MessageKey {
   return `equipment.${equipment}`
 }

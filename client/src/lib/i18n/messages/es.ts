@@ -1,26 +1,22 @@
 import type { LocaleCatalog } from '../types'
 
 /*
- * Spanish. Type-checked against `en` — a missing key is a compile error, and `catalog.test.ts`
- * covers what the type cannot: placeholder drift, shape drift, and untranslated copy.
+ * **Peninsular Spanish (es-ES).** Where Spain and Latin America differ, Spain wins: "multipower"
+ * rather than "máquina Smith", "gemelos" rather than "pantorrillas", "entreno" rather than
+ * "entrenamiento". `pickLocale` matches on the primary subtag, so es-MX lands here too — a
+ * regional split would be a second catalog, not a vocabulary argument inside this one.
  *
- * Chrome strings are chosen against a pixel budget, not translated literally. The nav strip is
- * the binding case: at 320px the four English tabs fill their row to within a pixel, so the
- * Spanish four have to fit the same width in the same face at the same size. Measured in Barlow
- * Condensed 700 at 14px, `HOY / PLAN / EJERCICIOS / DIARIO` is 210px against English's 215px;
- * `HISTORIAL` in place of `DIARIO` is 219px and overflows the page sideways.
+ * Chrome strings are chosen against a pixel budget rather than translated literally. The nav strip
+ * is the binding case: at 320px the four English tabs measure 215px in a row that holds 216, so
+ * `HOY / PLAN / EJERCICIOS / DIARIO` (210px) fits where `HISTORIAL` in place of `DIARIO` (219px)
+ * scrolls the page sideways.
  */
 export const es: LocaleCatalog = {
   exercises: {
     /*
-     * An **override** map, keyed by the catalog id. Ids are stable and logged sets reference the
-     * id rather than the name, so translating these migrates nothing. An id missing from here
-     * falls through to the catalog's English name, which is the right screen for an exercise a
-     * later build adds before anyone translates it.
-     *
-     * A few keep their English: `face pull`, `hip thrust`, `thruster` and `burpee` are what
-     * Spanish-speaking gyms actually say, and a literal translation would name the movement in
-     * words no one uses at the rack.
+     * An override map keyed by catalog id; a missing id falls through to the English name. A few
+     * entries keep their English — `face pull`, `hip thrust`, `thruster`, `burpee` — because that
+     * is what Spanish gyms say.
      */
     'bench-press': 'Press de banca',
     'incline-bench-press': 'Press inclinado',
@@ -161,7 +157,6 @@ export const es: LocaleCatalog = {
     'equipment.ab-wheel': 'Rueda abdominal',
     'equipment.plyo-box': 'Cajón pliométrico',
 
-    // Peso corporal. Two characters, like 'BW', so no row reflows.
     'load.bodyweightTerm': 'PC',
 
     'muscleSplit.title': 'Reparto muscular',
@@ -194,12 +189,13 @@ export const es: LocaleCatalog = {
     'trends.noSets': 'Todavía no hay series registradas de este ejercicio.',
     'trends.perDayCaption': '{metric} por día, {exercise}',
     'trends.workoutCount': { one: '{count} entreno', other: '{count} entrenos' },
-    'trends.repCount': { one: '{count} repetición', other: '{count} repeticiones' },
+
 
     'session.setCount': { one: '{count} serie', other: '{count} series' },
-    'session.groupSummary': '{exercise}, {sets}, mejor {load} por {reps} repeticiones',
+    'session.repCount': { one: '{count} repetición', other: '{count} repeticiones' },
+    'session.groupSummary': '{exercise}, {sets}, mejor {load} por {reps}',
     'session.topSet': 'mejor {load}',
-    'session.editSet': 'Editar la serie {index} de {exercise}, {load} por {reps} repeticiones',
+    'session.editSet': 'Editar la serie {index} de {exercise}, {load} por {reps}',
     'session.removeSet': 'Quitar la serie {index} de {exercise}',
     'session.reps': 'Reps',
     'session.save': 'Guardar',
@@ -217,16 +213,15 @@ export const es: LocaleCatalog = {
     'today.progress': '{done} de {total} hechos',
     'today.tally': '{logged} de {target} series',
 
-    'log.announceLogged': 'Registrada la serie {index} de {exercise}, {load} por {reps} repeticiones.',
-    'log.announceUpdated': 'Serie actualizada a {load} por {reps} repeticiones.',
+    'log.announceLogged': 'Registrada la serie {index} de {exercise}, {load} por {reps}.',
+    'log.announceUpdated': 'Serie actualizada a {load} por {reps}.',
     'log.announceRemoved': 'Serie eliminada.',
 
     'log.title': 'Registrar una serie',
     'log.exercise': 'Ejercicio',
     'log.browseAll': 'Ver todos',
     'log.lastTime': 'La última vez ({date})',
-    // Six characters, against the twelve a literal "Añadir serie" would need, in the condensed
-    // signage voice on the primary action. The panel above it already names the object.
+    // 45px against ADD SET's 51px; a literal "Añadir serie" is 83px on the primary action.
     'log.addSet': 'Añadir',
     'log.todaysWorkout': 'Entrenamiento de hoy',
     'log.reading': 'Leyendo hoy…',
@@ -257,7 +252,7 @@ export const es: LocaleCatalog = {
     'plan.today': 'Hoy',
     'plan.unknownRoutine': 'Rutina desconocida',
     'plan.noExercisesYet': 'Sin ejercicios todavía',
-    'plan.removePlanFor': 'Quitar el plan del {date}',
+    'plan.removePlanFor': 'Quitar el plan de {date}',
     'plan.routine': 'Rutina',
     'plan.day': 'Día',
     'plan.planThisDay': 'Planificar este día',
@@ -270,7 +265,10 @@ export const es: LocaleCatalog = {
     'plan.delete': 'Eliminar',
     'plan.cancel': 'Cancelar',
     'plan.deleteRoutine': 'Eliminar rutina',
-    'plan.deleteWarningPlanned': { one: 'Está planificada {count} día, que se vaciará.', other: 'Está planificada {count} días, que se vaciarán.' },
+    'plan.deleteWarningPlanned': {
+      one: 'Hay {count} día planificado con ella, que se vaciará.',
+      other: 'Hay {count} días planificados con ella, que se vaciarán.',
+    },
     'plan.deleteWarning': 'Esta rutina desaparecerá para siempre.',
     'plan.newRoutine': '+ Nueva rutina',
     'plan.newRoutinePlaceholder': 'Empuje A',
@@ -296,7 +294,10 @@ export const es: LocaleCatalog = {
     'editor.chooseExercise': 'Elige un ejercicio…',
     'editor.deleteRoutine': 'Eliminar rutina',
     'editor.cancel': 'Cancelar',
-    'editor.deleteWarningPlanned': { one: 'Está planificada {count} día, que se vaciará. Los entrenamientos que ya registraste conservan sus series.', other: 'Está planificada {count} días, que se vaciarán. Los entrenamientos que ya registraste conservan sus series.' },
+    'editor.deleteWarningPlanned': {
+      one: 'Hay {count} día planificado con ella, que se vaciará. Los entrenamientos que ya registraste conservan sus series.',
+      other: 'Hay {count} días planificados con ella, que se vaciarán. Los entrenamientos que ya registraste conservan sus series.',
+    },
     'editor.deleteWarning': 'Esto no se puede deshacer.',
 
     'error.brokeTitle': 'Algo se ha roto',

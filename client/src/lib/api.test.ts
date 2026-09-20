@@ -90,7 +90,6 @@ describe('request', () => {
 
     const error = await latestBackup('token').catch((thrown: unknown) => thrown)
 
-    // The key is what the user is shown, so that is what has to be free of the body.
     expect((error as ApiError).messageKey).toBe('error.serverProblem')
     expect((error as ApiError).message).not.toContain('panic')
   })
@@ -100,8 +99,7 @@ describe('request', () => {
 
     const error = await latestBackup('token').catch((thrown: unknown) => thrown)
 
-    // Null means "the server's own words". The account panel shows them as they arrived rather
-    // than trading that specificity for a generic translated line.
+    // Null means "the server's own words", shown as they arrived.
     expect((error as ApiError).messageKey).toBeNull()
     expect((error as ApiError).message).toBe('that email is already registered')
   })

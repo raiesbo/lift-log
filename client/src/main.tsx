@@ -23,9 +23,8 @@ registerSW({
   },
 })
 
-// Rendering waits on the catalog for the same reason the theme is applied above rather than in
-// an effect: a Spanish device must not paint an English frame first. English resolves without a
-// fetch, and `loadCatalog` falls back rather than rejecting, so this cannot strand the app.
+// Waits on the catalog for the reason the theme is applied above: a Spanish device must not paint
+// an English frame first. `loadCatalog` falls back rather than rejecting, so this cannot strand.
 void initLocale().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

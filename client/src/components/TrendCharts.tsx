@@ -74,8 +74,8 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
   const t = useT()
   const locale = useLocale()
   const exerciseName = useExerciseName()
-  // Recharts calls its formatters with (value, index), so each one is wrapped rather than passed
-  // straight through — the locale has to come from here, not from a second positional argument.
+  // Recharts calls its formatters with (value, index), so the locale cannot ride in as a second
+  // positional argument.
   const shortDate = useCallback((value: unknown) => formatShortDate(String(value), locale), [locale])
 
   const activities = useMemo(() => [...activityByDate.values()], [activityByDate])
@@ -125,7 +125,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
     () =>
       progressTrend.map((point) => ({
         label: formatShortDate(point.date, locale),
-        value: isReps ? t('trends.repCount', { count: point.value }) : `${formatNumber(point.value)}${unit}`,
+        value: isReps ? t('session.repCount', { count: point.value }) : `${formatNumber(point.value)}${unit}`,
       })),
     [progressTrend, isReps, unit, t, locale],
   )
@@ -214,7 +214,7 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
                     itemStyle={{ color: 'var(--ink-2)' }}
                     labelFormatter={shortDate}
                     formatter={(value) => [
-                      isReps ? t('trends.repCount', { count: Number(value) }) : `${value}${unit}`,
+                      isReps ? t('session.repCount', { count: Number(value) }) : `${value}${unit}`,
                       progressTitle,
                     ]}
                   />

@@ -114,7 +114,7 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
         exercise: exerciseName(exerciseTypeId),
         index: setNumber,
         load: formatLoad(exerciseTypeId, result.values.weight, unit, t('load.bodyweightTerm')),
-        reps: result.values.reps,
+        reps: t('session.repCount', { count: result.values.reps }),
       }),
     )
     setWeight('')
@@ -134,7 +134,7 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     announce(
       t('log.announceUpdated', {
         load: formatLoad(setExerciseTypeId, values.weight, unit, t('load.bodyweightTerm')),
-        reps: values.reps,
+        reps: t('session.repCount', { count: values.reps }),
       }),
     )
   }

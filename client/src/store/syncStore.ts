@@ -30,12 +30,8 @@ function readSession(): StoredSession | null {
   return null
 }
 
-/**
- * Either a message the app composed — a key it can render in any language — or the server's own
- * English sentence, shown as it arrived. Translating the server's prose needs a stable code in
- * the API response, which is a server change and deliberately not part of this one; trading its
- * specificity ("that email is already registered") for a generic translated line would be worse.
- */
+/** Either a key the app can render in any language, or the server's own English sentence shown as
+ *  it arrived — translating those needs a stable code in the API response. */
 export type SyncMessage = {
   kind: 'error' | 'done'
   messageKey: MessageKey | null

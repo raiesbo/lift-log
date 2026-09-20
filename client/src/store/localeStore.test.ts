@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /*
- * `localeStore` is the one preference store with a test, and the reason is that two of its rules
- * are decisions rather than plumbing: a detected language must not be written to storage as if it
- * were chosen, and the catalog must be in hand before anything reads `t`. Both are invisible in
- * the types and neither survives a careless refactor.
+ * The one preference store with a test, because two of its rules are decisions rather than
+ * plumbing: a detected language must not be stored as if it were chosen, and a catalog that will
+ * not load must report English rather than leave the app half-Spanish.
  *
- * The DOM it touches is three properties wide, so it is stubbed here rather than pulling in jsdom
- * — which would also mean relaxing `vitest.config.ts`'s node environment for every other test.
+ * The DOM it touches is three properties wide, so it is stubbed rather than pulling in jsdom.
  */
 
 function fakeStorage() {
@@ -63,7 +61,6 @@ describe('initLocale', () => {
     const { initLocale, useLocaleStore } = await load()
     await initLocale()
 
-    // Awaited before the first render, so there is no English frame to repaint.
     expect(useLocaleStore.getState().locale).toBe('es')
     expect(useLocaleStore.getState().t('log.addSet')).toBe('Añadir')
     expect(useLocaleStore.getState().exerciseName('bench-press')).toBe('Press de banca')
@@ -74,8 +71,8 @@ describe('initLocale', () => {
     const { initLocale } = await load()
     await initLocale()
 
-    // A stored value means "the user picked this". Writing a guess here would freeze it, and a
-    // user who later switched their phone to another language would be stuck with the guess.
+    // A stored value means "the user picked this"; freezing a guess would strand anyone who
+    // later changed their phone.
     expect(storage.entries.has('lift-log:locale')).toBe(false)
   })
 
@@ -127,7 +124,6 @@ describe('setLocale', () => {
 
     await useLocaleStore.getState().setLocale('es')
 
-    // Subscribers select `state.t`; an unchanged identity would leave the live page in English.
     expect(useLocaleStore.getState().t).not.toBe(before)
   })
 
@@ -147,10 +143,9 @@ describe('setLocale', () => {
     const { useLocaleStore } = await load()
 
     await expect(useLocaleStore.getState().setLocale('es')).resolves.toBeUndefined()
-    // Offline on a first-ever launch is a normal state here; a blocked first paint is not.
     expect(useLocaleStore.getState().t('log.addSet')).toBe('Add set')
-    // And it reports English rather than claiming a Spanish it cannot render — otherwise dates
-    // and plurals would be Spanish over English copy.
+    // Reports English rather than claiming a Spanish it cannot render, or dates and plurals
+    // would be Spanish over English copy.
     expect(useLocaleStore.getState().locale).toBe('en')
     expect(doc.documentElement.lang).toBe('en')
   })

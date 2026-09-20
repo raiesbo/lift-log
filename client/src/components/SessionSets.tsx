@@ -242,7 +242,7 @@ function SessionSets({
                   exercise: exerciseName(group.exerciseTypeId),
                   sets: t('session.setCount', { count: group.sets.length }),
                   load: formatLoad(group.exerciseTypeId, best.weight, unit, bodyweightTerm),
-                  reps: best.reps,
+                  reps: t('session.repCount', { count: best.reps }),
                 })}
                 onClick={() => toggleGroup(group.exerciseTypeId)}
               >
@@ -298,7 +298,7 @@ function SessionSets({
                               index: index + 1,
                               exercise: exerciseName(group.exerciseTypeId),
                               load: label,
-                              reps: workoutSet.reps,
+                              reps: t('session.repCount', { count: workoutSet.reps }),
                             })}
                           >
                             {label} × {workoutSet.reps}

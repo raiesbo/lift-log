@@ -19,8 +19,8 @@ function LanguageSetting() {
             <button
               key={option}
               type="button"
-              // The option names itself in its own language, so this button is legible to
-              // someone who cannot read the language the app is currently in.
+              // Named in its own language, so it is legible to someone who cannot read the one
+              // the app is currently in.
               lang={option}
               className={option === locale ? 'is-active' : ''}
               aria-pressed={option === locale}

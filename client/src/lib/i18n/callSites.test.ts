@@ -3,21 +3,14 @@ import { en } from './messages/en'
 import type { PluralForms } from './types'
 
 /*
- * A static check over the call sites, and the only thing that can catch a `t()` call whose params
- * do not match the message it renders. `catalog.test.ts` proves the two catalogs agree with each
- * other; nothing there — and nothing in `tsc`, which types the key but not the params — notices
- * that `t('session.editSet', { index, exercise, load })` forgot `reps`.
+ * The only check that catches a `t()` call whose params do not match the message it renders:
+ * `tsc` types the key but not the params, so nothing else notices that
+ * `t('session.editSet', { index, exercise, load })` forgot `reps`. Without component tests the
+ * result reaching a user is a literal `{reps}` in a screen-reader label.
  *
- * Without component tests, the failure that would otherwise reach a user is a literal `{reps}`
- * rendered into a screen-reader label. This reads the source instead.
- *
- * It is deliberately conservative: a call whose params are spread or computed is skipped rather
- * than guessed at.
- *
- * Sources are read through `import.meta.glob(..., '?raw')` rather than through `node:fs`, because
- * `tsconfig.app.json` restricts ambient `types` to vite's — the same reason the tests import from
- * 'vitest' explicitly instead of using `globals: true`. It is also the idiom this repo already
- * uses to inline the exercise drawings.
+ * Conservative on purpose: a call whose params are spread or computed is skipped rather than
+ * guessed at. Sources come through `import.meta.glob(..., '?raw')` rather than `node:fs`, which
+ * `tsconfig.app.json`'s restricted `types` would reject.
  */
 
 const SOURCES = import.meta.glob('/src/**/*.{ts,tsx}', {
@@ -33,11 +26,7 @@ function declaredParams(value: string | PluralForms): Set<string> {
   return names
 }
 
-/**
- * `{ a: 1, b: exp(x, y), c }` -> ['a','b','c'] — top-level keys only, with nested parens and
- * braces skipped over. Shorthand (`{ unit }`) counts: it is how half these call sites are
- * written, and reading it as "no key" made the check report them all as missing that param.
- */
+/** `{ a: 1, b: exp(x, y), c }` -> ['a','b','c']. Shorthand counts — half these call sites use it. */
 function objectKeys(source: string): string[] {
   const keys: string[] = []
   let depth = 0
@@ -45,7 +34,7 @@ function objectKeys(source: string): string[] {
   let token = ''
 
   const endSegment = () => {
-    // No colon seen since the last comma: the segment is shorthand, and the token is the key.
+    // No colon since the last comma: the segment is shorthand, so the token is the key.
     if (atKey && token.trim()) keys.push(token.trim())
     atKey = true
     token = ''
@@ -77,11 +66,8 @@ interface CallSite {
   params: string[]
 }
 
-/**
- * Whole-file rather than line-by-line, because the calls worth checking are the ones long enough
- * to wrap: the parameterised `aria-label`s are all four or five lines, and a line-scanner skipped
- * every one of them while reporting a healthy match count.
- */
+/** Whole-file rather than line-by-line: the calls worth checking are the ones long enough to
+ *  wrap, and a line-scanner skipped every one while reporting a healthy match count. */
 function callSitesIn(source: string, file: string): CallSite[] {
   const found: CallSite[] = []
   const call = /(^|[^\w$.])t\(\s*'([\w.-]+)'/g
@@ -97,8 +83,7 @@ function callSitesIn(source: string, file: string): CallSite[] {
     if (source[i] === ',') {
       i++
       while (i < source.length && /\s/.test(source[i])) i++
-      // Only an inline object literal is read. A spread or a variable is skipped rather than
-      // guessed at — a check that invents an answer is worse than one that declines to give one.
+      // Only an inline object literal is read.
       if (source[i] !== '{') continue
       const open = i
       let depth = 0
@@ -131,10 +116,9 @@ describe('t() call sites', () => {
   const sites = callSites()
 
   it('finds the calls it is meant to be checking', () => {
-    // A regex that silently stops matching would turn every case below into a vacuous pass.
     expect(sites.length).toBeGreaterThan(150)
-    // The multi-line calls are the ones this check exists for, and a line-scanner found none of
-    // them while still matching 201 calls — so the count alone is not evidence it is working.
+    // A line-scanner matched 201 calls and none of the multi-line ones, so a count alone is not
+    // evidence this is working.
     expect(sites.filter((site) => site.params.length > 0).length).toBeGreaterThan(30)
   })
 

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { muscleKey } from '../lib/exerciseCatalog'
-import type { MessageKey } from '../lib/i18n'
 import { MUSCLE_VOLUME_WINDOWS, muscleVolumeBreakdown, windowStart } from '../lib/muscleVolume'
 import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
@@ -30,8 +29,6 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
   const selectedWindow = MUSCLE_VOLUME_WINDOWS.find((option) => option.id === windowId) ?? MUSCLE_VOLUME_WINDOWS[0]
 
   const slices = useMemo(
-    // The labeller only breaks ties between groups of equal volume — passing the translated one
-    // is what keeps that tiebreak alphabetical in the language actually on screen.
     () =>
       muscleVolumeBreakdown([...activityByDate.values()], windowStart(selectedWindow, todayISO()), (group) =>
         t(muscleKey(group)),
@@ -64,7 +61,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
               aria-pressed={option.id === selectedWindow.id}
               onClick={() => setWindowId(option.id)}
             >
-              {t(`history.window.${option.id}` as MessageKey)}
+              {t(`history.window.${option.id}`)}
             </button>
           ))}
         </div>
@@ -106,7 +103,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
         </ul>
       ) : (
         <p className="trend-empty">
-          {t('muscleSplit.empty', { phrase: t(`history.window.${selectedWindow.id}.phrase` as MessageKey) })}
+          {t('muscleSplit.empty', { phrase: t(`history.window.${selectedWindow.id}.phrase`) })}
         </p>
       )}
 

@@ -1,26 +1,13 @@
 import type { MessageKey } from './i18n'
 import { formatNumber, toDisplayWeight, toStoredWeight, type WeightUnit } from './units'
 
-/*
- * `weightFieldTerm` / `weightFieldLabel` used to live here. They were presentation rather than
- * validation — naming a field, not checking one — and keeping them would have forced a
- * translation function into this module for the sake of two labels. They are catalog keys now
- * (`field.weightTerm`, `field.addedTerm`, `field.withUnit`), which is still one source the four
- * forms share; that sharing was the reason they were centralised, and it survives the move.
- */
-
 export interface SetValues {
   weight: number
   reps: number
 }
 
-/**
- * Which field to mark, and which message says why. Errors name the problem and the recovery.
- *
- * A **key**, not a sentence. This module is pure and node-tested, and the string it names is read
- * in whichever language the app is set to — so the prose lives in the catalog and the caller,
- * which already holds a `t`, resolves it into the `.field-error` slot it always rendered into.
- */
+/** Which field to mark, and which message says why. A key rather than a sentence: the string is
+ *  read in whichever language the app is set to, and this module is pure. */
 export interface SetInputError {
   field: 'weight' | 'reps'
   messageKey: MessageKey
