@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
-import { exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatLoad } from '../lib/load'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
 import { WRITE_FAILED } from '../lib/storageError'
+import type { MessageKey } from '../lib/i18n'
 import type { WeightUnit } from '../lib/units'
+import { useExerciseName, useT } from '../store/localeStore'
 import type { WorkoutSet } from '../types/workout'
 import { useAnnouncement } from './useAnnouncement'
 import { useSetStamp } from './useSetStamp'
@@ -40,9 +42,11 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
    * values, no row appeared and no stamp fired. In a basement, mid-set, that is a tap you assume
    * you missed. It is cleared by the next edit like `formError` is, since typing is a retry.
    */
-  const [writeError, setWriteError] = useState<string | null>(null)
+  const [writeError, setWriteError] = useState<MessageKey | null>(null)
   const { sessionRef, flashedSetId, stamp } = useSetStamp()
   const { message: announcement, announce } = useAnnouncement()
+  const t = useT()
+  const exerciseName = useExerciseName()
   const weightInput = useRef<HTMLInputElement>(null)
   const isBodyweight = isBodyweightExercise(exerciseTypeId)
 
@@ -97,7 +101,7 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
       // The fields are the only place these two numbers exist, so they are left exactly as typed
       // — clearing them here would destroy the set in the course of failing to save it.
       setWriteError(WRITE_FAILED)
-      announce(WRITE_FAILED)
+      announce(t(WRITE_FAILED))
       return
     }
 
@@ -106,7 +110,12 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     // sentence that changes between otherwise identical sets.
     const setNumber = sets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
     announce(
-      `Logged ${exerciseName(exerciseTypeId)} set ${setNumber}, ${formatLoad(exerciseTypeId, result.values.weight, unit)} by ${result.values.reps} reps.`,
+      t('log.announceLogged', {
+        exercise: exerciseName(exerciseTypeId),
+        index: setNumber,
+        load: formatLoad(exerciseTypeId, result.values.weight, unit, t('load.bodyweightTerm')),
+        reps: result.values.reps,
+      }),
     )
     setWeight('')
     setReps('')
@@ -118,11 +127,16 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
       await updateSet(id, values)
     } catch {
       setWriteError(WRITE_FAILED)
-      announce(WRITE_FAILED)
+      announce(t(WRITE_FAILED))
       return
     }
     stamp(id)
-    announce(`Set updated to ${formatLoad(setExerciseTypeId, values.weight, unit)} by ${values.reps} reps.`)
+    announce(
+      t('log.announceUpdated', {
+        load: formatLoad(setExerciseTypeId, values.weight, unit, t('load.bodyweightTerm')),
+        reps: values.reps,
+      }),
+    )
   }
 
   async function handleRemoveSet(id: string) {
@@ -130,10 +144,10 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
       await removeSet(id)
     } catch {
       setWriteError(WRITE_FAILED)
-      announce(WRITE_FAILED)
+      announce(t(WRITE_FAILED))
       return
     }
-    announce('Set removed.')
+    announce(t('log.announceRemoved'))
   }
 
   return {

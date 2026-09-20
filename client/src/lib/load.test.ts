@@ -45,6 +45,13 @@ describe('formatLoad', () => {
   it('is independent of whether a bodyweight is configured', () => {
     expect(formatLoad('plank', 0, 'kg')).toBe('BW')
   })
+
+  it('takes the bodyweight mark from the caller, so it can be read in another language', () => {
+    expect(formatLoad('push-up', 0, 'kg', 'PC')).toBe('PC')
+    expect(formatLoad('push-up', 10, 'kg', 'PC')).toBe('PC+10kg')
+    // A loaded exercise carries no mark at all, in any language.
+    expect(formatLoad('squat', 100, 'kg', 'PC')).toBe('100kg')
+  })
 })
 
 describe('formatLoad in pounds', () => {

@@ -68,6 +68,10 @@ Lift Log makes optional — the difference is not whether a server exists, but w
 - Kilograms or pounds, switchable at any time. Weights are stored once, in kilograms, and read in whichever
   unit is set — switching rewrites nothing and loses nothing.
 - Explicit light/dark theme, remembered per device.
+- **English and Spanish**, detected from the device and overridable in settings, remembered per device.
+  The whole interface translates, including the exercise catalog, muscle groups and equipment; dates
+  follow the chosen language, weights keep a period decimal separator in both. No account, no network,
+  and nothing about the log changes — switching language rewrites nothing.
 - Backup export / validate / restore / clear (format version 2).
 - Optional account (email + password) with manual backup to and restore from a server. Uploads replace the
   server's copy; the five most recent are kept so an overwrite from a stale device can be undone. Absent from
@@ -94,6 +98,10 @@ Lift Log makes optional — the difference is not whether a server exists, but w
 An *exercise* is a catalog entry. A *set* is one logged effort. A *workout* is one calendar day. A *routine*
 is a reusable, ordered list of exercises. *Planning* is assigning a routine to a date.
 
+This glossary is now **per-locale**: the Spanish surface has its own settled vocabulary (*serie*,
+*entreno*, *rutina*, *ejercicio*), and chrome labels are chosen against a pixel budget rather than
+translated literally — the four nav tabs fill their row to within a pixel at 320px.
+
 **Settled decisions**
 
 - **The backend is revived and repurposed** (September 2026). The Go/Postgres server in `server/` stores
@@ -103,6 +111,11 @@ is a reusable, ordered list of exercises. *Planning* is assigning a routine to a
   local-first ownership by being optional and by holding a copy rather than the original. Uploading is a button,
   never automatic, because the model is last-write-wins and a silent upload from a stale device would destroy
   the other device's session.
+
+- **Server error prose is still English** (September 2026). The Go service's ~13 user-facing messages
+  reach the account panel verbatim, because the API carries no stable error code to map them by. The
+  client's own failures — offline, unreadable response, generic 4xx/5xx — do translate. Giving the
+  responses a code is a server change, deferred to the next time that side is open.
 
 **Open decisions**
 

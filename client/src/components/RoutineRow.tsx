@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
+import { equipmentKeyFor } from '../lib/exerciseCatalog'
+import { useExerciseName, useT } from '../store/localeStore'
 import ExerciseImage from './ExerciseImage'
 import { ChevronRightIcon } from './icons'
 import './RoutineRow.css'
@@ -23,6 +24,9 @@ interface RoutineRowProps {
  * disclosure on click as well as firing, and swallowing that needs a handler on every action.
  */
 function RoutineRow({ name, meta, exerciseTypeIds, action, footer }: RoutineRowProps) {
+  const t = useT()
+  const exerciseName = useExerciseName()
+
   return (
     <li className="routine-row">
       <details>
@@ -39,13 +43,13 @@ function RoutineRow({ name, meta, exerciseTypeIds, action, footer }: RoutineRowP
           {exerciseTypeIds.length > 0 && (
             <ol className="routine-row-exercises">
               {exerciseTypeIds.map((exerciseTypeId) => {
-                const equipment = equipmentLabel(exerciseTypeId)
+                const equipment = equipmentKeyFor(exerciseTypeId)
                 return (
                   <li key={exerciseTypeId}>
                     <ExerciseImage exerciseTypeId={exerciseTypeId} />
                     <span className="routine-row-exercise-name">
                       {exerciseName(exerciseTypeId)}
-                      {equipment && <span className="equipment-badge">{equipment}</span>}
+                      {equipment && <span className="equipment-badge">{t(equipment)}</span>}
                     </span>
                   </li>
                 )

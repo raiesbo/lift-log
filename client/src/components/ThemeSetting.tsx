@@ -1,31 +1,31 @@
+import { useT } from '../store/localeStore'
 import { useThemeStore } from '../store/themeStore'
 import type { Theme } from '../store/themeStore'
 
-const OPTIONS: { value: Theme; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-]
+const LABEL_KEYS = { light: 'theme.light', dark: 'theme.dark' } as const satisfies Record<Theme, string>
+const OPTIONS: Theme[] = ['light', 'dark']
 
 function ThemeSetting() {
+  const t = useT()
   const { theme, toggleTheme } = useThemeStore()
 
   return (
     <div className="setting-row">
       <span className="setting-row-label" id="theme-setting-label">
-        Theme
+        {t('settings.theme')}
       </span>
       <div className="segmented" role="group" aria-labelledby="theme-setting-label">
         {OPTIONS.map((option) => (
           <button
-            key={option.value}
+            key={option}
             type="button"
-            className={option.value === theme ? 'is-active' : ''}
-            aria-pressed={option.value === theme}
+            className={option === theme ? 'is-active' : ''}
+            aria-pressed={option === theme}
             onClick={() => {
-              if (option.value !== theme) toggleTheme()
+              if (option !== theme) toggleTheme()
             }}
           >
-            {option.label}
+            {t(LABEL_KEYS[option])}
           </button>
         ))}
       </div>

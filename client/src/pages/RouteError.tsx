@@ -1,6 +1,7 @@
 import { Link, useRouteError } from 'react-router'
 import { AlertIcon } from '../components/icons'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useT } from '../store/localeStore'
 
 /**
  * What a route renders when it throws.
@@ -17,7 +18,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
  */
 function RouteError() {
   const error = useRouteError()
-  useDocumentTitle('Something broke')
+  const t = useT()
+  useDocumentTitle(t('route.error'))
 
   // Shown, not swallowed: this app's only user is the person who can fix it, and a message with
   // nothing in it is the thing that makes a bug unreportable.
@@ -26,20 +28,17 @@ function RouteError() {
   return (
     <main className="page" id="main">
       <div className="page-head">
-        <h1>Something broke</h1>
+        <h1>{t('error.brokeTitle')}</h1>
       </div>
 
       <div className="page-columns">
         <div className="placard">
           <div className="empty">
             <AlertIcon />
-            <p>
-              This screen didn&apos;t load. Your log is untouched — it&apos;s on this device, not in the
-              part that failed.
-            </p>
+            <p>{t('error.brokeBody')}</p>
             {detail && <p className="setting-hint is-error">{detail}</p>}
             <Link to="/" className="btn">
-              Back to the log
+              {t('error.backToLog')}
             </Link>
           </div>
         </div>

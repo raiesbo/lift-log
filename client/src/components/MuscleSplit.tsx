@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
+import { muscleKey } from '../lib/exerciseCatalog'
+import type { MessageKey } from '../lib/i18n'
 import { MUSCLE_VOLUME_WINDOWS, muscleVolumeBreakdown, windowStart } from '../lib/muscleVolume'
 import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
+import { useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import './MuscleSplit.css'
 
@@ -20,14 +23,20 @@ interface MuscleSplitProps {
 }
 
 function MuscleSplit({ activityByDate }: MuscleSplitProps) {
+  const t = useT()
   const unit = useSettingsStore((state) => state.unit)
   const bodyweight = useSettingsStore((state) => state.bodyweight)
   const [windowId, setWindowId] = useState(MUSCLE_VOLUME_WINDOWS[0].id)
   const selectedWindow = MUSCLE_VOLUME_WINDOWS.find((option) => option.id === windowId) ?? MUSCLE_VOLUME_WINDOWS[0]
 
   const slices = useMemo(
-    () => muscleVolumeBreakdown([...activityByDate.values()], windowStart(selectedWindow, todayISO())),
-    [activityByDate, selectedWindow],
+    // The labeller only breaks ties between groups of equal volume — passing the translated one
+    // is what keeps that tiebreak alphabetical in the language actually on screen.
+    () =>
+      muscleVolumeBreakdown([...activityByDate.values()], windowStart(selectedWindow, todayISO()), (group) =>
+        t(muscleKey(group)),
+      ),
+    [activityByDate, selectedWindow, t],
   )
 
   // Channels fill against the heaviest group rather than against the window total: across seven
@@ -39,12 +48,12 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
   return (
     <section className="placard trend-placard muscle-split">
       <h2>
-        Muscle split <span className="title-qualifier">· by volume</span>
+        {t('muscleSplit.title')} <span className="title-qualifier">· {t('muscleSplit.subtitle')}</span>
       </h2>
 
       <div className="muscle-split-window">
         <span className="field-label stencil" id="muscle-split-window-label">
-          Window
+          {t('muscleSplit.window')}
         </span>
         <div className="segmented" role="group" aria-labelledby="muscle-split-window-label">
           {MUSCLE_VOLUME_WINDOWS.map((option) => (
@@ -55,7 +64,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
               aria-pressed={option.id === selectedWindow.id}
               onClick={() => setWindowId(option.id)}
             >
-              {option.label}
+              {t(`history.window.${option.id}` as MessageKey)}
             </button>
           ))}
         </div>
@@ -65,7 +74,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
         <ul className="muscle-split-list">
           {slices.map((slice) => (
             <li key={slice.muscleGroup} className="muscle-split-row" data-untrained={slice.trained ? undefined : ''}>
-              <span className="muscle-split-name stencil">{slice.label}</span>
+              <span className="muscle-split-name stencil">{t(muscleKey(slice.muscleGroup))}</span>
 
               {/*
                 A group trained for no load and a group never trained are the same zero and mean
@@ -77,7 +86,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
                   <span className="muscle-split-volume tabular">{formatVolume(slice.volume, unit)}</span>
                 </span>
               ) : (
-                <span className="muscle-split-figure muscle-split-absent">Not trained</span>
+                <span className="muscle-split-figure muscle-split-absent">{t('muscleSplit.notTrained')}</span>
               )}
 
               {/* The figures are the content; the channel restates them, so a reader getting the
@@ -96,13 +105,13 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
           ))}
         </ul>
       ) : (
-        <p className="trend-empty">No sets logged in the last {selectedWindow.phrase}.</p>
+        <p className="trend-empty">
+          {t('muscleSplit.empty', { phrase: t(`history.window.${selectedWindow.id}.phrase` as MessageKey) })}
+        </p>
       )}
 
       {missingBodyweight && (
-        <p className="setting-hint">
-          Bodyweight sets count as zero volume until you set your bodyweight in settings.
-        </p>
+        <p className="setting-hint">{t('muscleSplit.missingBodyweight')}</p>
       )}
     </section>
   )

@@ -1,4 +1,5 @@
 import type { Backup } from './backup'
+import type { MessageKey } from './i18n'
 
 /**
  * Read lazily rather than captured at module load so tests can stub the environment, and so
@@ -13,14 +14,25 @@ export function syncConfigured(): boolean {
   return baseUrl() !== ''
 }
 
-/** `status` is 0 when the request never reached a server — offline, DNS failure, CORS. */
+/**
+ * `status` is 0 when the request never reached a server — offline, DNS failure, CORS.
+ *
+ * **`messageKey` is set when the client composed the failure itself, and null when the sentence
+ * came from the server.** The server writes English prose and this build cannot translate it, so
+ * a caller renders `t(messageKey)` when there is one and falls back to `message` when there is
+ * not — which keeps today's specificity ("that email is already registered") rather than trading
+ * it for a generic translated line. Giving those responses a stable code, so they could be
+ * translated too, is a server change and is deliberately not part of this one.
+ */
 export class ApiError extends Error {
   readonly status: number
+  readonly messageKey: MessageKey | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, messageKey: MessageKey | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.messageKey = messageKey
   }
 
   get isOffline(): boolean {
@@ -64,7 +76,7 @@ interface RequestOptions {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (!syncConfigured()) {
-    throw new ApiError(0, 'This build has no sync server configured.')
+    throw new ApiError(0, 'This build has no sync server configured.', 'error.notConfigured')
   }
 
   const { method = 'GET', token, body, headers = {} } = options
@@ -82,11 +94,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     })
   } catch {
     // A rejected fetch is the normal state for this app, not an exception worth propagating raw.
-    throw new ApiError(0, "Couldn't reach the server. Check your connection and try again.")
+    throw new ApiError(0, "Couldn't reach the server. Check your connection and try again.", 'error.network')
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, await errorMessage(response))
+    const { message, messageKey } = await errorMessage(response)
+    throw new ApiError(response.status, message, messageKey)
   }
 
   if (response.status === 204) return undefined as T
@@ -94,23 +107,29 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   try {
     return (await response.json()) as T
   } catch {
-    throw new ApiError(response.status, 'The server sent a response the app could not read.')
+    throw new ApiError(response.status, 'The server sent a response the app could not read.', 'error.unreadable')
   }
 }
 
-async function errorMessage(response: Response): Promise<string> {
+interface FailureMessage {
+  message: string
+  /** Null means the sentence is the server's own and is shown as it arrived. */
+  messageKey: MessageKey | null
+}
+
+async function errorMessage(response: Response): Promise<FailureMessage> {
   try {
     const body: unknown = await response.json()
     if (body !== null && typeof body === 'object' && 'error' in body && typeof body.error === 'string') {
-      return body.error
+      return { message: body.error, messageKey: null }
     }
   } catch {
     // Fall through to the generic message below.
   }
 
   return response.status >= 500
-    ? 'The server had a problem. Try again in a moment.'
-    : 'The server rejected that request.'
+    ? { message: 'The server had a problem. Try again in a moment.', messageKey: 'error.serverProblem' }
+    : { message: 'The server rejected that request.', messageKey: 'error.rejected' }
 }
 
 export function register(email: string, password: string): Promise<AuthResponse> {

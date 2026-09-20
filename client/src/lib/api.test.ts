@@ -90,7 +90,29 @@ describe('request', () => {
 
     const error = await latestBackup('token').catch((thrown: unknown) => thrown)
 
-    expect((error as ApiError).message).toBe('The server had a problem. Try again in a moment.')
+    // The key is what the user is shown, so that is what has to be free of the body.
+    expect((error as ApiError).messageKey).toBe('error.serverProblem')
+    expect((error as ApiError).message).not.toContain('panic')
+  })
+
+  it('marks a message the server wrote, so it is not mistaken for one the app can translate', async () => {
+    vi.stubGlobal('fetch', respondWith(409, { error: 'that email is already registered' }))
+
+    const error = await latestBackup('token').catch((thrown: unknown) => thrown)
+
+    // Null means "the server's own words". The account panel shows them as they arrived rather
+    // than trading that specificity for a generic translated line.
+    expect((error as ApiError).messageKey).toBeNull()
+    expect((error as ApiError).message).toBe('that email is already registered')
+  })
+
+  it('names its own failures with a key the app can translate', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+
+    const error = await latestBackup('token').catch((thrown: unknown) => thrown)
+
+    expect((error as ApiError).messageKey).toBe('error.network')
+    expect((error as ApiError).isOffline).toBe(true)
   })
 
   it('resolves a 204 without trying to parse a body', async () => {

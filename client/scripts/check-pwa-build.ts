@@ -58,8 +58,42 @@ if (failures.length === 0) {
     )
   }
 
+  /*
+   * Locale catalogs are `.ts` modules so they compile into `assets/*.js` and are precached by the
+   * two checks above. A catalog "tidied" into JSON — dropped in `public/`, or emitted as a data
+   * file — falls outside `workbox.globPatterns` (`js,wasm,css,html,woff2`) and is silently left
+   * out of the precache, which breaks Spanish offline in exactly the basement the app exists for.
+   * That is the same trap the exercise drawings avoid by being inlined with `?raw`.
+   */
+  for (const file of readdirSync(dist)) {
+    if (!file.endsWith('.json')) continue
+    check(
+      precached.includes(file),
+      `${file} is in dist/ but not precached — a locale catalog emitted as .json falls outside workbox.globPatterns and would break Spanish offline`,
+    )
+  }
+
+  /*
+   * The Spanish catalog is `import()`ed, so it must come out as its own chunk. A bundler change
+   * that inlined it into the entry, or a tree-shake that dropped it, both produce a build that
+   * looks fine and either bloats the English launch path or fails to switch language at all.
+   */
+  check(
+    shippedCode.some((file) => /^es-[\w-]+\.js$/.test(file)),
+    'no es-*.js chunk in dist/assets — the Spanish catalog must stay a separate dynamic import, not be folded into the entry',
+  )
+
   const manifest = JSON.parse(readFileSync(join(dist, 'manifest.webmanifest'), 'utf8'))
   check(typeof manifest.name === 'string' && manifest.name.length > 0, 'manifest has no name')
+  /*
+   * A web app manifest carries exactly one `lang` per build, and this is one static build on one
+   * origin — so the installed app's name, description and launcher shortcuts are English whatever
+   * the in-app language is. `<html lang>` is the part that does follow the setting, rewritten at
+   * runtime by `localeStore`. A second `manifest-es.webmanifest` is not the fix: `.webmanifest`
+   * is not in `workbox.globPatterns` either (today's is precached because the plugin injects it),
+   * so a hand-added one would be missing offline — on the file that gates installability.
+   */
+  check(manifest.lang === 'en', `manifest lang is ${JSON.stringify(manifest.lang)}, expected "en" — see vite.config.ts`)
   check(manifest.start_url === '/', `manifest start_url is ${JSON.stringify(manifest.start_url)}, expected "/"`)
   check(manifest.display === 'standalone', `manifest display is ${JSON.stringify(manifest.display)}, expected "standalone"`)
   check(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'manifest declares no icons — the install prompt needs at least one')
@@ -84,6 +118,10 @@ if (failures.length === 0) {
   check(
     manifest.background_color === MAT,
     `manifest background_color is ${JSON.stringify(manifest.background_color)}, expected ${MAT} — a background_color that disagrees paints a tonal step between the splash and the first frame`,
+  )
+  check(
+    html.includes('lang="en"'),
+    'index.html has no lang="en" — it is the pre-JS floor that localeStore rewrites once the catalog is in hand',
   )
   check(
     html.includes(`content="${MAT}" media="(prefers-color-scheme: dark)"`),

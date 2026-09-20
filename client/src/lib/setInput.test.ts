@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateSetInput, weightInputValue, weightFieldLabel, weightFieldTerm } from './setInput'
+import { validateSetInput, weightInputValue } from './setInput'
 
 describe('weightInputValue', () => {
   it('blanks a bodyweight set carrying no added weight', () => {
@@ -24,22 +24,22 @@ describe('validateSetInput', () => {
   it('names the weight field and what to do about it', () => {
     expect(validateSetInput('', '5', false).error).toEqual({
       field: 'weight',
-      message: 'Enter the weight you lifted.',
+      messageKey: 'setInput.weightRequired',
     })
     expect(validateSetInput('-5', '5', false).error).toEqual({
       field: 'weight',
-      message: 'Weight has to be a number, 0 or more.',
+      messageKey: 'setInput.weightNotANumber',
     })
   })
 
   it('names the reps field and what to do about it', () => {
     expect(validateSetInput('80', '', false).error).toEqual({
       field: 'reps',
-      message: 'Enter how many reps you did.',
+      messageKey: 'setInput.repsRequired',
     })
     expect(validateSetInput('80', '5.5', false).error).toEqual({
       field: 'reps',
-      message: 'Reps has to be a whole number, 1 or more.',
+      messageKey: 'setInput.repsNotWhole',
     })
   })
 
@@ -74,17 +74,5 @@ describe('validateSetInput', () => {
     expect(validateSetInput('80', '-3', false).error?.field).toBe('reps')
     // `<input step="1">` only guards the spinner; a keyed or pasted half rep reaches here.
     expect(validateSetInput('80', '5.5', false).error?.field).toBe('reps')
-  })
-})
-
-describe('weightFieldTerm / weightFieldLabel', () => {
-  it('asks for added load on a bodyweight exercise, since the lifter is already counted', () => {
-    expect(weightFieldTerm(true)).toBe('Added')
-    expect(weightFieldLabel(true, 'kg')).toBe('Added (kg)')
-  })
-
-  it('asks for weight on everything else, in the unit on screen', () => {
-    expect(weightFieldTerm(false)).toBe('Weight')
-    expect(weightFieldLabel(false, 'lb')).toBe('Weight (lb)')
   })
 })

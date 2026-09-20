@@ -2,6 +2,7 @@ import { EXERCISE_ART_IMAGES } from '../assets/exercises/art/index'
 import { FALLBACK_ART, UNKNOWN_ART, type ExerciseArt } from '../assets/exercises/fallback'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { Equipment, ExerciseType, MuscleGroup } from '../types/workout'
+import type { LocaleCatalog, MessageKey } from './i18n'
 
 const EXERCISES_BY_ID = new Map(EXERCISE_CATALOG.map((exercise) => [exercise.id, exercise]))
 
@@ -9,9 +10,22 @@ export function getExercise(id: string): ExerciseType | undefined {
   return EXERCISES_BY_ID.get(id)
 }
 
-/** Falls back rather than throwing: a restored backup can carry ids this build has never heard of. */
-export function exerciseName(id: string): string {
-  return getExercise(id)?.name ?? 'Unknown exercise'
+/**
+ * The name to show for an exercise, in the language being read.
+ *
+ * The **catalog entry is the English name** — `catalog.exercises` is an override map, empty for
+ * English, so the 83 names ship once rather than twice. An id the active catalog has not
+ * translated falls through to the English name, which is a far better screen than a blank or a
+ * key: a Spanish user meeting an exercise added in a later build sees it in English rather than
+ * losing the row.
+ *
+ * Still falls back rather than throwing, for the original reason: a restored backup can carry ids
+ * this build has never heard of, because `lib/backup.ts` deliberately does not validate them.
+ */
+export function exerciseName(id: string, catalog: LocaleCatalog): string {
+  const override = catalog.exercises[id]
+  if (override !== undefined) return override
+  return getExercise(id)?.name ?? catalog.messages['exercise.unknown']
 }
 
 /**
@@ -41,33 +55,44 @@ export function getExerciseArtImage(id: string): string | null {
   return EXERCISE_ART_IMAGES[id] ?? null
 }
 
-export const EQUIPMENT_LABELS: Record<Equipment, string> = {
-  barbell: 'Barbell',
-  dumbbell: 'Dumbbell',
-  kettlebell: 'Kettlebell',
-  machine: 'Machine',
-  'smith-machine': 'Smith machine',
-  cable: 'Cable',
-  bodyweight: 'Bodyweight',
-  'pull-up-bar': 'Pull-up bar',
-  'dip-station': 'Dip station',
-  'ab-wheel': 'Ab wheel',
-  'plyo-box': 'Plyo box',
+/*
+ * `EQUIPMENT_LABELS` and `MUSCLE_GROUP_LABELS` used to be spelled out here. They are catalog keys
+ * now — `equipment.<id>` and `muscle.<id>` — because they are words on screen rather than data,
+ * and a `Record<Equipment, string>` has nowhere to put a second language. The **orders** below
+ * are the data that survives: `MUSCLE_GROUPS` was previously read off the label record's key
+ * order, which made a display concern load-bearing for the muscle split's row order.
+ */
+
+export const EQUIPMENT: Equipment[] = [
+  'barbell',
+  'dumbbell',
+  'kettlebell',
+  'machine',
+  'smith-machine',
+  'cable',
+  'bodyweight',
+  'pull-up-bar',
+  'dip-station',
+  'ab-wheel',
+  'plyo-box',
+]
+
+export const MUSCLE_GROUPS: MuscleGroup[] = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'full-body']
+
+/* No cast: `equipment.${Equipment}` is a union of literal types, so these compile only while
+ * every id has a matching catalog key. Adding equipment without its label is a build error. */
+export function equipmentKey(equipment: Equipment): MessageKey {
+  return `equipment.${equipment}`
 }
 
-export function equipmentLabel(id: string): string | null {
+export function muscleKey(muscleGroup: MuscleGroup): MessageKey {
+  return `muscle.${muscleGroup}`
+}
+
+/** The equipment an exercise uses, as a message key, or null for an id off the catalog. */
+export function equipmentKeyFor(id: string): MessageKey | null {
   const equipment = getExercise(id)?.equipment
-  return equipment ? EQUIPMENT_LABELS[equipment] : null
-}
-
-export const MUSCLE_GROUP_LABELS: Record<MuscleGroup, string> = {
-  chest: 'Chest',
-  back: 'Back',
-  legs: 'Legs',
-  shoulders: 'Shoulders',
-  arms: 'Arms',
-  core: 'Core',
-  'full-body': 'Full Body',
+  return equipment ? equipmentKey(equipment) : null
 }
 
 export function groupExercisesByMuscle() {

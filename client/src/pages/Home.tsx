@@ -9,14 +9,16 @@ import TodayPlan from '../components/TodayPlan'
 import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { weightFieldTerm } from '../lib/fieldLabels'
+import type { MessageKey } from '../lib/i18n'
 import { formatShortDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
-import { countLabel } from '../lib/plural'
 import { READ_FAILED } from '../lib/storageError'
-import { weightFieldTerm, weightInputValue } from '../lib/setInput'
+import { weightInputValue } from '../lib/setInput'
 import { weightStep } from '../lib/units'
+import { useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
@@ -57,6 +59,9 @@ function Home() {
     })),
   )
   const unit = useSettingsStore((state) => state.unit)
+  const t = useT()
+  const locale = useLocale()
+  const bodyweightTerm = t('load.bodyweightTerm')
   const routines = usePlanStore((state) => state.routines)
   const planLoaded = usePlanStore((state) => state.loaded)
   const planFailed = usePlanStore((state) => state.loadFailed)
@@ -69,7 +74,7 @@ function Home() {
   const planEntries = todayRoutine?.exercises
   const planState = useMemo(() => planProgress(planEntries ?? [], todaySets), [planEntries, todaySets])
 
-  useDocumentTitle('Log')
+  useDocumentTitle(t('route.log'))
 
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedExerciseId = searchParams.get('exercise')
@@ -182,18 +187,18 @@ function Home() {
             button that fired it, which is the same reason the day route puts its form first. */}
         <div className="page-column">
           <section className="placard">
-            <h1>Log a set</h1>
+            <h1>{t('log.title')}</h1>
 
             <form className="log-form" noValidate onSubmit={handleSubmit}>
               <div className="log-subject">
                 <div className="log-field-head">
                   <label className="stencil field-label" htmlFor="log-exercise">
-                    Exercise
+                    {t('log.exercise')}
                   </label>
                   {/* The dropdown is the fast path for a movement you can name; the library is the one
                       for a movement you have to recognise. */}
                   <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
-                    Browse all
+                    {t('log.browseAll')}
                     <ChevronRightIcon />
                   </Link>
                 </div>
@@ -212,11 +217,14 @@ function Home() {
 
                 {lastSessionSets.length > 0 && lastSessionDate && (
                   <div className="last-session">
-                    <span className="last-session-label">Last time ({formatShortDate(lastSessionDate)})</span>
+                    <span className="last-session-label">
+                      {t('log.lastTime', { date: formatShortDate(lastSessionDate, locale) })}
+                    </span>
                     <ul className="last-session-sets">
                       {lastSessionSets.map((workoutSet) => (
                         <li key={workoutSet.id}>
-                          {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit)} × {workoutSet.reps}
+                          {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit, bodyweightTerm)} ×{' '}
+                          {workoutSet.reps}
                         </li>
                       ))}
                     </ul>
@@ -227,7 +235,7 @@ function Home() {
               <div className="log-entry">
                 <div className="log-form-row">
                   <label className="log-field">
-                    <span className="stencil field-label">{weightFieldTerm(isBodyweight)}</span>
+                    <span className="stencil field-label">{weightFieldTerm(t, isBodyweight)}</span>
                     <input
                       ref={weightInput}
                       className="readout log-field-input"
@@ -245,7 +253,7 @@ function Home() {
                   </label>
 
                   <label className="log-field">
-                    <span className="stencil field-label">Reps</span>
+                    <span className="stencil field-label">{t('session.reps')}</span>
                     <input
                       className="readout log-field-input"
                       type="number"
@@ -266,12 +274,13 @@ function Home() {
                     validation has passed. */}
                 {(formError || writeError) && (
                   <p className="field-error" role="alert" id="log-error">
-                    {formError?.message ?? writeError}
+                    {/* The guard above proves one of the two is set. */}
+                    {t(formError?.messageKey ?? (writeError as MessageKey))}
                   </p>
                 )}
 
                 <button type="submit" className="btn is-primary log-submit">
-                  Add set
+                  {t('log.addSet')}
                 </button>
               </div>
             </form>
@@ -280,9 +289,9 @@ function Home() {
           <section className="placard" ref={sessionRef}>
             {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
             <h2>
-              Today&apos;s workout
+              {t('log.todaysWorkout')}
               {todayLoaded && todaySets.length > 0 && (
-                <span className="title-qualifier">· {countLabel(todaySets.length, 'set')}</span>
+                <span className="title-qualifier">· {t('session.setCount', { count: todaySets.length })}</span>
               )}
             </h2>
 
@@ -292,10 +301,10 @@ function Home() {
                 {/* A session still being read and one that is genuinely empty want different sentences. */}
                 <p>
                   {!todayLoaded
-                    ? 'Reading today…'
+                    ? t('log.reading')
                     : todayFailed
-                      ? READ_FAILED
-                      : 'Nothing logged yet — pick an exercise above and add your first set.'}
+                      ? t(READ_FAILED)
+                      : t('log.empty')}
                 </p>
               </div>
             ) : (

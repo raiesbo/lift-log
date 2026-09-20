@@ -8,12 +8,13 @@ import SessionSets from '../components/SessionSets'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { isValidISODate } from '../lib/date'
+import { weightFieldLabel } from '../lib/fieldLabels'
 import { formatWorkoutDate } from '../lib/formatDate'
+import type { MessageKey } from '../lib/i18n'
 import { groupSetsByExercise } from '../lib/groupSets'
-import { countLabel } from '../lib/plural'
 import { READ_FAILED } from '../lib/storageError'
-import { weightFieldLabel } from '../lib/setInput'
 import { weightStep } from '../lib/units'
+import { useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
@@ -27,6 +28,8 @@ function WorkoutDetail() {
   // to — so both halves are checked here rather than trusted. Planning owns the future; this
   // page only ever records something that has already happened.
   const isLoggable = !!date && isValidISODate(date) && date <= todayISO()
+  const t = useT()
+  const locale = useLocale()
 
   /*
    * Named by the day it is showing, which is known from the parameter and needs no read — so this
@@ -34,7 +37,7 @@ function WorkoutDetail() {
    * says so rather than echoing it back: the title is browser chrome and a back-stack entry, not a
    * place to render whatever was in the address bar.
    */
-  useDocumentTitle(date && isValidISODate(date) ? formatWorkoutDate(date) : 'Not a day')
+  useDocumentTitle(date && isValidISODate(date) ? formatWorkoutDate(date, locale) : t('route.notADay'))
 
   const { dayDate, daySets, dayLoaded, dayFailed, loadDay, addDaySet, updateDaySet, removeDaySet } = useHistoryStore(
     useShallow((state) => ({
@@ -102,9 +105,9 @@ function WorkoutDetail() {
         <div className="page-head">
           <Link to="/history" className="back-link">
             <ChevronLeftIcon />
-            History
+            {t('day.backToHistory')}
           </Link>
-          <h1>{isFutureDate ? formatWorkoutDate(date) : 'Not a day'}</h1>
+          <h1>{isFutureDate ? formatWorkoutDate(date, locale) : t('day.notADayTitle')}</h1>
         </div>
 
         {/* On the rack so the frame keeps the width it had on the day that did resolve. */}
@@ -113,12 +116,10 @@ function WorkoutDetail() {
             <div className="empty">
               <CalendarIcon />
               <p>
-                {isFutureDate
-                  ? "That day hasn't happened yet — a future day is something you plan, not something you log."
-                  : `“${date ?? ''}” isn't a date this log can show. Dates look like 2026-09-11.`}
+                {isFutureDate ? t('day.future') : t('day.invalid', { date: date ?? '' })}
               </p>
               <Link to={isFutureDate ? '/plan' : '/history'} className="btn">
-                {isFutureDate ? 'Plan a day' : 'Back to history'}
+                {isFutureDate ? t('day.planADay') : t('day.backToHistoryAction')}
               </Link>
             </div>
           </div>
@@ -136,9 +137,9 @@ function WorkoutDetail() {
       <div className="page-head">
         <Link to="/history" className="back-link">
           <ChevronLeftIcon />
-          History
+          {t('day.backToHistory')}
         </Link>
-        <h1>{formatWorkoutDate(date)}</h1>
+        <h1>{formatWorkoutDate(date, locale)}</h1>
       </div>
 
       <div className="page-columns">
@@ -152,19 +153,20 @@ function WorkoutDetail() {
         <div className="page-column">
           <section className="placard day-log">
             <h2>
-              Add a set <span className="title-qualifier">· {isToday ? 'today' : 'catching up'}</span>
+              {t('day.addSet')}{' '}
+              <span className="title-qualifier">· {isToday ? t('day.today') : t('day.catchingUp')}</span>
             </h2>
 
             <form className="day-log-form" noValidate onSubmit={handleSubmit}>
               <div className="day-log-field">
                 <div className="day-log-field-head">
                   <label className="stencil field-label" htmlFor="day-log-exercise">
-                    Exercise
+                    {t('log.exercise')}
                   </label>
                   {/* The Log page pairs its picker with this; without it the day page's only route
                       into 83 entries is the native select. */}
                   <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
-                    Browse all
+                    {t('log.browseAll')}
                     <ChevronRightIcon />
                   </Link>
                 </div>
@@ -183,7 +185,7 @@ function WorkoutDetail() {
 
               <div className="day-log-row">
                 <label className="day-log-field">
-                  <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
+                  <span className="stencil field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
                   <input
                     ref={weightInput}
                     className="control"
@@ -200,7 +202,7 @@ function WorkoutDetail() {
                 </label>
 
                 <label className="day-log-field">
-                  <span className="stencil field-label">Reps</span>
+                  <span className="stencil field-label">{t('session.reps')}</span>
                   <input
                     className="control"
                     type="number"
@@ -220,12 +222,13 @@ function WorkoutDetail() {
                   and only one can be true at a time. */}
               {(formError || writeError) && (
                 <p className="field-error" role="alert" id="day-log-error">
-                  {formError?.message ?? writeError}
+                  {/* The guard above proves one of the two is set. */}
+                  {t(formError?.messageKey ?? (writeError as MessageKey))}
                 </p>
               )}
 
               <button type="submit" className="btn is-primary day-log-submit">
-                Add set
+                {t('log.addSet')}
               </button>
             </form>
           </section>
@@ -235,9 +238,9 @@ function WorkoutDetail() {
           <section className="placard" ref={sessionRef}>
             {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
             <h2>
-              Session
+              {t('day.session')}
               {loaded && sets.length > 0 && (
-                <span className="title-qualifier">· {countLabel(sets.length, 'set')}</span>
+                <span className="title-qualifier">· {t('session.setCount', { count: sets.length })}</span>
               )}
             </h2>
 
@@ -247,10 +250,10 @@ function WorkoutDetail() {
                 {/* An unread day and an empty one want different sentences. */}
                 <p>
                   {!loaded
-                    ? 'Reading this day…'
+                    ? t('day.reading')
                     : failedToRead
-                      ? READ_FAILED
-                      : 'Nothing logged on this day yet — add the first set above.'}
+                      ? t(READ_FAILED)
+                      : t('day.empty')}
                 </p>
               </div>
             ) : (

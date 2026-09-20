@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
-import { equipmentLabel, exerciseName } from '../lib/exerciseCatalog'
+import { equipmentKeyFor } from '../lib/exerciseCatalog'
+import { splitLink } from '../lib/i18n'
 import { planDoneCount, type PlanExerciseProgress } from '../lib/planProgress'
-import { countLabel } from '../lib/plural'
 import { READ_FAILED } from '../lib/storageError'
+import { useExerciseName, useT } from '../store/localeStore'
 import type { Routine } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
 import { CheckIcon, XIcon } from './icons'
@@ -24,22 +25,28 @@ interface TodayPlanProps {
 }
 
 function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onApply, onClear }: TodayPlanProps) {
+  const t = useT()
+  const exerciseName = useExerciseName()
+
   if (!routine) {
+    const noPlan = splitLink(t, 'today.noPlan')
     return (
       <section className="placard today-plan">
         {/* Titled like its populated form, so the page keeps three named blocks either way. */}
-        <h2>Today&apos;s plan</h2>
+        <h2>{t('today.planTitle')}</h2>
         {!loaded ? (
-          <p className="today-plan-prompt">Reading today&apos;s plan…</p>
+          <p className="today-plan-prompt">{t('today.reading')}</p>
         ) : failed ? (
-          <p className="today-plan-prompt">{READ_FAILED}</p>
+          <p className="today-plan-prompt">{t(READ_FAILED)}</p>
         ) : routines.length === 0 ? (
           <p className="today-plan-prompt">
-            No plan for today. <Link to="/plan">Build a routine</Link> and you can start from it here.
+            {noPlan.before}
+            <Link to="/plan">{t('today.noPlanLink')}</Link>
+            {noPlan.after}
           </p>
         ) : (
           <label className="today-plan-start">
-            Start from a routine
+            {t('today.startFrom')}
             <select
               className="control exercise-select"
               value=""
@@ -48,7 +55,7 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
               }}
             >
               <option value="" disabled>
-                Choose a routine…
+                {t('today.chooseRoutine')}
               </option>
               {routines.map((entry) => (
                 <option key={entry.id} value={entry.id}>
@@ -63,31 +70,34 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
   }
 
   const doneCount = planDoneCount(progress)
+  const noExercises = splitLink(t, 'today.noExercises')
 
   return (
     <section className="placard today-plan">
       <div className="placard-strip today-plan-header">
         <h2>
-          Today&apos;s plan <span className="title-qualifier">· {routine.name}</span>
+          {t('today.planTitle')} <span className="title-qualifier">· {routine.name}</span>
         </h2>
-        <button type="button" className="icon-button" onClick={onClear} aria-label="Clear today's plan">
+        <button type="button" className="icon-button" onClick={onClear} aria-label={t('today.clearPlan')}>
           <XIcon />
         </button>
       </div>
 
       {routine.exercises.length === 0 ? (
         <p className="today-plan-prompt">
-          This routine has no exercises yet. <Link to={`/plan/routines/${routine.id}`}>Add some</Link>.
+          {noExercises.before}
+          <Link to={`/plan/routines/${routine.id}`}>{t('today.noExercisesLink')}</Link>
+          {noExercises.after}
         </p>
       ) : (
         <>
           <p className="today-plan-progress">
-            {doneCount} of {routine.exercises.length} done
+            {t('today.progress', { done: doneCount, total: routine.exercises.length })}
           </p>
 
           <ul className="today-plan-list">
             {progress.map((entry) => {
-              const equipment = equipmentLabel(entry.exerciseTypeId)
+              const equipment = equipmentKeyFor(entry.exerciseTypeId)
               /*
                * "2 of 4" only where the routine actually prescribes a count. Without one there is
                * nothing to be 2 of, and inventing a denominator would turn an unprescribed
@@ -95,9 +105,9 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
                */
               const tally =
                 entry.targetSets !== null
-                  ? `${entry.logged} of ${entry.targetSets} sets`
+                  ? t('today.tally', { logged: entry.logged, target: entry.targetSets })
                   : entry.logged > 0
-                    ? countLabel(entry.logged, 'set')
+                    ? t('session.setCount', { count: entry.logged })
                     : null
               return (
                 <li key={entry.exerciseTypeId}>
@@ -113,7 +123,7 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
                     <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
                     <span className="today-plan-exercise">
                       {exerciseName(entry.exerciseTypeId)}
-                      {equipment && <span className="equipment-badge">{equipment}</span>}
+                      {equipment && <span className="equipment-badge">{t(equipment)}</span>}
                     </span>
                     {tally && <span className="today-plan-tally tabular">{tally}</span>}
                   </button>

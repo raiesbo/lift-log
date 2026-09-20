@@ -62,6 +62,5 @@ describe('buildMonthGrid', () => {
     const grid = buildMonthGrid([], 2026, 2)
     expect(grid.year).toBe(2026)
     expect(grid.month).toBe(2)
-    expect(grid.label.length).toBeGreaterThan(0)
   })
 })

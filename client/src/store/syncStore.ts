@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import * as api from '../lib/api'
 import { ApiError } from '../lib/api'
 import { createBackup, parseBackup, restoreBackup } from '../lib/backup'
+import type { MessageKey, TParams } from '../lib/i18n'
 import { applyBackupSettings, currentBackupSettings } from './settingsStore'
 
 const STORAGE_KEY = 'lift-log:auth'
@@ -29,7 +30,19 @@ function readSession(): StoredSession | null {
   return null
 }
 
-export type SyncMessage = { kind: 'error' | 'done'; text: string }
+/**
+ * Either a message the app composed — a key it can render in any language — or the server's own
+ * English sentence, shown as it arrived. Translating the server's prose needs a stable code in
+ * the API response, which is a server change and deliberately not part of this one; trading its
+ * specificity ("that email is already registered") for a generic translated line would be worse.
+ */
+export type SyncMessage = {
+  kind: 'error' | 'done'
+  messageKey: MessageKey | null
+  params?: TParams
+  /** Only when `messageKey` is null. */
+  text?: string
+}
 
 interface SyncState {
   session: StoredSession | null
@@ -70,9 +83,9 @@ export const useSyncStore = create<SyncState>((set, get) => {
     } catch (error) {
       if (error instanceof ApiError && error.isUnauthorized) {
         persist(null)
-        set({ lastBackupAt: null, message: { kind: 'error', text: 'Your session expired — sign in again.' } })
+        set({ lastBackupAt: null, message: { kind: 'error', messageKey: 'sync.sessionExpired' } })
       } else {
-        set({ message: { kind: 'error', text: messageFor(error) } })
+        set({ message: messageFor(error) })
       }
     } finally {
       set({ busy: false })
@@ -91,7 +104,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
       set({ busy: false })
       await get().verifySession()
     } catch (error) {
-      set({ busy: false, message: { kind: 'error', text: messageFor(error) } })
+      set({ busy: false, message: messageFor(error) })
     }
   }
 
@@ -131,7 +144,8 @@ export const useSyncStore = create<SyncState>((set, get) => {
         set({ lastBackupAt: stored.createdAt })
         return {
           kind: 'done',
-          text: `Backed up ${backup.workouts.length} workouts and ${backup.sets.length} sets.`,
+          messageKey: 'sync.backedUp',
+          params: { workouts: backup.workouts.length, sets: backup.sets.length },
         }
       }),
 
@@ -152,16 +166,18 @@ export const useSyncStore = create<SyncState>((set, get) => {
       authenticated(async (token) => {
         await api.deleteBackups(token)
         set({ lastBackupAt: null })
-        return { kind: 'done', text: 'Removed every copy from the server.' }
+        return { kind: 'done', messageKey: 'sync.serverCopyRemoved' }
       }),
 
     clearMessage: () => set({ message: null }),
   }
 })
 
-function messageFor(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  return error instanceof Error ? error.message : 'Something went wrong.'
+function messageFor(error: unknown): SyncMessage {
+  if (error instanceof ApiError) {
+    return { kind: 'error', messageKey: error.messageKey, text: error.message }
+  }
+  return { kind: 'error', messageKey: 'sync.somethingWentWrong' }
 }
 
 /** Best-effort provenance for the backup list — never identifying, and absent if unavailable. */

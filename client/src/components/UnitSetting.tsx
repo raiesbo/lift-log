@@ -1,12 +1,15 @@
 import { WEIGHT_UNITS, type WeightUnit } from '../lib/units'
+import { useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 
+// Unit symbols, the same in every language.
 const LABELS: Record<WeightUnit, string> = {
   kg: 'Kg',
   lb: 'Lb',
 }
 
 function UnitSetting() {
+  const t = useT()
   const unit = useSettingsStore((state) => state.unit)
   const setUnit = useSettingsStore((state) => state.setUnit)
 
@@ -14,7 +17,7 @@ function UnitSetting() {
     <div className="unit-setting">
       <div className="setting-row">
         <span className="setting-row-label" id="unit-setting-label">
-          Weight unit
+          {t('settings.weightUnit')}
         </span>
         <div className="segmented" role="group" aria-labelledby="unit-setting-label">
           {WEIGHT_UNITS.map((option) => (
@@ -33,10 +36,7 @@ function UnitSetting() {
         </div>
       </div>
 
-      <p className="setting-hint">
-        Changes how weights are shown and entered. Nothing is rewritten — your log is stored once
-        and read in whichever unit you pick, so you can switch back any time.
-      </p>
+      <p className="setting-hint">{t('settings.unitHint')}</p>
     </div>
   )
 }

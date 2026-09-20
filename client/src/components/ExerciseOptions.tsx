@@ -1,4 +1,5 @@
-import { EQUIPMENT_LABELS, groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
+import { equipmentKey, groupExercisesByMuscle, muscleKey } from '../lib/exerciseCatalog'
+import { useExerciseName, useT } from '../store/localeStore'
 
 // The catalog is a static module-level array, so the grouping is computed once here rather than
 // re-memoised in every component that renders the list.
@@ -22,6 +23,9 @@ interface ExerciseOptionsProps {
 }
 
 function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
+  const t = useT()
+  const exerciseName = useExerciseName()
+
   return (
     <>
       {CATALOG_GROUPS.map(([group, exercises]) => {
@@ -30,18 +34,18 @@ function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
         if (visible.length === 0) return null
 
         return (
-          <optgroup key={group} label={MUSCLE_GROUP_LABELS[group]}>
+          <optgroup key={group} label={t(muscleKey(group))}>
             {visible.map((exercise) => {
-              const equipment = ` · ${EQUIPMENT_LABELS[exercise.equipment]}`
+              const equipment = ` · ${t(equipmentKey(exercise.equipment))}`
               return (
                 <option key={exercise.id} value={exercise.id}>
                   {SUPPORTS_RICH_OPTIONS ? (
                     <>
-                      {exercise.name}
+                      {exerciseName(exercise.id)}
                       <span className="option-equipment">{equipment}</span>
                     </>
                   ) : (
-                    `${exercise.name}${equipment}`
+                    `${exerciseName(exercise.id)}${equipment}`
                   )}
                 </option>
               )

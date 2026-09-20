@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { syncConfigured } from '../lib/api'
+import { formatTimestamp } from '../lib/formatDate'
+import type { Locale, MessageKey, TFunction } from '../lib/i18n'
+import { useLocale, useT } from '../store/localeStore'
 import { useSyncStore } from '../store/syncStore'
 import './SyncSettings.css'
 
@@ -18,7 +21,8 @@ function SignedOut() {
    * stranger meets first. `type="email"` stays for the keyboard it summons on a phone; `noValidate`
    * is what stops it also being the check.
    */
-  const [fieldError, setFieldError] = useState<{ field: 'email' | 'password'; message: string } | null>(null)
+  const [fieldError, setFieldError] = useState<{ field: 'email' | 'password'; messageKey: MessageKey } | null>(null)
+  const t = useT()
 
   const busy = useSyncStore((state) => state.busy)
   const register = useSyncStore((state) => state.register)
@@ -32,18 +36,15 @@ function SignedOut() {
     // authority on whether an address exists, and a regex that rejects a valid address is worse
     // than one that lets a typo through to a real answer.
     if (!email.trim() || !email.includes('@')) {
-      setFieldError({ field: 'email', message: 'Enter the email address for your account.' })
+      setFieldError({ field: 'email', messageKey: 'sync.emailRequired' })
       return
     }
     if (!password) {
-      setFieldError({ field: 'password', message: 'Enter your password.' })
+      setFieldError({ field: 'password', messageKey: 'sync.passwordRequired' })
       return
     }
     if (mode === 'register' && password.length < MIN_PASSWORD) {
-      setFieldError({
-        field: 'password',
-        message: `Use at least ${MIN_PASSWORD} characters — this is the only thing standing between someone and your log.`,
-      })
+      setFieldError({ field: 'password', messageKey: 'sync.passwordTooShort' })
       return
     }
 
@@ -55,7 +56,7 @@ function SignedOut() {
   return (
     <form className="sync-form" noValidate onSubmit={handleSubmit}>
       <label className="sync-field">
-        <span className="setting-row-label">Email</span>
+        <span className="setting-row-label">{t('sync.email')}</span>
         <input
           className="control"
           type="email"
@@ -71,7 +72,7 @@ function SignedOut() {
       </label>
 
       <label className="sync-field">
-        <span className="setting-row-label">Password</span>
+        <span className="setting-row-label">{t('sync.password')}</span>
         <input
           className="control"
           type="password"
@@ -91,13 +92,13 @@ function SignedOut() {
 
       {fieldError && (
         <p className="field-error" role="alert" id="sync-field-error">
-          {fieldError.message}
+          {t(fieldError.messageKey, { min: MIN_PASSWORD })}
         </p>
       )}
 
       <div className="sync-actions">
         <button type="submit" className="btn is-primary" disabled={busy}>
-          {busy ? 'Working…' : mode === 'register' ? 'Create account' : 'Sign in'}
+          {busy ? t('sync.working') : mode === 'register' ? t('sync.createAccount') : t('sync.signIn')}
         </button>
         <button
           type="button"
@@ -108,20 +109,20 @@ function SignedOut() {
             setMode(mode === 'register' ? 'signIn' : 'register')
           }}
         >
-          {mode === 'register' ? 'I have an account' : 'Create one'}
+          {mode === 'register' ? t('sync.haveAccount') : t('sync.createOne')}
         </button>
       </div>
 
       <p className="setting-hint">
-        {mode === 'register'
-          ? `An account keeps a copy of your log on the server so you can restore it on another device. Pick a password of ${MIN_PASSWORD} to 72 characters.`
-          : 'Sign in to back up your log, or to restore it onto this device.'}
+        {mode === 'register' ? t('sync.registerHint', { min: MIN_PASSWORD }) : t('sync.signInHint')}
       </p>
     </form>
   )
 }
 
 function SignedIn() {
+  const t = useT()
+  const locale = useLocale()
   const [armedRestore, setArmedRestore] = useState(false)
   const [armedDelete, setArmedDelete] = useState(false)
 
@@ -141,13 +142,15 @@ function SignedIn() {
   return (
     <div className="sync-account">
       <p className="sync-identity">
-        <span className="setting-row-label">Signed in as</span>
+        <span className="setting-row-label">{t('sync.signedInAs')}</span>
         <span className="sync-email">{session?.email}</span>
       </p>
 
       <p className="sync-identity">
-        <span className="setting-row-label">Last backup</span>
-        <span className="sync-email tabular">{lastBackupAt === null ? 'None yet' : formatWhen(lastBackupAt)}</span>
+        <span className="setting-row-label">{t('sync.lastBackup')}</span>
+        <span className="sync-email tabular">
+          {lastBackupAt === null ? t('sync.noBackupYet') : formatWhen(lastBackupAt, locale, t)}
+        </span>
       </p>
 
       <div className="sync-actions">
@@ -160,13 +163,13 @@ function SignedIn() {
             void backUpNow()
           }}
         >
-          {busy ? 'Working…' : 'Back up now'}
+          {busy ? t('sync.working') : t('sync.backUpNow')}
         </button>
 
         {armedRestore ? (
           <span className="sync-confirm hazard-zone">
             <button type="button" className="btn is-danger" disabled={busy} onClick={() => void restoreFromServer()}>
-              Replace &amp; restore
+              {t('sync.replaceAndRestore')}
             </button>
             <button type="button" className="btn is-quiet" onClick={disarm}>
               Cancel
@@ -182,18 +185,18 @@ function SignedIn() {
               setArmedRestore(true)
             }}
           >
-            Restore from server
+            {t('sync.restoreFromServer')}
           </button>
         )}
 
         <button type="button" className="btn is-quiet" disabled={busy} onClick={signOut}>
-          Sign out
+          {t('sync.signOut')}
         </button>
 
         {armedDelete ? (
           <span className="sync-confirm hazard-zone">
             <button type="button" className="btn is-danger" disabled={busy} onClick={() => void deleteServerCopy()}>
-              Delete server copy
+              {t('sync.deleteServerCopy')}
             </button>
             <button type="button" className="btn is-quiet" onClick={disarm}>
               Cancel
@@ -209,31 +212,26 @@ function SignedIn() {
               setArmedDelete(true)
             }}
           >
-            Delete server copy
+            {t('sync.deleteServerCopy')}
           </button>
         )}
       </div>
 
       {armedRestore && (
-        <p className="setting-hint is-warning">
-          This replaces everything on this device with the server&apos;s copy. Back up first if this device has newer sets.
-        </p>
+        <p className="setting-hint is-warning">{t('sync.restoreWarning')}</p>
       )}
       {armedDelete && (
-        <p className="setting-hint is-warning">
-          This deletes every stored copy from the server. Your log stays on this device.
-        </p>
+        <p className="setting-hint is-warning">{t('sync.deleteWarning')}</p>
       )}
       {!armedRestore && !armedDelete && (
-        <p className="setting-hint">
-          Backing up replaces the server&apos;s copy. The last five are kept, so a mistake can be undone.
-        </p>
+        <p className="setting-hint">{t('sync.backUpHint')}</p>
       )}
     </div>
   )
 }
 
 function SyncSettings() {
+  const t = useT()
   const session = useSyncStore((state) => state.session)
   const message = useSyncStore((state) => state.message)
   const verifySession = useSyncStore((state) => state.verifySession)
@@ -248,7 +246,10 @@ function SyncSettings() {
 
       <div aria-live="polite">
         {message !== null && (
-          <p className={`setting-hint ${message.kind === 'error' ? 'is-error' : ''}`}>{message.text}</p>
+          <p className={`setting-hint ${message.kind === 'error' ? 'is-error' : ''}`}>
+            {/* A null key means the server wrote this sentence; it is shown as it arrived. */}
+            {message.messageKey === null ? message.text : t(message.messageKey, message.params)}
+          </p>
         )}
       </div>
     </div>
@@ -261,15 +262,8 @@ export default function SyncSettingsSection() {
 }
 
 
-function formatWhen(iso: string): string {
+function formatWhen(iso: string, locale: Locale, t: TFunction): string {
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'Unknown'
-
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  if (Number.isNaN(date.getTime())) return t('sync.unknownTime')
+  return formatTimestamp(date, locale)
 }

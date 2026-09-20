@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
+import { initLocale } from './store/localeStore.ts'
 import { getInitialTheme } from './store/themeStore.ts'
 import './index.css'
 import App from './App.tsx'
@@ -22,8 +23,13 @@ registerSW({
   },
 })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Rendering waits on the catalog for the same reason the theme is applied above rather than in
+// an effect: a Spanish device must not paint an English frame first. English resolves without a
+// fetch, and `loadCatalog` falls back rather than rejecting, so this cannot strand the app.
+void initLocale().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+})

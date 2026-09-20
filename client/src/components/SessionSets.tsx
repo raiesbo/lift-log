@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { equipmentKeyFor, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
-import { countLabel } from '../lib/plural'
-import { validateSetInput, weightFieldLabel, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
+import { weightFieldLabel } from '../lib/fieldLabels'
+import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
+import { useExerciseName, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import type { WorkoutSet } from '../types/workout'
 import { ChevronRightIcon, XIcon } from './icons'
@@ -29,6 +30,7 @@ interface SetEditorProps {
  * name that the row it replaced was carrying.
  */
 function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEditorProps) {
+  const t = useT()
   const [weight, setWeight] = useState(() => weightInputValue(workoutSet.weight, isBodyweight, unit))
   const [reps, setReps] = useState(() => String(workoutSet.reps))
   const [error, setError] = useState<SetInputError | null>(null)
@@ -62,7 +64,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
     >
       <div className="set-edit-fields">
         <label className="set-edit-field">
-          <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
+          <span className="stencil field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
           <input
             className="control"
             type="number"
@@ -82,7 +84,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
         </label>
 
         <label className="set-edit-field">
-          <span className="stencil field-label">Reps</span>
+          <span className="stencil field-label">{t('session.reps')}</span>
           <input
             className="control"
             type="number"
@@ -103,16 +105,16 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
 
       {error && (
         <p className="field-error" role="alert" id={errorId}>
-          {error.message}
+          {t(error.messageKey)}
         </p>
       )}
 
       <div className="set-edit-actions">
         <button type="submit" className="btn is-primary set-edit-save">
-          Save
+          {t('session.save')}
         </button>
         <button type="button" className="btn is-quiet" onClick={onCancel}>
-          Cancel
+          {t('session.cancel')}
         </button>
       </div>
     </form>
@@ -157,6 +159,9 @@ function SessionSets({
   highlightId,
   completedExerciseIds,
 }: SessionSetsProps) {
+  const t = useT()
+  const exerciseName = useExerciseName()
+  const bodyweightTerm = t('load.bodyweightTerm')
   const completed = useMemo(() => new Set(completedExerciseIds ?? []), [completedExerciseIds])
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set())
 
@@ -195,7 +200,7 @@ function SessionSets({
   return (
     <div className="exercise-groups">
       {exerciseGroups.map((group) => {
-        const equipment = equipmentLabel(group.exerciseTypeId)
+        const equipment = equipmentKeyFor(group.exerciseTypeId)
         const isBodyweight = isBodyweightExercise(group.exerciseTypeId)
           // A stamped row inside a folded group would be a confirmation nobody sees, so the
           // group holding the new set is always open regardless of what the caller marked done.
@@ -214,13 +219,13 @@ function SessionSets({
                   onClick={() => onSelectExercise(group.exerciseTypeId)}
                 >
                   {exerciseName(group.exerciseTypeId)}
-                  {equipment && <span className="equipment-badge">{equipment}</span>}
+                  {equipment && <span className="equipment-badge">{t(equipment)}</span>}
                   <ChevronRightIcon />
                 </button>
               ) : (
                 <>
                   {exerciseName(group.exerciseTypeId)}
-                  {equipment && <span className="equipment-badge">{equipment}</span>}
+                  {equipment && <span className="equipment-badge">{t(equipment)}</span>}
                 </>
               )}
             </h3>
@@ -233,12 +238,18 @@ function SessionSets({
                 aria-expanded={open}
                 /* Names the exercise the visible line omits. No "show"/"hide" — `aria-expanded`
                    carries the state, and a label repeating it is read twice. */
-                aria-label={`${exerciseName(group.exerciseTypeId)}, ${countLabel(group.sets.length, 'set')}, top ${formatLoad(group.exerciseTypeId, best.weight, unit)} by ${best.reps} reps`}
+                aria-label={t('session.groupSummary', {
+                  exercise: exerciseName(group.exerciseTypeId),
+                  sets: t('session.setCount', { count: group.sets.length }),
+                  load: formatLoad(group.exerciseTypeId, best.weight, unit, bodyweightTerm),
+                  reps: best.reps,
+                })}
                 onClick={() => toggleGroup(group.exerciseTypeId)}
               >
-                <span className="tabular">{countLabel(group.sets.length, 'set')}</span>
+                <span className="tabular">{t('session.setCount', { count: group.sets.length })}</span>
                 <span className="exercise-group-best">
-                  · top {formatLoad(group.exerciseTypeId, best.weight, unit)} × {best.reps}
+                  · {t('session.topSet', { load: formatLoad(group.exerciseTypeId, best.weight, unit, bodyweightTerm) })}{' '}
+                  × {best.reps}
                 </span>
                 <ChevronRightIcon />
               </button>
@@ -247,7 +258,7 @@ function SessionSets({
             {open && (
             <ul className="set-list">
               {group.sets.map((workoutSet, index) => {
-                const label = formatLoad(group.exerciseTypeId, workoutSet.weight, unit)
+                const label = formatLoad(group.exerciseTypeId, workoutSet.weight, unit, bodyweightTerm)
                 // Derived rather than trusted: the row being edited can be deleted from another
                 // tab, and a stale id would leave the editor mounted over a set that is gone.
                 const isEditing = editingId === workoutSet.id && !!onEditSet
@@ -283,7 +294,12 @@ function SessionSets({
                               else triggers.current.delete(workoutSet.id)
                             }}
                             onClick={() => setEditingId(workoutSet.id)}
-                            aria-label={`Edit set ${index + 1} of ${exerciseName(group.exerciseTypeId)}, ${label} by ${workoutSet.reps} reps`}
+                            aria-label={t('session.editSet', {
+                              index: index + 1,
+                              exercise: exerciseName(group.exerciseTypeId),
+                              load: label,
+                              reps: workoutSet.reps,
+                            })}
                           >
                             {label} × {workoutSet.reps}
                           </button>
@@ -298,7 +314,10 @@ function SessionSets({
                             type="button"
                             className="icon-button"
                             onClick={() => onRemoveSet(workoutSet.id)}
-                            aria-label={`Remove set ${index + 1} of ${exerciseName(group.exerciseTypeId)}`}
+                            aria-label={t('session.removeSet', {
+                              index: index + 1,
+                              exercise: exerciseName(group.exerciseTypeId),
+                            })}
                           >
                             <XIcon />
                           </button>

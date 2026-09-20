@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useT } from '../store/localeStore'
 import { XIcon } from './icons'
 import './SettingsDrawer.css'
 
@@ -10,6 +11,7 @@ interface SettingsDrawerProps {
 }
 
 function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
+  const t = useT()
   const drawerRef = useRef<HTMLElement>(null)
   /*
    * Mounted on the first open and kept mounted from then on — the drawer takes 0.25s to slide
@@ -59,8 +61,8 @@ function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         inert={open ? undefined : true}
       >
         <header className="settings-drawer-head">
-          <h2 id="settings-drawer-title">Settings</h2>
-          <button type="button" className="icon-button is-framed" onClick={onClose} aria-label="Close settings">
+          <h2 id="settings-drawer-title">{t('settings.title')}</h2>
+          <button type="button" className="icon-button is-framed" onClick={onClose} aria-label={t('settings.close')}>
             <XIcon size={18} strokeWidth={2} />
           </button>
         </header>

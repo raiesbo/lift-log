@@ -1,29 +1,29 @@
+import type { MessageKey } from './i18n'
 import { formatNumber, toDisplayWeight, toStoredWeight, type WeightUnit } from './units'
 
-/**
- * What the weight field is asking for. A bodyweight exercise already carries the lifter, so the
- * number means the plate or vest on top of it — "Weight" would be a lie about what is stored.
- * Shared by four forms; hand-written copies drifted apart once already.
+/*
+ * `weightFieldTerm` / `weightFieldLabel` used to live here. They were presentation rather than
+ * validation — naming a field, not checking one — and keeping them would have forced a
+ * translation function into this module for the sake of two labels. They are catalog keys now
+ * (`field.weightTerm`, `field.addedTerm`, `field.withUnit`), which is still one source the four
+ * forms share; that sharing was the reason they were centralised, and it survives the move.
  */
-export function weightFieldTerm(isBodyweight: boolean): string {
-  return isBodyweight ? 'Added' : 'Weight'
-}
-
-/** The same term carrying its unit, for the compact fields. The Log page's readouts stamp the
- *  unit on the panel instead — at 40px a parenthetical is unreadable beside the figure. */
-export function weightFieldLabel(isBodyweight: boolean, unit: WeightUnit): string {
-  return `${weightFieldTerm(isBodyweight)} (${unit})`
-}
 
 export interface SetValues {
   weight: number
   reps: number
 }
 
-/** Which field to mark, and what to say about it. Errors name the problem and the recovery. */
+/**
+ * Which field to mark, and which message says why. Errors name the problem and the recovery.
+ *
+ * A **key**, not a sentence. This module is pure and node-tested, and the string it names is read
+ * in whichever language the app is set to — so the prose lives in the catalog and the caller,
+ * which already holds a `t`, resolves it into the `.field-error` slot it always rendered into.
+ */
 export interface SetInputError {
   field: 'weight' | 'reps'
-  message: string
+  messageKey: MessageKey
 }
 
 export type SetInputResult = { values: SetValues; error?: undefined } | { values?: undefined; error: SetInputError }
@@ -47,24 +47,24 @@ export function validateSetInput(
 ): SetInputResult {
   const weightText = weight.trim()
   if (!isBodyweight && weightText === '') {
-    return { error: { field: 'weight', message: 'Enter the weight you lifted.' } }
+    return { error: { field: 'weight', messageKey: 'setInput.weightRequired' } }
   }
 
   const typed = weightText === '' ? 0 : Number(weightText)
   if (!Number.isFinite(typed) || typed < 0) {
-    return { error: { field: 'weight', message: 'Weight has to be a number, 0 or more.' } }
+    return { error: { field: 'weight', messageKey: 'setInput.weightNotANumber' } }
   }
   // The field is read in the user's unit; everything downstream of here is kilograms.
   const weightValue = toStoredWeight(typed, unit)
 
   const repsText = reps.trim()
   if (repsText === '') {
-    return { error: { field: 'reps', message: 'Enter how many reps you did.' } }
+    return { error: { field: 'reps', messageKey: 'setInput.repsRequired' } }
   }
 
   const repsValue = Number(repsText)
   if (!Number.isInteger(repsValue) || repsValue <= 0) {
-    return { error: { field: 'reps', message: 'Reps has to be a whole number, 1 or more.' } }
+    return { error: { field: 'reps', messageKey: 'setInput.repsNotWhole' } }
   }
 
   return { values: { weight: weightValue, reps: repsValue } }

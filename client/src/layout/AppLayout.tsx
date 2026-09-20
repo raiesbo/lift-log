@@ -4,9 +4,11 @@ import Header from '../components/Header'
 import RouteAnnouncer from '../components/RouteAnnouncer'
 import SettingsDrawer from '../components/SettingsDrawer'
 import { warmRoutes } from '../lib/warmRoutes'
+import { useT } from '../store/localeStore'
 import './AppLayout.css'
 
 function AppLayout() {
+  const t = useT()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigationType = useNavigationType()
   const navigate = useNavigate()
@@ -54,7 +56,7 @@ function AppLayout() {
             covers it — a skip link that still took focus behind an open dialog would be the one
             hole in the containment. */}
         <a className="skip-link" href="#main">
-          Skip to content
+          {t('app.skipToContent')}
         </a>
         <RouteAnnouncer />
         <Header settingsOpen={settingsOpen} />

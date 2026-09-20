@@ -1,14 +1,13 @@
 import { useMemo } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
-import { formatShortDate } from '../lib/formatDate'
+import { formatMonthLabel, formatShortDate, weekdayInitials } from '../lib/formatDate'
 import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
 import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
+import { useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { ChevronLeftIcon, ChevronRightIcon } from './icons'
 import './CalendarHeatmap.css'
-
-const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 interface CalendarHeatmapProps {
   activityByDate: Map<string, DailyActivity>
@@ -41,6 +40,9 @@ function CalendarHeatmap({
   )
   const today = todayISO()
   const unit = useSettingsStore((state) => state.unit)
+  const t = useT()
+  const locale = useLocale()
+  const weekdays = useMemo(() => weekdayInitials(locale), [locale])
 
   return (
     <div className="calendar-heatmap">
@@ -50,24 +52,24 @@ function CalendarHeatmap({
           className="icon-button calendar-heatmap-nav"
           onClick={onPrevMonth}
           disabled={!canGoPrev}
-          aria-label="Previous month"
+          aria-label={t('heatmap.previousMonth')}
         >
           <ChevronLeftIcon />
         </button>
-        <h2>{grid.label}</h2>
+        <h2>{formatMonthLabel(grid.year, grid.month, locale)}</h2>
         <button
           type="button"
           className="icon-button calendar-heatmap-nav"
           onClick={onNextMonth}
           disabled={!canGoNext}
-          aria-label="Next month"
+          aria-label={t('heatmap.nextMonth')}
         >
           <ChevronRightIcon size={18} />
         </button>
       </div>
 
       <div className="calendar-heatmap-weekdays">
-        {WEEKDAY_LABELS.map((label, index) => (
+        {weekdays.map((label, index) => (
           <span key={index}>{label}</span>
         ))}
       </div>
@@ -106,7 +108,7 @@ function CalendarHeatmap({
                    * presentational, so the date is spoken once rather than twice.
                    */
                   role="img"
-                  aria-label={`${formatShortDate(cell.date)} — not yet`}
+                  aria-label={t('heatmap.cellFuture', { date: formatShortDate(cell.date, locale) })}
                 >
                   {dayNumber}
                 </div>
@@ -124,8 +126,11 @@ function CalendarHeatmap({
                 data-today={cell.date === today ? 'true' : undefined}
                 aria-label={
                   activity
-                    ? `${formatShortDate(cell.date)} — ${formatVolume(activity.volume, unit)}, open this workout`
-                    : `${formatShortDate(cell.date)} — nothing logged, open this day`
+                    ? t('heatmap.cellLogged', {
+                        date: formatShortDate(cell.date, locale),
+                        volume: formatVolume(activity.volume, unit),
+                      })
+                    : t('heatmap.cellEmpty', { date: formatShortDate(cell.date, locale) })
                 }
                 onClick={() => onSelectDay(cell.date)}
               >

@@ -1,5 +1,6 @@
 import { db } from '../db'
 import type { Routine, Workout, WorkoutSet } from '../types/workout'
+import type { MessageKey } from './i18n'
 import { toISODate } from './date'
 import { isWeightUnit, type WeightUnit } from './units'
 
@@ -110,62 +111,83 @@ function isWorkoutSet(value: unknown): value is WorkoutSet {
   )
 }
 
-/** Throws an Error with a user-presentable message if `raw` isn't a usable backup. */
+/**
+ * A backup this build refuses, and why. `messageKey` is the sentence the user is shown; extending
+ * `Error` keeps it printable by anything that catches broadly and only knows about `Error`.
+ */
+export class BackupError extends Error {
+  readonly messageKey: MessageKey
+
+  constructor(message: string, messageKey: MessageKey) {
+    super(message)
+    this.name = 'BackupError'
+    this.messageKey = messageKey
+  }
+}
+
+/**
+ * Throws a `BackupError` naming what is wrong with `raw`, or returns it parsed.
+ *
+ * The `message` is English and is for a developer reading a stack trace; `messageKey` is what the
+ * Data section renders, in whichever language the app is set to. Both are carried because this
+ * module is pure and node-tested, and a test that asserts on prose is easier to read than one
+ * that asserts on a catalog path — while the screen must not show the prose.
+ */
 export function parseBackup(raw: string): Backup {
   let parsed: unknown
   try {
     parsed = JSON.parse(raw)
   } catch {
-    throw new Error("That file isn't valid JSON.")
+    throw new BackupError("That file isn't valid JSON.", 'backup.notJson')
   }
 
   if (!isRecord(parsed) || parsed.format !== FORMAT) {
-    throw new Error("That doesn't look like a Lift Log backup.")
+    throw new BackupError("That doesn't look like a Lift Log backup.", 'backup.notABackup')
   }
   if (typeof parsed.version !== 'number' || parsed.version > VERSION) {
-    throw new Error('That backup was made by a newer version of Lift Log.')
+    throw new BackupError('That backup was made by a newer version of Lift Log.', 'backup.newerVersion')
   }
   if (!Array.isArray(parsed.workouts) || !parsed.workouts.every(isWorkout)) {
-    throw new Error('That backup has malformed workout records.')
+    throw new BackupError('That backup has malformed workout records.', 'backup.badWorkouts')
   }
   if (!Array.isArray(parsed.sets) || !parsed.sets.every(isWorkoutSet)) {
-    throw new Error('That backup has malformed set records.')
+    throw new BackupError('That backup has malformed set records.', 'backup.badSets')
   }
   // Absent, not just empty — pre-routine backups have no such field.
   const routines = parsed.routines === undefined ? [] : parsed.routines
   if (!Array.isArray(routines) || !routines.every(isRoutine)) {
-    throw new Error('That backup has malformed routine records.')
+    throw new BackupError('That backup has malformed routine records.', 'backup.badRoutines')
   }
 
   // `workouts.date` is a unique index, so duplicates would fail mid-restore.
   const dates = new Set(parsed.workouts.map((workout) => workout.date))
   if (dates.size !== parsed.workouts.length) {
-    throw new Error('That backup has more than one workout on the same day.')
+    throw new BackupError('That backup has more than one workout on the same day.', 'backup.duplicateDate')
   }
 
   // Duplicate primary keys would make `bulkAdd` reject mid-restore, surfacing a raw Dexie
   // BulkError instead of one of these messages.
   const workoutIds = new Set(parsed.workouts.map((workout) => workout.id))
   if (workoutIds.size !== parsed.workouts.length) {
-    throw new Error('That backup has more than one workout with the same id.')
+    throw new BackupError('That backup has more than one workout with the same id.', 'backup.duplicateWorkoutId')
   }
   const setIds = new Set(parsed.sets.map((workoutSet) => workoutSet.id))
   if (setIds.size !== parsed.sets.length) {
-    throw new Error('That backup has more than one set with the same id.')
+    throw new BackupError('That backup has more than one set with the same id.', 'backup.duplicateSetId')
   }
   const routineIds = new Set(routines.map((routine) => routine.id))
   if (routineIds.size !== routines.length) {
-    throw new Error('That backup has more than one routine with the same id.')
+    throw new BackupError('That backup has more than one routine with the same id.', 'backup.duplicateRoutineId')
   }
 
   // Orphan sets would restore silently and then be invisible everywhere in the app.
   if (parsed.sets.some((workoutSet) => !workoutIds.has(workoutSet.workoutId))) {
-    throw new Error('That backup has sets belonging to a workout it does not contain.')
+    throw new BackupError('That backup has sets belonging to a workout it does not contain.', 'backup.orphanedSets')
   }
 
   // Safe to be this strict because `planStore.deleteRoutine` strips the id from every workout.
   if (parsed.workouts.some((workout) => workout.routineId !== undefined && !routineIds.has(workout.routineId))) {
-    throw new Error('That backup has workouts pointing at a routine it does not contain.')
+    throw new BackupError('That backup has workouts pointing at a routine it does not contain.', 'backup.orphanedRoutineRef')
   }
 
   return {

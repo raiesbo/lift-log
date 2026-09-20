@@ -10,6 +10,7 @@ import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useT } from '../store/localeStore'
 import './History.css'
 
 /*
@@ -33,7 +34,9 @@ function monthKey(year: number, month: number): string {
 }
 
 function History() {
-  useDocumentTitle('History')
+  const t = useT()
+
+  useDocumentTitle(t('route.history'))
 
   const navigate = useNavigate()
   const { activityByDate, rangeStart, hasMoreActivity, activityFailed, loadRecentActivity, loadMoreActivity } =
@@ -83,8 +86,8 @@ function History() {
   return (
     <main className="page history" id="main">
       <div className="page-head">
-        <h1>History</h1>
-        <p>Every day you trained, and whether the numbers are moving.</p>
+        <h1>{t('history.title')}</h1>
+        <p>{t('history.intro')}</p>
       </div>
 
       <div className="page-columns">
@@ -130,12 +133,12 @@ function History() {
                 <div className="empty">
                   <CalendarIcon />
                   {activityFailed ? (
-                    <p>{READ_FAILED}</p>
+                    <p>{t(READ_FAILED)}</p>
                   ) : (
                     <>
-                      <p>No workouts logged yet — log today&apos;s first set, or tap any day above to fill one in.</p>
+                      <p>{t('history.empty')}</p>
                       <Link to="/" className="btn">
-                        Log your first set
+                        {t('history.logFirstSet')}
                       </Link>
                     </>
                   )}

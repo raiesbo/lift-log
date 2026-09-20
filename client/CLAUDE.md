@@ -9,7 +9,9 @@ setup (installable + offline), a first working feature, and a themed design syst
 sets (exercise + weight + reps) against a Dexie-backed, Zustand-fronted store, grouped by exercise, with an explicit
 light/dark toggle. A logged set is **correctable in place** rather than delete-and-retype, and any past day is
 writable through the date-keyed day route — see "The day route". A Plan page holds reusable routines — six ship seeded into the database, and you can build more — and lets you
-assign one to a day, which the home page then shows as a done/pending checklist. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
+assign one to a day, which the home page then shows as a done/pending checklist. The interface is
+**English and Spanish**, switchable per device from the settings drawer — see `src/lib/i18n/` below
+before adding any user-facing string. See "Data model" below before adding anything that touches workouts/sets/exercises, and "Design
 system" before adding UI that hardcodes colors, spacing, or font sizes.
 
 ## Stack
@@ -74,6 +76,11 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   (the day route) all need it, and `planStore` also calls back into `workoutStore` — importing the other way
   round would be a cycle.
 - `src/lib/groupSets.ts` — pure helpers over domain data (currently: grouping a workout's sets by exercise).
+- **No `lib/` module returns English prose inside its data.** `muscleVolume.ts` used to put a `label` on
+  every slice and `heatmap.ts` a `label` on every month grid; both are gone, and the components name
+  `muscleGroup` / `year`+`month` at render. `muscleVolumeBreakdown` takes an optional `labelOf` used
+  **only** to break a volume tie, so that tiebreak sorts alphabetically in the language being read —
+  *Legs* before *Shoulders*, but *Hombros* before *Piernas*.
 - `src/store/workoutStore.ts`'s `loadLastSession` is the reason `sets` carries the `[exerciseTypeId+createdAt]`
   compound index (added in **Dexie v6**). It walks that index backwards to the newest set from any day but today;
   the plain `exerciseTypeId` index orders ties by primary key, which is a random UUID, so `reverse()` there means
@@ -82,8 +89,29 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/lib/planProgress.ts` — how far through a planned day you are, per exercise. Derived from today's sets and
   the routine's targets, never stored. **An exercise is never un-done by exceeding its target**: a sixth set on
   a five-set prescription is a good session, not an error.
+- `src/lib/i18n/` — the translation layer, and the **source of truth is `messages/en.ts`**: every other
+  catalog is type-checked against it (`Messages` maps each key to `en`'s shape), so a missing key is a
+  build error. Keys are flat and dotted rather than nested, because recursive key-path types are exactly
+  what degrades to `string` without `strict`, which `tsconfig.app.json` does not set. A value is a string
+  or a `{ one, other }` pair selected with `Intl.PluralRules` — never `count === 1`, so a language with a
+  `few` category costs an entry rather than a rewrite. `t.ts` interpolates `{named}` params in one pass
+  and **leaves an unsupplied placeholder literal** (`{reps}` on screen) rather than blanking it, which
+  `splitLink` then depends on: it splits a message on its own un-substituted `{link}`, so the two
+  sentences with a link mid-clause need no markup in the catalog and no sentinel. `detect.ts` holds the
+  pure half of language detection so it can be tested; the `localStorage`/`navigator` reads stay in the
+  store. **A whole sentence is one key** — never one assembled from fragments at the call site, because
+  Spanish reorders and agrees (*una serie*, *un día*) and a fragment has nowhere to carry that.
+- `src/lib/i18n/messages/es.ts` — Spanish. Its `exercises` map is an **override** keyed by catalog id, so
+  the 91 English names ship once rather than twice and an untranslated id falls through to English rather
+  than to a blank. Chrome strings are chosen against a pixel budget rather than translated literally —
+  see "Design system" for the nav strip, which is the binding case.
+- `src/lib/fieldLabels.ts` — `weightFieldTerm` / `weightFieldLabel`, which used to live in `setInput.ts`.
+  They name a field rather than validate one, and keeping them there would have forced a `t` into the
+  module every form's validation goes through. The four forms still share one source, which was the
+  point of centralising them.
 - `src/lib/setInput.ts` — `validateSetInput` turns the two form fields into stored values or into a named
-  field error. Three forms share it (the Log page, the day page, and the inline row editor), and the asymmetry
+  field error — a **`messageKey`, not a sentence**, since the string is read in whichever language the app
+  is set to and this module is pure and node-tested. Three forms share it (the Log page, the day page, and the inline row editor), and the asymmetry
   it carries is the reason it is shared: a blank weight means "no added weight" on a bodyweight exercise and
   "unfilled" on every other one, so a caller that reimplements the check gets it subtly wrong. It also rejects
   a non-integer rep count — `<input step="1">` only guards the spinner, and a pasted "5.5" reaches the store
@@ -94,7 +122,10 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   them. **`updateWorkoutSet` leaves `createdAt` alone** — it is the order the sets were performed in and every
   list sorts by it, so fixing a typo must not move the set to the bottom of the session.
 - `src/lib/load.ts` — what a set's weight *means*: `effectiveLoad` (for analytics) and `formatLoad` (for
-  display). See "Bodyweight exercises" and "Units" below.
+  display). See "Bodyweight exercises" and "Units" below. `formatLoad` takes the bodyweight mark as a
+  **parameter defaulting to `'BW'`** rather than returning a key: it composes a figure nine call sites
+  print inline beside a rep count, so handing them something to assemble would push formatting into nine
+  components. Spanish passes `'PC'` — two characters, like `BW`, so no row reflows.
 - `src/lib/units.ts` — **the only module that leaves kilograms.** `toDisplayWeight` / `toStoredWeight` /
   `formatWeight` / `formatVolume` / `weightStep`, plus `roundTo`, which exists because `72.3 * 7` is
   `506.09999999999997` and the heatmap label used to print exactly that. See "Units" below.
@@ -107,20 +138,30 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   volume, and without the unit a restore hands a pounds lifter a log in kilograms. **Adding `settings.unit` did
   not need a format-version bump**: weights are kilograms whatever the unit says, so an older build reading a
   newer file ignores the field and is still correct. Bump the version only for a change that would make an
-  older build read the data *wrongly*. **Format version is 2**: routines
+  older build read the data *wrongly*. **`language` is deliberately *not* in `BackupSettings`, and the
+  version stays 2.** That record's discriminator is *settings that change how stored sets are
+  interpreted*: `unit` changes what a stored number means, `bodyweight` changes what volume a set
+  computed to. Language changes neither — it changes chrome, which is exactly why `theme` was excluded
+  too. A restore also ends in `window.location.reload()`, so an inherited language would silently
+  re-language a device whose owner had set it by hand. **Format version is 2**: routines
   arrived, and a v1 build's `isWorkout` would have accepted a workout carrying `routineId` and written it into a
   database with no `routines` table, so the version gate has to refuse it. `routines` is tolerated as *absent* when
   parsing (v1 files still restore) but is always non-optional on the parsed result — a restore replaces everything,
   so "no routines field" genuinely means "no routines existed".
 - `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`, `planStore`)
-  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`). `settingsStore` also exports
+  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`, `localeStore`). `settingsStore` also exports
   `currentBackupSettings` / `applyBackupSettings` — the gather/apply pair both the file export and the sync
   upload go through. They live together because the failure mode is asymmetry: a settings field added to the
   export and forgotten in the restore reads as data loss, and there were two hand-rolled copies of this before
   the unit setting nearly shipped export-only.
 - `src/lib/api.ts` — the only module that calls `fetch`. Normalizes every failure, network rejections included,
-  into one `ApiError` carrying a message that is safe to show a user; `isOffline` (status 0) and `isUnauthorized`
-  are the two the callers branch on. `syncConfigured()` reads `VITE_API_URL` *lazily* rather than at module load,
+  into one `ApiError`; `isOffline` (status 0) and `isUnauthorized` are the two the callers branch on.
+  **`messageKey` is set when the client composed the failure and null when the sentence came from the
+  server.** The Go service writes English prose this build cannot translate, so a caller renders
+  `t(messageKey)` when there is one and falls back to `message` when there is not — which keeps today's
+  specificity ("that email is already registered") instead of trading it for a generic translated line.
+  Giving those responses a stable code, so they could be translated too, is a **server** change and is
+  deliberately not part of the client's i18n work. `syncConfigured()` reads `VITE_API_URL` *lazily* rather than at module load,
   so tests can stub it.
 - `src/store/syncStore.ts` — the account session and the backup/restore actions. Reuses `lib/backup.ts` wholesale:
   `createBackup` produces the upload body and a download goes back through `parseBackup` before `restoreBackup`,
@@ -153,6 +194,10 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   **The editor stacks: labelled fields, then a named action pair, every control at the 40px floor.** Don't
   re-flatten it to save vertical space — `SetEditor`'s own docblock says what that costs. Validation is the
   product's, not the platform's: the form is `noValidate` and goes through `validateSetInput`.
+- `src/components/LanguageSetting.tsx` — the language toggle, **first in the drawer**, on the same
+  `.setting-row` + `.segmented` pattern as the theme and unit toggles. Each option names itself in its
+  own language and carries its own `lang` attribute, because a picker that renders "Spanish" to someone
+  who only reads Spanish has named the option in the one language they cannot use.
 - `src/components/UnitSetting.tsx` — the kg/lb toggle, first in the drawer because the unit governs how the
   bodyweight field beneath it is read. `SettingsDrawer` renders `<BodyweightSetting key={unit}>` so a toggle
   re-seeds that field by **remounting**, not by writing state from an effect — the same cascading-render rule
@@ -176,6 +221,16 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `DataSettings`); the drawer owns the `.setting-row` / `.setting-row-label` classes in `SettingsDrawer.css`
   that those components style against. `.setting-hint` is **not** one of them — it lives in `index.css`, because
   the Plan page and the routine editor use it for their delete confirmations too.
+- **Language propagates by a third mechanism, and it is the one to copy.** `localeStore` holds `t` (and
+  a catalog-bound `exerciseName`) in **state**, not derived per render, so every component reading
+  `useT()` is subscribed and the live page under the drawer re-renders by construction — no dependency
+  to remember, no `key` remount, and no effect for the React Compiler to refuse. **Don't "simplify" `t`
+  into a function derived from `locale`**: its identity would then change on every render and invalidate
+  every React Compiler memo that closes over it. It changes on exactly one event, which is what makes it
+  safe to pass anywhere. `main.tsx` awaits the catalog *before* `createRoot().render()`, the same no-flash
+  reason the theme is applied there, and `loadCatalog` falls back to English rather than rejecting —
+  **returning the locale it actually loaded**, so a catalog that will not load can never leave the app
+  formatting dates and plurals in Spanish over English copy.
 - Because the drawer doesn't unmount the page behind it, anything whose data depends on a setting must
   subscribe to it reactively — `History.tsx` watches `settingsStore.bodyweight` and refetches. Don't
   "simplify" that dep away; a remount is not guaranteed. `TrendCharts.tsx` deliberately does *not* watch it:
@@ -200,7 +255,8 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   across catalog edits).
 - **Bodyweight exercises**: `WorkoutSet.weight` is always a number, but for exercises with
   `equipment: 'bodyweight'` it means *added* weight (a plate or vest), and `0` means none. The weight input
-  is optional for those exercises only, and they render as `BW` / `BW+10kg` rather than `0kg`. Route both
+  is optional for those exercises only, and they render as `BW` / `BW+10kg` rather than `0kg` — the mark
+  is the caller's (`t('load.bodyweightTerm')`), so Spanish reads `PC` / `PC+10kg`. Route both
   display and math through `src/lib/load.ts` (`formatLoad` / `effectiveLoad`) rather than reading
   `set.weight` directly, so the two can't drift. `formatLoad` takes the display unit; `effectiveLoad` does not,
   because analytics stay in kilograms. `effectiveLoad` folds in the user's bodyweight from
@@ -220,6 +276,17 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
     a live page without unmounting it, so the same rule `History.tsx` follows for bodyweight applies here.
   - Volume carries the weight unit and needs no unit of its own: reps is a count, not a dimension, so weight ×
     reps is still a weight. It only needs rounding.
+  - **The decimal separator is deliberately not localized, and this is the likeliest well-meaning
+    regression in the whole i18n layer.** Spanish writes `102,5`; this app writes `102.5` in every
+    language. Three reasons, and they compound: `<input type="number">` requires `value` to be a valid
+    floating-point number, and `weightInputValue` feeds exactly that field — a `102,5` silently *blanks*
+    it, destroying a weight mid-correction; `validateSetInput` parses with `Number(text)`, which rejects
+    a comma, so display and parse would disagree and the app would print a number it then refuses to
+    read back; and `toStoredWeight`'s round-trip precision is a string-asserted contract (225lb ⇄
+    102.0583kg) that an `Intl.NumberFormat` rounding layer sits directly on top of. Same answer for
+    thousands grouping in `formatVolume`: a grouped `1.234kg` reads as 1.234 to half the world, on a
+    figure sized for arm's length. If comma *input* is ever wanted, the shape is a `normalizeDecimal()`
+    accepting both separators on the way **in**, at `validateSetInput` only.
 - The bodyweight setting is a single current value applied retroactively to all history — there's no
   per-date bodyweight tracking. Analytics read it via `useSettingsStore.getState()` at compute time rather
   than subscribing, so callers must refetch when it changes.
@@ -409,8 +476,11 @@ or font-size — only tokens.
   **every number and all body text**, because a condensed face makes figures harder to read at arm's length,
   not easier. The `.stencil` class applies the signage voice; it is a condensed grotesque rather than a true
   broken-counter stencil, deliberately — stencil counters degrade in bad light, which is the whole use scene.
-- **The fonts are self-hosted and precached, and that is load-bearing.** `src/assets/fonts/*.woff2` (latin
-  subset, ~93KB) with `@font-face` in `src/styles/fonts.css`. `vite.config.ts` widens
+- **The fonts are self-hosted and precached, and that is load-bearing.** "Latin subset" is now
+  load-bearing in a second way: all six faces carry 227 glyphs including the accented set, `ñ`, and the
+  inverted `¿`/`¡`, so Spanish sets without a fallback face mid-sentence. Re-subsetting upstream Barlow
+  has to keep that — a missing glyph is invisible until a word containing one appears on screen.
+  `src/assets/fonts/*.woff2` (latin subset, ~93KB) with `@font-face` in `src/styles/fonts.css`. `vite.config.ts` widens
   `workbox.globPatterns` to `**/*.{js,wasm,css,html,woff2}` — the default glob is `js,wasm,css,html`, so
   **without that line the fonts are simply never precached** and the app loses its lettering offline, in
   exactly the basement-gym case it exists for. `bun run check:pwa` asserts this after a build, and CI
@@ -476,6 +546,14 @@ or font-size — only tokens.
   briefly and left History's sign 189px inside a frame that was bounding nothing.
   `--shell-width` is also the only thing the settings drawer anchors to; these were one token doing three jobs
   once, so widening the app silently moved the drawer.
+- **Spanish runs 15–25% longer, and the nav strip is where that bites.** At 320px the four English tabs
+  measure 215px in a row that holds 216 — the gutters and gaps were already spent buying the last 20px,
+  and CLAUDE.md's own note says the 4px nav gap is deliberately *not* spendable. So a chrome string is
+  **chosen against a pixel budget, not translated literally**: `HOY / PLAN / EJERCICIOS / DIARIO` is
+  210px and fits at the unchanged 14px, where the literal `HISTORIAL` in place of `DIARIO` is 219px and
+  scrolls the whole page sideways. Same rule gave `AÑADIR` (45px) rather than `AÑADIR SERIE` (83px) on
+  the primary action. `MAX_CHARS` in `lib/i18n/catalog.test.ts` pins each of these with the measured
+  widths in a comment, so the next edit has the numbers rather than having to rediscover them.
 - **Pages are laid out with `.page-columns` and `.page-column`.** `.page-columns` is the rack; each
   `.page-column` is one track's own stack, and it is `display: contents` below `wide` so the phone layout is the
   DOM order untouched. That is also the constraint: **a track's panels have to be contiguous in the markup**,
@@ -522,6 +600,10 @@ only entry points — the first returns SVG source or null, the second always re
   Inlining also keeps them in the JS bundle rather than emitting files into `dist/assets/`, which
   `workbox.globPatterns` does not cover — an emitted `.svg` would be silently left out of the
   precache and break offline, the same trap that applies to anything dropped in `public/`.
+  **It applies to the locale catalogs too**, which is why they are `.ts` modules rather than the
+  `.json` they otherwise obviously want to be: a catalog "tidied" into JSON falls outside the glob and
+  breaks Spanish offline, in exactly the basement this app exists for. `check:pwa` now fails on any
+  unprecached `.json` in `dist/` and says so by name.
 - **No colours in `src/assets/exercises/`.** Line work inherits `currentColor`, the worked muscle
   uses `exercise-art-accent` and equipment goes inside `exercise-art-rig` (muted so the figure
   reads first at 32px). All of them are styled once in `ExerciseImage.css`, the only file that
@@ -568,7 +650,10 @@ only entry points — the first returns SVG source or null, the second always re
 Five properties that are invisible until they are gone, and each one shipped broken at least once:
 
 - **Every route names itself** via `useDocumentTitle`, and `RouteAnnouncer` speaks that name on
-  navigation. Every route reported "Lift Log" before, so a tab change was silent to a screen reader
+  navigation — in the reading language. The `SUFFIX` does **not** translate: "Lift Log" is the brand
+  (PRODUCT.md, Brand Commitments). `RouteAnnouncer` itself needed no change, since it speaks whatever
+  `titleStore` holds; what does matter is that `localeStore` keeps `document.documentElement.lang` in
+  step, or a Spanish UI is read aloud in an English accent. Every route reported "Lift Log" before, so a tab change was silent to a screen reader
   and the back stack could not tell the Log page from a routine editor. The hook takes the title the
   page computes rather than a route `handle`, because a day page is named by its date and the editor
   by its routine — and `null` means "not read yet", which is what stops the editor announcing the
@@ -667,6 +752,16 @@ means adding a split route, not an import at the top of `router.tsx`.
   precached URL exists in `dist/`, and every emitted `assets/*.{js,css}` is in the precache.
   Verified end to end by killing the origin after the worker installed — cold start, every split
   route, the drawer and the 378KB charts chunk all served from `cache-storage`.
+- **The Spanish catalog is its own chunk**, `import()`ed and awaited in `main.tsx` before the first
+  render. English is static and rides in the shared launch chunk, because it is the fallback every
+  locale falls back to. `check:pwa` asserts the `es-*.js` chunk exists — a tree-shake or a bundler
+  change that folded it into the entry would ship a build that looks fine and either bloats the English
+  launch path or cannot switch language at all.
+- **The exercise catalog and its 91 drawings are pinned to `exercise-catalog`**, for the reason below —
+  and it had already gone wrong that way once. The art is reachable from the eager Log page and from the
+  Exercises route, so the chunker hoists it; adding the i18n layer changed the sharing graph enough to
+  flip *how*, and it came out as a 135KB chunk named `compiler-runtime` after whichever module Rollup
+  happened to pick. A chunk named for something it does not contain is a debugging trap.
 - **Dexie is pinned to its own chunk by `build.rollupOptions.output.manualChunks`.** It had been a
   separate chunk for a long time without being asked to be — it is reachable from the eager Log page
   and from four split routes, which is the shape the chunker hoists on its own. That is a heuristic,
@@ -734,6 +829,14 @@ means adding a split route, not an import at the top of `router.tsx`.
   `bun run build && bun run preview`, not `bun run dev`.**
 - Manifest fields (name, theme/background color, icons) live inline in the `VitePWA({ manifest: {...} })` call in
   `vite.config.ts` — update them there, not in a separate manifest file.
+- **One build, one manifest, one `lang`, and it stays `en`.** The spec has no per-locale field, so the
+  installed app's name, description and launcher shortcuts are English whatever the in-app language is;
+  two of those three are brand strings anyway. Shipping a second `manifest-es.webmanifest` and swapping
+  the `<link>` is **not** the fix — `.webmanifest` is not in `workbox.globPatterns` either, and today's
+  is precached only because the plugin injects it itself, so a hand-added one would be absent offline on
+  the very file that gates installability. `index.html` keeps `lang="en"` as the pre-JS floor and
+  `localeStore` rewrites `document.documentElement.lang` before the first render; `check:pwa` pins both
+  halves so they cannot drift.
 
 ## Docker
 
@@ -812,7 +915,22 @@ changes). Two parallel jobs:
 **Tests are Vitest, configured in `vitest.config.ts` — deliberately separate from `vite.config.ts`,**
 which carries VitePWA and the React Compiler babel pass that a node-environment unit run doesn't want.
 Coverage today is the pure modules in `src/lib/` (`backup`, `load`, `heatmap`, `trends`, `date`,
-`groupSets`, `api`). The stores and `workoutDay.ts` are uncovered because they talk to Dexie or
+`groupSets`, `api`, `formatDate`, `fieldLabels`, and the whole of `i18n/`).
+
+**`i18n/catalog.test.ts` stands in for the component tests this project does not have, and weakening
+it is not a refactor.** `tsc` catches a key missing from a catalog; nothing else catches a placeholder
+dropped from one form of a plural, a Spanish string still in English, an exercise added without a
+translation, or a nav tab that grew past the width it has to fit. `i18n/callSites.test.ts` is the other
+half: it reads the source with `import.meta.glob(..., '?raw')` — not `node:fs`, which
+`tsconfig.app.json`'s restricted `types` would reject — and checks that every `t('key', { … })` supplies
+the params its message declares. That is the only thing standing between a forgotten param and a literal
+`{reps}` rendered into a screen-reader label. It was written line-by-line first, which matched 201 calls
+and silently skipped every multi-line one — i.e. all the ones worth checking — so its first assertion is
+that it is still finding what it is meant to be finding.
+
+`localeStore` is the one preference store with a test, because two of its rules are decisions rather
+than plumbing: a *detected* language must never be written to storage as if it were chosen, and a
+catalog that will not load must report English rather than leave the app in a half-Spanish state. The stores and `workoutDay.ts` are uncovered because they talk to Dexie or
 `localStorage` and would need `fake-indexeddb`; `syncStore` is uncovered for that reason too, which
 is why the failure handling it depends on lives in `api.ts` where it *can* be tested. Use explicit `import { describe, it, expect } from 'vitest'` rather than
 `globals: true` — `tsconfig.app.json` restricts ambient `types`, and test files are type-checked by

@@ -1,14 +1,12 @@
 import type { MuscleGroup } from '../types/workout'
 import type { DailyActivity } from './dailyActivity'
 import { addDays } from './date'
-import { MUSCLE_GROUP_LABELS } from './exerciseCatalog'
+import { MUSCLE_GROUPS } from './exerciseCatalog'
 
+/** The id names the window's two catalog keys — `history.window.4w` on the control, in the
+ *  signage voice, and `history.window.4w.phrase` for the empty state's prose. */
 export interface MuscleVolumeWindow {
-  id: string
-  /** On the control, in the signage voice: short enough for two buttons on a 320px row. */
-  label: string
-  /** The same span in prose, for the empty state. */
-  phrase: string
+  id: '4w' | '12w'
   days: number
 }
 
@@ -18,8 +16,8 @@ export interface MuscleVolumeWindow {
  * scrolled back, which is not a thing a readout should depend on.
  */
 export const MUSCLE_VOLUME_WINDOWS: MuscleVolumeWindow[] = [
-  { id: '4w', label: '4 wks', phrase: '4 weeks', days: 28 },
-  { id: '12w', label: '12 wks', phrase: '12 weeks', days: 84 },
+  { id: '4w', days: 28 },
+  { id: '12w', days: 84 },
 ]
 
 /** The first date inside `window`, counting `today` as one of its days. */
@@ -27,11 +25,10 @@ export function windowStart(window: MuscleVolumeWindow, today: string): string {
   return addDays(today, -(window.days - 1))
 }
 
-const MUSCLE_GROUPS = Object.keys(MUSCLE_GROUP_LABELS) as MuscleGroup[]
-
+/** No `label`: naming a muscle group is locale-dependent, and a pure module is the wrong place
+ *  to hold a translated string. `MuscleSplit` names `muscleGroup` at render. */
 export interface MuscleVolumeSlice {
   muscleGroup: MuscleGroup
-  label: string
   volume: number
   /** Of the window's attributed total, 0-1. Zero when nothing in the window carried load. */
   share: number
@@ -54,7 +51,16 @@ export interface MuscleVolumeSlice {
  * This is description, not a verdict: nothing here marks a share as too low or a group as
  * neglected. The split says what the log contains and leaves the reading to the lifter.
  */
-export function muscleVolumeBreakdown(activities: DailyActivity[], since: string): MuscleVolumeSlice[] {
+export function muscleVolumeBreakdown(
+  activities: DailyActivity[],
+  since: string,
+  /**
+   * How to name a group, used **only** to break a tie between two groups of equal volume. The
+   * default orders by id, which is stable but English-shaped; the caller passes its translated
+   * labeller so an alphabetical tiebreak happens in the language being read.
+   */
+  labelOf: (muscleGroup: MuscleGroup) => string = (muscleGroup) => muscleGroup,
+): MuscleVolumeSlice[] {
   const totals = new Map<MuscleGroup, number>()
 
   for (const activity of activities) {
@@ -68,11 +74,13 @@ export function muscleVolumeBreakdown(activities: DailyActivity[], since: string
 
   return MUSCLE_GROUPS.map((muscleGroup) => ({
     muscleGroup,
-    label: MUSCLE_GROUP_LABELS[muscleGroup],
     volume: totals.get(muscleGroup) ?? 0,
     share: total > 0 ? (totals.get(muscleGroup) ?? 0) / total : 0,
     trained: totals.has(muscleGroup),
   })).sort(
-    (a, b) => b.volume - a.volume || Number(b.trained) - Number(a.trained) || a.label.localeCompare(b.label),
+    (a, b) =>
+      b.volume - a.volume ||
+      Number(b.trained) - Number(a.trained) ||
+      labelOf(a.muscleGroup).localeCompare(labelOf(b.muscleGroup)),
   )
 }

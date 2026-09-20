@@ -3,19 +3,14 @@ import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import RoutineRow from '../components/RoutineRow'
 import { CalendarIcon, ListIcon, PencilIcon, XIcon } from '../components/icons'
-import { exerciseName } from '../lib/exerciseCatalog'
 import { formatPlanDate } from '../lib/formatDate'
-import { countLabel } from '../lib/plural'
+import type { MessageKey } from '../lib/i18n'
 import { READ_FAILED, WRITE_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { routineForDay, usePlanStore } from '../store/planStore'
 import './Plan.css'
-
-function exerciseSummary(exerciseTypeIds: string[]): string {
-  if (exerciseTypeIds.length === 0) return 'No exercises yet'
-  return exerciseTypeIds.map(exerciseName).join(' · ')
-}
 
 function Plan() {
   const navigate = useNavigate()
@@ -45,9 +40,18 @@ function Plan() {
     })),
   )
 
-  useDocumentTitle('Plan')
+  const t = useT()
+  const locale = useLocale()
+  const exerciseName = useExerciseName()
+
+  useDocumentTitle(t('route.plan'))
 
   const today = todayISO()
+
+  function exerciseSummary(exerciseTypeIds: string[]): string {
+    if (exerciseTypeIds.length === 0) return t('plan.noExercisesYet')
+    return exerciseTypeIds.map(exerciseName).join(' · ')
+  }
   const [newName, setNewName] = useState<string | null>(null)
   const [armedDelete, setArmedDelete] = useState<string | null>(null)
   const [assignRoutineId, setAssignRoutineId] = useState('')
@@ -59,8 +63,8 @@ function Plan() {
    * so nothing arrives from no world at all. `min` stays on the input, because there it is the
    * date picker's affordance rather than the check.
    */
-  const [assignError, setAssignError] = useState<string | null>(null)
-  const [nameError, setNameError] = useState<string | null>(null)
+  const [assignError, setAssignError] = useState<MessageKey | null>(null)
+  const [nameError, setNameError] = useState<MessageKey | null>(null)
 
   useEffect(() => {
     loadPlan()
@@ -81,7 +85,7 @@ function Plan() {
     event.preventDefault()
     const name = (newName ?? '').trim()
     if (!name) {
-      setNameError('Give the routine a name — "Push A", "Legs", whatever you call it.')
+      setNameError('plan.nameRequired')
       return
     }
     setNameError(null)
@@ -97,17 +101,17 @@ function Plan() {
   async function handleAssign(event: React.FormEvent) {
     event.preventDefault()
     if (!selectedRoutineId) {
-      setAssignError('Pick a routine to plan.')
+      setAssignError('plan.pickRoutine')
       return
     }
     if (!assignDate) {
-      setAssignError('Pick a day to plan it on.')
+      setAssignError('plan.pickDay')
       return
     }
     // Planning owns the future; the day route owns the past. Named rather than silently refused,
     // which is what this did before.
     if (assignDate < today) {
-      setAssignError("That day has already been — you can log it from History, but not plan it.")
+      setAssignError('plan.dayHasPassed')
       return
     }
 
@@ -123,13 +127,13 @@ function Plan() {
   return (
     <main className="page" id="main">
       <div className="page-head">
-        <h1>Plan</h1>
-        <p>Days you've committed to, and the routines you build them from.</p>
+        <h1>{t('plan.title')}</h1>
+        <p>{t('plan.intro')}</p>
         {/* Scheduling, creating and deleting all write; one message for all of them, because the
             problem is the same on every path — see `planStore.writeFailed`. */}
         {writeFailed && (
           <p className="setting-hint is-error" role="alert">
-            {WRITE_FAILED}
+            {t(WRITE_FAILED)}
           </p>
         )}
       </div>
@@ -137,7 +141,7 @@ function Plan() {
       <div className="page-columns">
         <div className="page-column">
           <section className="placard">
-            <h2>Scheduled</h2>
+            <h2>{t('plan.scheduled')}</h2>
 
             {plannedDays.length === 0 ? (
               <div className="empty">
@@ -146,12 +150,12 @@ function Plan() {
                     schedule before the store has answered is the same defect the Log page had. */}
                 <p>
                   {!loaded
-                    ? 'Reading your schedule…'
+                    ? t('plan.reading')
                     : loadFailed
-                      ? READ_FAILED
+                      ? t(READ_FAILED)
                       : routines.length === 0
-                        ? 'Nothing planned yet — build a routine below, then pick a day for it.'
-                        : 'Nothing planned yet — pick a routine and a day below.'}
+                        ? t('plan.emptyNoRoutines')
+                        : t('plan.empty')}
                 </p>
               </div>
             ) : (
@@ -162,10 +166,10 @@ function Plan() {
                     <li key={day.date}>
                       <div className="planned-day-text">
                         <span className="planned-day-date">
-                          {formatPlanDate(day.date)}
-                          {day.date === today && <span className="planned-day-today">Today</span>}
+                          {formatPlanDate(day.date, locale)}
+                          {day.date === today && <span className="planned-day-today">{t('plan.today')}</span>}
                         </span>
-                        <span className="planned-day-routine">{routine?.name ?? 'Unknown routine'}</span>
+                        <span className="planned-day-routine">{routine?.name ?? t('plan.unknownRoutine')}</span>
                         <span className="planned-day-exercises">
                           {exerciseSummary(routine?.exercises.map((entry) => entry.exerciseTypeId) ?? [])}
                         </span>
@@ -174,7 +178,7 @@ function Plan() {
                         type="button"
                         className="icon-button"
                         onClick={() => unassignDate(day.date)}
-                        aria-label={`Remove the plan for ${formatPlanDate(day.date)}`}
+                        aria-label={t('plan.removePlanFor', { date: formatPlanDate(day.date, locale) })}
                       >
                         <XIcon />
                       </button>
@@ -187,7 +191,7 @@ function Plan() {
             {routines.length > 0 && (
               <form className="assign-form placard-footer" noValidate onSubmit={handleAssign}>
                 <label>
-                  Routine
+                  {t('plan.routine')}
                   <select
                     className="control exercise-select"
                     value={selectedRoutineId}
@@ -202,7 +206,7 @@ function Plan() {
                 </label>
 
                 <label>
-                  Day
+                  {t('plan.day')}
                   <input
                     className="control"
                     type="date"
@@ -219,12 +223,12 @@ function Plan() {
 
                 {assignError && (
                   <p className="field-error" role="alert" id="assign-error">
-                    {assignError}
+                    {t(assignError)}
                   </p>
                 )}
 
                 <button type="submit" className="btn is-primary">
-                  Plan this day
+                  {t('plan.planThisDay')}
                 </button>
               </form>
             )}
@@ -234,12 +238,12 @@ function Plan() {
         {/* The library the schedule draws from — a step back from it, not a peer. */}
         <div className="page-column">
           <section className="placard section-break">
-            <h2>Routines</h2>
+            <h2>{t('plan.routines')}</h2>
 
             {loaded && routines.length === 0 && (
               <div className="empty">
                 <ListIcon />
-                <p>No routines left — build one and you can drop it onto any day.</p>
+                <p>{t('plan.noRoutines')}</p>
               </div>
             )}
 
@@ -257,7 +261,7 @@ function Plan() {
                       <Link
                         to={`/plan/routines/${routine.id}`}
                         className="icon-button"
-                        aria-label={`Edit ${routine.name}`}
+                        aria-label={t('plan.editRoutine', { name: routine.name })}
                       >
                         {/* A pencil, not the list's usual right-chevron: the row's own chevron already means "expand". */}
                         <PencilIcon />
@@ -267,15 +271,15 @@ function Plan() {
                       armedDelete === routine.id ? (
                         <span className="routine-confirm hazard-zone">
                           <button type="button" className="btn is-danger" onClick={() => handleDelete(routine.id)}>
-                            Delete
+                            {t('plan.delete')}
                           </button>
                           <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(null)}>
-                            Cancel
+                            {t('plan.cancel')}
                           </button>
                           <span className="setting-hint is-warning">
                             {plannedCount > 0
-                              ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared.`
-                              : 'This routine will be gone for good.'}
+                              ? t('plan.deleteWarningPlanned', { count: plannedCount })
+                              : t('plan.deleteWarning')}
                           </span>
                         </span>
                       ) : (
@@ -285,7 +289,7 @@ function Plan() {
                           onClick={() => setArmedDelete(routine.id)}
                         >
                           <XIcon />
-                          Delete routine
+                          {t('plan.deleteRoutine')}
                         </button>
                       )
                     }
@@ -297,14 +301,14 @@ function Plan() {
             <div className="placard-footer">
               {newName === null ? (
                 <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
-                  + New routine
+                  {t('plan.newRoutine')}
                 </button>
               ) : (
                 <form className="new-routine-form" noValidate onSubmit={handleCreate}>
                   <input
                     className="control"
                     type="text"
-                    placeholder="Push A"
+                    placeholder={t('plan.newRoutinePlaceholder')}
                     value={newName}
                     onChange={(event) => {
                       setNewName(event.target.value)
@@ -316,7 +320,7 @@ function Plan() {
                   />
                   <span className="new-routine-actions">
                     <button type="submit" className="btn is-primary">
-                      Create
+                      {t('plan.create')}
                     </button>
                     <button
                       type="button"
@@ -326,12 +330,12 @@ function Plan() {
                         setNameError(null)
                       }}
                     >
-                      Cancel
+                      {t('plan.cancel')}
                     </button>
                   </span>
                   {nameError && (
                     <p className="field-error" role="alert" id="new-routine-error">
-                      {nameError}
+                      {t(nameError)}
                     </p>
                   )}
                 </form>

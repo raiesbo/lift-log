@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Workout, WorkoutSet } from '../types/workout'
+import type { MuscleGroup, Workout, WorkoutSet } from '../types/workout'
 import { computeDailyActivity } from './dailyActivity'
-import { MUSCLE_GROUP_LABELS } from './exerciseCatalog'
+import { MUSCLE_GROUPS } from './exerciseCatalog'
 import { MUSCLE_VOLUME_WINDOWS, muscleVolumeBreakdown, windowStart } from './muscleVolume'
 
 function workout(id: string, date: string): Workout {
@@ -50,7 +50,7 @@ describe('computeDailyActivity muscle attribution', () => {
 
 describe('windowStart', () => {
   it('counts today as one of the window days', () => {
-    expect(windowStart({ id: '1w', label: '1 wk', phrase: '1 week', days: 7 }, '2026-03-08')).toBe('2026-03-02')
+    expect(windowStart({ id: '4w', days: 7 }, '2026-03-08')).toBe('2026-03-02')
   })
 
   it('keeps every shipped window inside the six months history loads up front', () => {
@@ -88,7 +88,7 @@ describe('muscleVolumeBreakdown', () => {
   it('returns every muscle group, so a group you never trained is still a row', () => {
     const slices = muscleVolumeBreakdown(activities, '2026-03-01')
 
-    expect(slices).toHaveLength(Object.keys(MUSCLE_GROUP_LABELS).length)
+    expect(slices).toHaveLength(MUSCLE_GROUPS.length)
     expect(slices.find((slice) => slice.muscleGroup === 'core')).toMatchObject({
       volume: 0,
       share: 0,
@@ -112,8 +112,26 @@ describe('muscleVolumeBreakdown', () => {
     expect(narrow.find((slice) => slice.muscleGroup === 'chest')?.volume).toBe(500)
   })
 
-  it('labels each group from the catalog', () => {
-    expect(trained(activities, '2026-03-01').map((slice) => slice.label)).toEqual(['Legs', 'Back', 'Chest'])
+  it('orders the trained groups by volume, heaviest first', () => {
+    expect(trained(activities, '2026-03-01').map((slice) => slice.muscleGroup)).toEqual(['legs', 'back', 'chest'])
+  })
+
+  it('breaks a volume tie with the supplied labels, so ties read alphabetically in the language on screen', () => {
+    // Legs and shoulders on identical volume. "Legs" sorts before "Shoulders", while "Piernas"
+    // sorts after "Hombros" — so the two languages genuinely disagree, and only the labeller the
+    // caller supplies can settle it in the one being read.
+    const tied = computeDailyActivity(
+      [workout('w1', '2026-03-02')],
+      [set('s1', 'w1', 'squat', 50, 10), set('s2', 'w1', 'overhead-press', 50, 10)],
+      null,
+    )
+
+    const labeller = (labels: Record<string, string>) => (group: MuscleGroup) => labels[group] ?? group
+    const english = muscleVolumeBreakdown(tied, '2026-03-01', labeller({ legs: 'Legs', shoulders: 'Shoulders' }))
+    const spanish = muscleVolumeBreakdown(tied, '2026-03-01', labeller({ legs: 'Piernas', shoulders: 'Hombros' }))
+
+    expect(english.slice(0, 2).map((slice) => slice.muscleGroup)).toEqual(['legs', 'shoulders'])
+    expect(spanish.slice(0, 2).map((slice) => slice.muscleGroup)).toEqual(['shoulders', 'legs'])
   })
 
   it('marks nothing as trained when the window holds no sets', () => {

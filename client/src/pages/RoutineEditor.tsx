@@ -4,11 +4,11 @@ import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, ListIcon, PlusIcon, XIcon } from '../components/icons'
-import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { equipmentKeyFor, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { countLabel } from '../lib/plural'
+import { useExerciseName, useT } from '../store/localeStore'
 import { WRITE_FAILED } from '../lib/storageError'
-import { weightFieldLabel } from '../lib/setInput'
+import { weightFieldLabel } from '../lib/fieldLabels'
 import { formatNumber, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { usePlanStore, type RoutineTargetField } from '../store/planStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -94,13 +94,15 @@ function RoutineEditor() {
   const unit = useSettingsStore((state) => state.unit)
 
   const routine = routines.find((entry) => entry.id === routineId)
+  const t = useT()
+  const exerciseName = useExerciseName()
 
   /*
    * `null` until the routine is in hand — this is the page `useDocumentTitle`'s "not named yet"
    * state exists for. It reads `routine.name` and not `nameDraft`, so the title follows what is
    * stored rather than what is half-typed.
    */
-  useDocumentTitle(routine ? routine.name : loaded ? 'Routine not found' : null)
+  useDocumentTitle(routine ? routine.name : loaded ? t('route.routineNotFound') : null)
 
   const [nameDraft, setNameDraft] = useState('')
   const [armedDelete, setArmedDelete] = useState(false)
@@ -154,18 +156,18 @@ function RoutineEditor() {
         <div className="page-head">
           <Link to="/plan" className="back-link">
             <ChevronLeftIcon />
-            Plan
+            {t('editor.backToPlan')}
           </Link>
           {/* Named like the branch that resolves, so this state is a page rather than a stray
               panel — the same reason the day route titles a date it cannot show. */}
-          <h1>Routine not found</h1>
+          <h1>{t('editor.notFoundTitle')}</h1>
         </div>
         {/* On the rack so the frame keeps the width it had on the routine that did resolve. */}
         <div className="page-columns">
           <div className="placard">
             <div className="empty">
               <ListIcon />
-              <p>This routine couldn&apos;t be found — it may have been deleted.</p>
+              <p>{t('editor.notFound')}</p>
             </div>
           </div>
         </div>
@@ -224,7 +226,7 @@ function RoutineEditor() {
       <div className="page-head">
         <Link to="/plan" className="back-link">
           <ChevronLeftIcon />
-          Plan
+          {t('editor.backToPlan')}
         </Link>
         {/*
           The routine's name, and the page's only heading — this was the one route in the app with
@@ -238,7 +240,7 @@ function RoutineEditor() {
             to say so rather than just not happening. */}
         {writeFailed && (
           <p className="setting-hint is-error" role="alert">
-            {WRITE_FAILED}
+            {t(WRITE_FAILED)}
           </p>
         )}
       </div>
@@ -253,7 +255,7 @@ function RoutineEditor() {
           <div className="page-group">
             <section className="placard">
               <label className="routine-name-field">
-                Name
+                {t('editor.name')}
                 <input
                   className="control"
                   type="text"
@@ -278,22 +280,19 @@ function RoutineEditor() {
             </section>
 
             <section className="placard">
-              <h2>Exercises</h2>
+              <h2>{t('editor.exercises')}</h2>
 
               {routine.exercises.length === 0 ? (
                 <div className="empty">
                   <ListIcon />
-                  <p>No exercises yet — add the first one below, in the order you&apos;ll train them.</p>
+                  <p>{t('editor.noExercises')}</p>
                 </div>
               ) : (
                 <>
-                <p className="setting-hint routine-targets-hint">
-                  Targets are optional. Add sets to an exercise and the log form arrives pre-filled on
-                  the day you train it, one set at a time — so reps can differ set to set.
-                </p>
+                <p className="setting-hint routine-targets-hint">{t('editor.targetsHint')}</p>
                 <ol className="routine-exercise-list">
                   {routine.exercises.map((entry, index) => {
-                    const equipment = equipmentLabel(entry.exerciseTypeId)
+                    const equipment = equipmentKeyFor(entry.exerciseTypeId)
                     const isBodyweight = isBodyweightExercise(entry.exerciseTypeId)
                     const targets = entry.targets ?? []
                     const name = exerciseName(entry.exerciseTypeId)
@@ -303,8 +302,8 @@ function RoutineEditor() {
                         <span className="routine-exercise-index">{index + 1}</span>
                         <ExerciseImage exerciseTypeId={entry.exerciseTypeId} />
                         <span className="routine-exercise-name">
-                          {exerciseName(entry.exerciseTypeId)}
-                          {equipment && <span className="equipment-badge">{equipment}</span>}
+                          {name}
+                          {equipment && <span className="equipment-badge">{t(equipment)}</span>}
                         </span>
 
                         </div>
@@ -317,7 +316,7 @@ function RoutineEditor() {
                             data-move={`${entry.exerciseTypeId}:-1`}
                             disabled={index === 0}
                             onClick={() => handleMove(index, -1)}
-                            aria-label={`Move ${exerciseName(entry.exerciseTypeId)} up`}
+                            aria-label={t('editor.moveUp', { exercise: name })}
                           >
                             <ChevronUpIcon />
                           </button>
@@ -327,7 +326,7 @@ function RoutineEditor() {
                             data-move={`${entry.exerciseTypeId}:1`}
                             disabled={index === routine.exercises.length - 1}
                             onClick={() => handleMove(index, 1)}
-                            aria-label={`Move ${exerciseName(entry.exerciseTypeId)} down`}
+                            aria-label={t('editor.moveDown', { exercise: name })}
                           >
                             <ChevronDownIcon />
                           </button>
@@ -335,7 +334,7 @@ function RoutineEditor() {
                             type="button"
                             className="icon-button"
                             onClick={() => removeRoutineExercise(routine.id, entry.exerciseTypeId)}
-                            aria-label={`Remove ${exerciseName(entry.exerciseTypeId)}`}
+                            aria-label={t('editor.remove', { exercise: name })}
                           >
                             <XIcon />
                           </button>
@@ -347,8 +346,8 @@ function RoutineEditor() {
                             <ol className="routine-target-list">
                               <li className="routine-target-head" aria-hidden="true">
                                 <span className="routine-target-index" />
-                                <span className="stencil field-label">Reps</span>
-                                <span className="stencil field-label">{weightFieldLabel(isBodyweight, unit)}</span>
+                                <span className="stencil field-label">{t('session.reps')}</span>
+                                <span className="stencil field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
                                 <span className="routine-target-spacer" />
                               </li>
 
@@ -357,7 +356,7 @@ function RoutineEditor() {
                                   <span className="routine-target-index">{targetIndex + 1}</span>
                                   <TargetField
                                     key={`reps:${target.reps ?? ''}`}
-                                    ariaLabel={`${name}, set ${targetIndex + 1} reps`}
+                                    ariaLabel={t('editor.targetReps', { exercise: name, index: targetIndex + 1 })}
                                     value={target.reps === undefined ? '' : String(target.reps)}
                                     step={1}
                                     min={1}
@@ -365,7 +364,7 @@ function RoutineEditor() {
                                   />
                                   <TargetField
                                     key={`weight:${target.weight ?? ''}:${unit}`}
-                                    ariaLabel={`${name}, set ${targetIndex + 1} weight in ${unit}`}
+                                    ariaLabel={t('editor.targetWeight', { exercise: name, index: targetIndex + 1, unit })}
                                     value={target.weight === undefined ? '' : formatNumber(toDisplayWeight(target.weight, unit))}
                                     step={weightStep(unit)}
                                     min={0}
@@ -375,7 +374,7 @@ function RoutineEditor() {
                                     type="button"
                                     className="icon-button"
                                     onClick={() => removeRoutineTargetSet(routine.id, entry.exerciseTypeId, targetIndex)}
-                                    aria-label={`Remove set ${targetIndex + 1} of ${name}`}
+                                    aria-label={t('editor.removeTargetSet', { index: targetIndex + 1, exercise: name })}
                                   >
                                     <XIcon />
                                   </button>
@@ -390,7 +389,7 @@ function RoutineEditor() {
                             onClick={() => addRoutineTargetSet(routine.id, entry.exerciseTypeId)}
                           >
                             <PlusIcon />
-                            Add set
+                            {t('editor.addSet')}
                           </button>
                         </div>
                       </li>
@@ -402,7 +401,7 @@ function RoutineEditor() {
 
               {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
               <label className="routine-add-field placard-footer">
-                Add an exercise
+                {t('editor.addExercise')}
                 <select
                   className="control exercise-select"
                   value=""
@@ -411,7 +410,7 @@ function RoutineEditor() {
                   }}
                 >
                   <option value="" disabled>
-                    Choose an exercise…
+                    {t('editor.chooseExercise')}
                   </option>
                   <ExerciseOptions exclude={addedIds} />
                 </select>
@@ -424,21 +423,21 @@ function RoutineEditor() {
               <div className="routine-delete-confirm hazard-zone">
                 <span className="routine-delete-actions">
                   <button type="button" className="btn is-danger" onClick={handleDelete}>
-                    Delete routine
+                    {t('editor.deleteRoutine')}
                   </button>
                   <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(false)}>
-                    Cancel
+                    {t('editor.cancel')}
                   </button>
                 </span>
                 <p className="setting-hint is-warning">
                   {plannedCount > 0
-                    ? `It's planned on ${countLabel(plannedCount, 'day')}, which will be cleared. Workouts you've already logged keep their sets.`
-                    : "This can't be undone."}
+                    ? t('editor.deleteWarningPlanned', { count: plannedCount })
+                    : t('editor.deleteWarning')}
                 </p>
               </div>
             ) : (
               <button type="button" className="btn is-danger-quiet routine-delete-trigger" onClick={() => setArmedDelete(true)}>
-                Delete routine
+                {t('editor.deleteRoutine')}
               </button>
             )}
           </div>

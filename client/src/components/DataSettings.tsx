@@ -1,14 +1,22 @@
 import { useRef, useState } from 'react'
-import { backupFilename, clearAllData, createBackup, parseBackup, restoreBackup } from '../lib/backup'
+import { backupFilename, BackupError, clearAllData, createBackup, parseBackup, restoreBackup } from '../lib/backup'
+import type { MessageKey, TParams } from '../lib/i18n'
+import { useT } from '../store/localeStore'
 import { applyBackupSettings, currentBackupSettings } from '../store/settingsStore'
 import './DataSettings.css'
 
-type Status = { kind: 'idle' } | { kind: 'error'; message: string } | { kind: 'done'; message: string }
+/** Carries the key rather than the sentence, so a status already on screen is re-rendered in the
+ *  new language when the drawer's Language row changes it — the panel does not unmount. */
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'error'; messageKey: MessageKey; params?: TParams }
+  | { kind: 'done'; messageKey: MessageKey; params?: TParams }
 
 /** Which destructive action is one tap away from running. */
 type Armed = 'none' | 'import' | 'clear'
 
 function DataSettings() {
+  const t = useT()
   const fileInput = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [armed, setArmed] = useState<Armed>('none')
@@ -30,10 +38,15 @@ function DataSettings() {
       setTimeout(() => URL.revokeObjectURL(url), 0)
       setStatus({
         kind: 'done',
-        message: `Exported ${backup.workouts.length} workouts, ${backup.sets.length} sets and ${backup.routines.length} routines.`,
+        messageKey: 'data.exported',
+        params: {
+          workouts: backup.workouts.length,
+          sets: backup.sets.length,
+          routines: backup.routines.length,
+        },
       })
     } catch {
-      setStatus({ kind: 'error', message: "Couldn't create the export." })
+      setStatus({ kind: 'error', messageKey: 'data.exportFailed' })
     }
   }
 
@@ -46,7 +59,12 @@ function DataSettings() {
       // Three stores cache this data; a reload is the honest way to get them all back in sync.
       window.location.reload()
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : 'Import failed.' })
+      // `BackupError` names which check refused the file; anything else is a surprise, and the
+      // generic line is the honest thing to show for one.
+      setStatus({
+        kind: 'error',
+        messageKey: error instanceof BackupError ? error.messageKey : 'data.importFailed',
+      })
     }
   }
 
@@ -55,7 +73,7 @@ function DataSettings() {
       await clearAllData()
       window.location.reload()
     } catch {
-      setStatus({ kind: 'error', message: "Couldn't clear your data." })
+      setStatus({ kind: 'error', messageKey: 'data.clearFailed' })
     }
   }
 
@@ -76,16 +94,16 @@ function DataSettings() {
 
       <div className="data-actions">
         <button type="button" className="btn" onClick={handleExport}>
-          Export backup
+          {t('data.exportBackup')}
         </button>
 
         {armed === 'import' ? (
           <span className="data-confirm hazard-zone">
             <button type="button" className="btn is-danger" onClick={() => fileInput.current?.click()}>
-              Choose file &amp; replace
+              {t('data.chooseAndReplace')}
             </button>
             <button type="button" className="btn is-quiet" onClick={() => setArmed('none')}>
-              Cancel
+              {t('data.cancel')}
             </button>
           </span>
         ) : (
@@ -97,17 +115,17 @@ function DataSettings() {
               setArmed('import')
             }}
           >
-            Import backup
+            {t('data.importBackup')}
           </button>
         )}
 
         {armed === 'clear' ? (
           <span className="data-confirm hazard-zone">
             <button type="button" className="btn is-danger" onClick={handleClear}>
-              Delete everything
+              {t('data.deleteEverything')}
             </button>
             <button type="button" className="btn is-quiet" onClick={() => setArmed('none')}>
-              Cancel
+              {t('data.cancel')}
             </button>
           </span>
         ) : (
@@ -119,7 +137,7 @@ function DataSettings() {
               setArmed('clear')
             }}
           >
-            Clear all data
+            {t('data.clearAll')}
           </button>
         )}
       </div>
@@ -127,18 +145,16 @@ function DataSettings() {
       {/* An export or a failed import otherwise reports itself only in pixels. */}
       <div aria-live="polite">
         {armed === 'import' && status.kind !== 'error' && (
-          <p className="setting-hint is-warning">Importing replaces everything currently logged. Export first if unsure.</p>
+          <p className="setting-hint is-warning">{t('data.importWarning')}</p>
         )}
         {armed === 'clear' && (
-          <p className="setting-hint is-warning">This permanently deletes every workout and set on this device.</p>
+          <p className="setting-hint is-warning">{t('data.clearWarning')}</p>
         )}
         {armed === 'none' && status.kind === 'idle' && (
-          <p className="setting-hint">
-            A backup file is yours to keep, wherever you put it. Export now and then, or after a big session.
-          </p>
+          <p className="setting-hint">{t('data.hint')}</p>
         )}
-        {status.kind === 'error' && <p className="setting-hint is-error">{status.message}</p>}
-        {status.kind === 'done' && <p className="setting-hint">{status.message}</p>}
+        {status.kind === 'error' && <p className="setting-hint is-error">{t(status.messageKey, status.params)}</p>}
+        {status.kind === 'done' && <p className="setting-hint">{t(status.messageKey, status.params)}</p>}
       </div>
     </div>
   )

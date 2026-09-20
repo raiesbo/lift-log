@@ -11,14 +11,18 @@
  * private-browsing `InvalidStateError` and an evicted store are one problem from where they are
  * standing — this device will not hold the write — and the recovery is the same for all three.
  *
- * These are the only two strings, because the distinction that matters is not which call failed
- * but whether the numbers they just typed still exist. On a failed write they do, and the message
+ * These are the only two, because the distinction that matters is not which call failed but
+ * whether the numbers they just typed still exist. On a failed write they do, and the message
  * says so; there is no undo to offer and no retry button, because the form itself is the retry.
+ *
+ * They are message **keys** rather than sentences now: the prose is read in whichever language
+ * the app is set to, so it lives in the catalog and every caller already holds a `t`. The two
+ * names stay, because what a caller wants to say is "the write was refused", not a catalog path.
  */
+import type { MessageKey } from './i18n'
 
 /** A write was refused. The fields still hold what was typed, which is the whole of the recovery. */
-export const WRITE_FAILED =
-  "Couldn't save that — this device's storage refused the write. Your numbers are still here, so you can try again."
+export const WRITE_FAILED: MessageKey = 'error.writeFailed'
 
 /** A read was refused. Nothing is lost; the app simply could not open the log on this launch. */
-export const READ_FAILED = "Couldn't read your log from this device's storage. Close and reopen the app to try again."
+export const READ_FAILED: MessageKey = 'error.readFailed'

@@ -1,6 +1,5 @@
 import { toISODate } from './date'
 import type { DailyActivity } from './dailyActivity'
-import { formatMonthLabel } from './formatDate'
 
 export type HeatLevel = 0 | 1 | 2 | 3 | 4
 
@@ -20,10 +19,11 @@ export interface DayCell {
   activity: DailyActivity | null
 }
 
+/** No `label`: naming the month is locale-dependent, and a pure grid builder is the wrong place
+ *  to hold a translated string. `CalendarHeatmap` formats `year`/`month` at render. */
 export interface MonthGrid {
   year: number
   month: number
-  label: string
   weeks: (DayCell | null)[][]
 }
 
@@ -43,5 +43,5 @@ export function buildMonthGrid(activities: DailyActivity[], year: number, month:
   const weeks: (DayCell | null)[][] = []
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
 
-  return { year, month, label: formatMonthLabel(year, month), weeks }
+  return { year, month, weeks }
 }

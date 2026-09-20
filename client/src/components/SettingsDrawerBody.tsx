@@ -1,7 +1,9 @@
 import { syncConfigured } from '../lib/api'
+import { useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
+import LanguageSetting from './LanguageSetting'
 import SyncSettings from './SyncSettings'
 import ThemeSetting from './ThemeSetting'
 import UnitSetting from './UnitSetting'
@@ -13,35 +15,41 @@ import UnitSetting from './UnitSetting'
  */
 function SettingsDrawerBody() {
   const unit = useSettingsStore((state) => state.unit)
+  const t = useT()
 
   return (
     <>
       <section>
-        <h3>Units</h3>
+        <h3>{t('settings.languageSection')}</h3>
+        <LanguageSetting />
+      </section>
+
+      <section>
+        <h3>{t('settings.units')}</h3>
         <UnitSetting />
       </section>
 
       <section>
-        <h3>Bodyweight</h3>
+        <h3>{t('settings.bodyweightSection')}</h3>
         {/* Keyed on the unit so a toggle re-seeds the field by remounting rather than by
             writing state from an effect. */}
         <BodyweightSetting key={unit} />
       </section>
 
       <section>
-        <h3>Appearance</h3>
+        <h3>{t('settings.appearance')}</h3>
         <ThemeSetting />
       </section>
 
       {syncConfigured() && (
         <section>
-          <h3>Account</h3>
+          <h3>{t('settings.account')}</h3>
           <SyncSettings />
         </section>
       )}
 
       <section>
-        <h3>Data</h3>
+        <h3>{t('settings.data')}</h3>
         <DataSettings />
       </section>
     </>
