@@ -17,6 +17,7 @@ import { weightStep } from '../lib/units'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSetLogger } from '../hooks/useSetLogger'
 import './WorkoutDetail.css'
 
@@ -26,6 +27,14 @@ function WorkoutDetail() {
   // to — so both halves are checked here rather than trusted. Planning owns the future; this
   // page only ever records something that has already happened.
   const isLoggable = !!date && isValidISODate(date) && date <= todayISO()
+
+  /*
+   * Named by the day it is showing, which is known from the parameter and needs no read — so this
+   * is one of the two dynamic titles `useDocumentTitle` exists for. A parameter that isn't a date
+   * says so rather than echoing it back: the title is browser chrome and a back-stack entry, not a
+   * place to render whatever was in the address bar.
+   */
+  useDocumentTitle(date && isValidISODate(date) ? formatWorkoutDate(date) : 'Not a day')
 
   const { dayDate, daySets, dayLoaded, dayFailed, loadDay, addDaySet, updateDaySet, removeDaySet } = useHistoryStore(
     useShallow((state) => ({
@@ -89,7 +98,7 @@ function WorkoutDetail() {
     const isFutureDate = !!date && isValidISODate(date)
 
     return (
-      <main className="page">
+      <main className="page" id="main">
         <div className="page-head">
           <Link to="/history" className="back-link">
             <ChevronLeftIcon />
@@ -121,7 +130,7 @@ function WorkoutDetail() {
   const isToday = date === todayISO()
 
   return (
-    <main className="page">
+    <main className="page" id="main">
       <LiveAnnouncer message={announcement} />
 
       <div className="page-head">
@@ -186,6 +195,7 @@ function WorkoutDetail() {
                     value={weight}
                     onChange={(event) => setWeight(event.target.value)}
                     aria-invalid={formError?.field === 'weight' || undefined}
+                    aria-describedby={formError?.field === 'weight' ? 'day-log-error' : undefined}
                   />
                 </label>
 
@@ -201,6 +211,7 @@ function WorkoutDetail() {
                     value={reps}
                     onChange={(event) => setReps(event.target.value)}
                     aria-invalid={formError?.field === 'reps' || undefined}
+                    aria-describedby={formError?.field === 'reps' ? 'day-log-error' : undefined}
                   />
                 </label>
               </div>
@@ -208,7 +219,7 @@ function WorkoutDetail() {
               {/* One slot: validation refuses the numbers, a write failure refuses to keep them,
                   and only one can be true at a time. */}
               {(formError || writeError) && (
-                <p className="field-error" role="alert">
+                <p className="field-error" role="alert" id="day-log-error">
                   {formError?.message ?? writeError}
                 </p>
               )}

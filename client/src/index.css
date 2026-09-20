@@ -195,7 +195,22 @@
   --placard: var(--mat-850);
   --placard-raised: var(--mat-800);
   --rule: var(--mat-700);
-  --rule-strong: var(--mat-600);
+  /*
+   * A control edge is the one boundary WCAG puts a number on. 1.4.11 wants 3:1 for the visual
+   * information that identifies a component, and this draws every input, every framed button and
+   * the drawer's own edge — measured, `--mat-600` reached 2.20:1 on the field it encloses, 2.01:1
+   * on the placard behind it and 1.79:1 on the raised fill inside a button. All three are grounds
+   * it actually lands on, so all three have to clear.
+   *
+   * Not a ramp step, for the same reason `--signal-800` is not one: every existing step overshoots
+   * badly — `--mat-500` measures 5.79:1 here — and a border four times heavier than it needs to be
+   * is a different defect in a room this dim. These are the lightest values that clear 3:1 against
+   * all three, at 4.03 / 3.67 / 3.27. R >= B holds (126 >= 113).
+   *
+   * This now reads heavier than `--rule-row`, and that is the right way round: "a boundary you are
+   * meant to see and hit" outranking a row divider is what The Three Weights Rule says it is for.
+   */
+  --rule-strong: #7e7871;
   /*
    * Row dividers are a third weight, above the two before it. `--rule` reads 1.47:1 on the
    * placard here — fine for a boundary you are meant to feel rather than see, but rows that
@@ -272,7 +287,9 @@
     --placard: var(--mat-100);
     --placard-raised: var(--mat-150);
     --rule: var(--mat-300);
-    --rule-strong: #9d988c;
+    /* See the dark block: 3:1 on all three grounds. `#9d988c` read 1.90 / 2.52 / 2.24; this reads
+       3.22 / 4.27 / 3.79, and R >= B holds (118 >= 101). */
+    --rule-strong: #767165;
     --rule-row: var(--mat-300);
     --ink: var(--pitch);
     --ink-2: #4a463f;
@@ -311,7 +328,8 @@
   --placard: var(--mat-100);
   --placard-raised: var(--mat-150);
   --rule: var(--mat-300);
-  --rule-strong: #9d988c;
+  /* See the dark block. */
+  --rule-strong: #767165;
   --rule-row: var(--mat-300);
   --ink: var(--pitch);
   --ink-2: #4a463f;
@@ -738,6 +756,50 @@ input[type='number'] {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * THE SKIP LINK. Six controls stand between the top of the document and `<main>` on every route —
+ * the brand, four tabs and the gear — and a keyboard user walked all six on every navigation.
+ * `<main>` is a landmark, so assistive tech could already jump; this is for the sighted keyboard
+ * user, who had no way past.
+ *
+ * It is `.sr-only` until focused and then becomes an ordinary placard-coloured chip pinned over
+ * the header, rather than something that displaces the strip when it appears — the header is
+ * `position: sticky` and a link that pushed it down would move every tab under the pointer at the
+ * moment it arrives.
+ */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 30;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--condensed);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--ink);
+  background: var(--placard);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-4)));
+  transition: transform 0.12s;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(var(--inset-top));
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
+  }
 }
 
 /* ── Empty states ─────────────────────────────────────────────────────────────── */

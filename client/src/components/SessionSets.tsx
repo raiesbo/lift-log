@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
@@ -32,6 +32,10 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
   const [weight, setWeight] = useState(() => weightInputValue(workoutSet.weight, isBodyweight, unit))
   const [reps, setReps] = useState(() => String(workoutSet.reps))
   const [error, setError] = useState<SetInputError | null>(null)
+  // Generated rather than fixed: this editor can be open on a row while the page's own log form
+  // is on screen with an error of its own, and two elements answering to one id is a silent
+  // mis-association rather than a visible bug.
+  const errorId = useId()
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -72,6 +76,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
               setError(null)
             }}
             aria-invalid={error?.field === 'weight' || undefined}
+            aria-describedby={error?.field === 'weight' ? errorId : undefined}
             autoFocus
           />
         </label>
@@ -91,12 +96,13 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
               setError(null)
             }}
             aria-invalid={error?.field === 'reps' || undefined}
+            aria-describedby={error?.field === 'reps' ? errorId : undefined}
           />
         </label>
       </div>
 
       {error && (
-        <p className="field-error" role="alert">
+        <p className="field-error" role="alert" id={errorId}>
           {error.message}
         </p>
       )}

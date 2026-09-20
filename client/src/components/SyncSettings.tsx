@@ -5,10 +5,20 @@ import './SyncSettings.css'
 
 type Mode = 'signIn' | 'register'
 
+/** The one rule the server enforces on a new password, stated here so the form can say it first. */
+const MIN_PASSWORD = 10
+
 function SignedOut() {
   const [mode, setMode] = useState<Mode>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  /*
+   * The product validates, not the platform. `required`, `type="email"` and `minLength` raised the
+   * browser's own bubble here — the only place in the app that still did, and on the one form a
+   * stranger meets first. `type="email"` stays for the keyboard it summons on a phone; `noValidate`
+   * is what stops it also being the check.
+   */
+  const [fieldError, setFieldError] = useState<{ field: 'email' | 'password'; message: string } | null>(null)
 
   const busy = useSyncStore((state) => state.busy)
   const register = useSyncStore((state) => state.register)
@@ -17,21 +27,46 @@ function SignedOut() {
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
+
+    // Shape only, and deliberately not a pattern that tries to be clever: the server is the
+    // authority on whether an address exists, and a regex that rejects a valid address is worse
+    // than one that lets a typo through to a real answer.
+    if (!email.trim() || !email.includes('@')) {
+      setFieldError({ field: 'email', message: 'Enter the email address for your account.' })
+      return
+    }
+    if (!password) {
+      setFieldError({ field: 'password', message: 'Enter your password.' })
+      return
+    }
+    if (mode === 'register' && password.length < MIN_PASSWORD) {
+      setFieldError({
+        field: 'password',
+        message: `Use at least ${MIN_PASSWORD} characters — this is the only thing standing between someone and your log.`,
+      })
+      return
+    }
+
+    setFieldError(null)
     if (mode === 'register') void register(email, password)
     else void signIn(email, password)
   }
 
   return (
-    <form className="sync-form" onSubmit={handleSubmit}>
+    <form className="sync-form" noValidate onSubmit={handleSubmit}>
       <label className="sync-field">
         <span className="setting-row-label">Email</span>
         <input
           className="control"
           type="email"
           autoComplete="email"
-          required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value)
+            setFieldError(null)
+          }}
+          aria-invalid={fieldError?.field === 'email' || undefined}
+          aria-describedby={fieldError?.field === 'email' ? 'sync-field-error' : undefined}
         />
       </label>
 
@@ -41,13 +76,24 @@ function SignedOut() {
           className="control"
           type="password"
           autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-          required
-          minLength={mode === 'register' ? 10 : undefined}
+          // Kept: the server refuses longer, and a field that silently drops the tail of a pasted
+          // password would fail at sign-in with nothing to point at.
           maxLength={72}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            setPassword(event.target.value)
+            setFieldError(null)
+          }}
+          aria-invalid={fieldError?.field === 'password' || undefined}
+          aria-describedby={fieldError?.field === 'password' ? 'sync-field-error' : undefined}
         />
       </label>
+
+      {fieldError && (
+        <p className="field-error" role="alert" id="sync-field-error">
+          {fieldError.message}
+        </p>
+      )}
 
       <div className="sync-actions">
         <button type="submit" className="btn is-primary" disabled={busy}>
@@ -58,6 +104,7 @@ function SignedOut() {
           className="btn is-quiet"
           onClick={() => {
             clearMessage()
+            setFieldError(null)
             setMode(mode === 'register' ? 'signIn' : 'register')
           }}
         >
@@ -67,7 +114,7 @@ function SignedOut() {
 
       <p className="setting-hint">
         {mode === 'register'
-          ? 'An account keeps a copy of your log on the server so you can restore it on another device. Between 10 and 72 characters.'
+          ? `An account keeps a copy of your log on the server so you can restore it on another device. Pick a password of ${MIN_PASSWORD} to 72 characters.`
           : 'Sign in to back up your log, or to restore it onto this device.'}
       </p>
     </form>

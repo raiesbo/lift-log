@@ -123,6 +123,16 @@ export function ListIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
   )
 }
 
+/* Drawn square-cornered rather than as a rounded triangle: this world's corners are machined. */
+export function AlertIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={strokeWidth}>
+      <path d="M12 3.5L21.5 20H2.5L12 3.5z" />
+      <path d="M12 9.5v5M12 17.2h.01" />
+    </Icon>
+  )
+}
+
 export function DumbbellIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
   return (
     <Icon size={size} strokeWidth={strokeWidth}>

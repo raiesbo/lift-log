@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Outlet, useNavigate, useNavigationType, useSearchParams } from 'react-router'
 import Header from '../components/Header'
+import RouteAnnouncer from '../components/RouteAnnouncer'
 import SettingsDrawer from '../components/SettingsDrawer'
 import { warmRoutes } from '../lib/warmRoutes'
 import './AppLayout.css'
@@ -49,6 +50,13 @@ function AppLayout() {
     <>
       {/* `inert` lets the browser contain focus for us — no hand-rolled focus trap. */}
       <div className="app-shell" inert={settingsOpen || undefined}>
+        {/* First in the DOM so it is the first stop, and inside the shell so the drawer's `inert`
+            covers it — a skip link that still took focus behind an open dialog would be the one
+            hole in the containment. */}
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <RouteAnnouncer />
         <Header settingsOpen={settingsOpen} />
         <Outlet />
       </div>

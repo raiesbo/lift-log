@@ -5,6 +5,7 @@ import { ChevronRightIcon } from '../components/icons'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import { EQUIPMENT_LABELS, getExercise, groupExercisesByMuscle, MUSCLE_GROUP_LABELS } from '../lib/exerciseCatalog'
 import type { MuscleGroup } from '../types/workout'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import './Exercises.css'
 
 const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
@@ -22,6 +23,8 @@ const CATALOG_TRACKS = (() => {
 })()
 
 function Exercises() {
+  useDocumentTitle('Exercises')
+
   const [searchParams] = useSearchParams()
 
   /*
@@ -53,7 +56,7 @@ function Exercises() {
   }
 
   return (
-    <main className="page">
+    <main className="page" id="main">
       <header className="page-head">
         <h1>Exercises</h1>
         <p>{EXERCISE_CATALOG.length} movements you can log, grouped by what they train. Pick one to load it.</p>

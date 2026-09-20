@@ -46,6 +46,30 @@ function preloadFonts(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        /*
+         * Dexie gets its own chunk by name rather than by the bundler's judgement.
+         *
+         * It was a separate chunk for a long time without being asked to be — it is reachable from
+         * the eager Log page *and* from four split routes, which is the shape the chunker hoists on
+         * its own. That is a heuristic, not a contract, and it flipped: an unrelated edit to the
+         * stores merged 98KB of it into the entry, which changed the launch payload by about a
+         * kilobyte and the chunk-size warning from silent to firing. `client/CLAUDE.md` treats that
+         * warning as the signal that something large landed on the launch path, so a false one costs
+         * the next person the same investigation it cost this one.
+         *
+         * Naming it also buys the thing the heuristic never guaranteed: the database layer changes
+         * far less often than the app does, so it keeps its hash — and its place in the precache —
+         * across builds that only touch our own code.
+         */
+        manualChunks(id: string) {
+          if (id.includes('node_modules/dexie')) return 'dexie'
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),

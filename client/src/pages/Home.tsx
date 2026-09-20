@@ -22,6 +22,7 @@ import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
 import { useWorkoutStore } from '../store/workoutStore'
 import { useSetLogger } from '../hooks/useSetLogger'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import './Home.css'
 
 function Home() {
@@ -67,6 +68,8 @@ function Home() {
   const exerciseGroups = useMemo(() => groupSetsByExercise(todaySets), [todaySets])
   const planEntries = todayRoutine?.exercises
   const planState = useMemo(() => planProgress(planEntries ?? [], todaySets), [planEntries, todaySets])
+
+  useDocumentTitle('Log')
 
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedExerciseId = searchParams.get('exercise')
@@ -171,7 +174,7 @@ function Home() {
   }
 
   return (
-    <main className="page">
+    <main className="page" id="main">
       <LiveAnnouncer message={announcement} />
 
       <div className="page-columns">
@@ -236,6 +239,7 @@ function Home() {
                       value={weight}
                       onChange={(event) => setWeight(event.target.value)}
                       aria-invalid={formError?.field === 'weight' || undefined}
+                      aria-describedby={formError?.field === 'weight' ? 'log-error' : undefined}
                     />
                     <span className="log-field-unit">{unit}</span>
                   </label>
@@ -252,6 +256,7 @@ function Home() {
                       value={reps}
                       onChange={(event) => setReps(event.target.value)}
                       aria-invalid={formError?.field === 'reps' || undefined}
+                      aria-describedby={formError?.field === 'reps' ? 'log-error' : undefined}
                     />
                   </label>
                 </div>
@@ -260,7 +265,7 @@ function Home() {
                     them, and only one can be true at a time — the write is only attempted once
                     validation has passed. */}
                 {(formError || writeError) && (
-                  <p className="field-error" role="alert">
+                  <p className="field-error" role="alert" id="log-error">
                     {formError?.message ?? writeError}
                   </p>
                 )}

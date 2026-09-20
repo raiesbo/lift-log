@@ -557,6 +557,34 @@ only entry points — the first returns SVG source or null, the second always re
 - To review drawings, render them to a static contact sheet with `react-dom/server` and screenshot
   it — path data can't be checked by reading it.
 
+## Accessibility contract
+
+Five properties that are invisible until they are gone, and each one shipped broken at least once:
+
+- **Every route names itself** via `useDocumentTitle`, and `RouteAnnouncer` speaks that name on
+  navigation. Every route reported "Lift Log" before, so a tab change was silent to a screen reader
+  and the back stack could not tell the Log page from a routine editor. The hook takes the title the
+  page computes rather than a route `handle`, because a day page is named by its date and the editor
+  by its routine — and `null` means "not read yet", which is what stops the editor announcing the
+  previous page's name. Announcing rather than moving focus is deliberate: focus would fight the Log
+  page's `?exercise` seed and the editor's reorder buttons.
+- **Every page has exactly one `h1` and no skipped level.** History went `h1` → `h3` with nothing
+  between, and the routine editor had no heading at all — on a page you navigate *into*.
+- **A field error is associated, not just announced.** `aria-invalid` plus `aria-describedby`
+  pointing at the message's id, on the field the error names. `role="alert"` says it once; the
+  association is what a reader gets on returning to the field. `SetEditor` generates its id with
+  `useId` because two of these can be open beside the page's own form.
+- **The product validates, not the platform.** Every `<form>` is `noValidate` and every check is
+  ours, with the message in `.field-error`. The browser's validation bubble is unstyled chrome from
+  no world at all, in an app that themes the caret and the scrollbar. `min` on a date input and
+  `maxLength` on a password stay — those are affordances and truncation guards, not the check.
+- **`aria-label` needs a role that can carry it.** A bare `div` is `role=generic`, where the
+  attribute is prohibited and no browser exposes it — the heatmap's future cells read as a bare
+  numeral for exactly that reason. `role="img"` is what made the label reachable.
+
+Beyond those: `.skip-link` is the first thing in the shell (inside it, so the drawer's `inert`
+covers it), and every page's `<main>` carries `id="main"` as its target.
+
 ## UX principles
 
 This is a personal app, but the bar for any feature is "would I actually enjoy reaching for this mid-set at the
@@ -633,8 +661,17 @@ means adding a split route, not an import at the top of `router.tsx`.
   precached URL exists in `dist/`, and every emitted `assets/*.{js,css}` is in the precache.
   Verified end to end by killing the origin after the worker installed — cold start, every split
   route, the drawer and the 378KB charts chunk all served from `cache-storage`.
+- **Dexie is pinned to its own chunk by `build.rollupOptions.output.manualChunks`.** It had been a
+  separate chunk for a long time without being asked to be — it is reachable from the eager Log page
+  and from four split routes, which is the shape the chunker hoists on its own. That is a heuristic,
+  not a contract, and it flipped: an unrelated edit to the stores merged 98KB of it into the entry,
+  which moved the launch payload by about a kilobyte and turned the chunk-size warning from silent
+  to firing. Naming it also keeps its hash, and its precache entry, stable across builds that only
+  touch our own code.
 - `bun run build` no longer prints a chunk-size warning. If it starts again, something large has
-  landed back on the launch path.
+  landed back on the launch path — or a shared chunk has stopped being emitted and folded into the
+  entry, which looks identical in the warning and is not the same problem. Check whether the entry
+  grew or whether a chunk disappeared before hunting for a new dependency.
 - **`vite.config.ts` preloads three fonts** (Barlow 400/600, Barlow Condensed 700) from a small
   plugin that reads their hashed names out of the bundle. Without it the browser cannot know a
   font exists until it has fetched *and parsed* the stylesheet declaring it, so a cold first load

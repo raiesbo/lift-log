@@ -5,6 +5,7 @@ import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, ListIcon, PlusIcon, XIcon } from '../components/icons'
 import { equipmentLabel, exerciseName, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { countLabel } from '../lib/plural'
 import { WRITE_FAILED } from '../lib/storageError'
 import { weightFieldLabel } from '../lib/setInput'
@@ -93,6 +94,14 @@ function RoutineEditor() {
   const unit = useSettingsStore((state) => state.unit)
 
   const routine = routines.find((entry) => entry.id === routineId)
+
+  /*
+   * `null` until the routine is in hand — this is the page `useDocumentTitle`'s "not named yet"
+   * state exists for. It reads `routine.name` and not `nameDraft`, so the title follows what is
+   * stored rather than what is half-typed.
+   */
+  useDocumentTitle(routine ? routine.name : loaded ? 'Routine not found' : null)
+
   const [nameDraft, setNameDraft] = useState('')
   const [armedDelete, setArmedDelete] = useState(false)
   // Reordering re-renders the row, so focus has to be restored or walking an item up the list
@@ -141,11 +150,16 @@ function RoutineEditor() {
 
   if (loaded && !routine) {
     return (
-      <main className="page">
-        <Link to="/plan" className="back-link">
-          <ChevronLeftIcon />
-          Plan
-        </Link>
+      <main className="page" id="main">
+        <div className="page-head">
+          <Link to="/plan" className="back-link">
+            <ChevronLeftIcon />
+            Plan
+          </Link>
+          {/* Named like the branch that resolves, so this state is a page rather than a stray
+              panel — the same reason the day route titles a date it cannot show. */}
+          <h1>Routine not found</h1>
+        </div>
         {/* On the rack so the frame keeps the width it had on the routine that did resolve. */}
         <div className="page-columns">
           <div className="placard">
@@ -206,12 +220,19 @@ function RoutineEditor() {
   }
 
   return (
-    <main className="page">
+    <main className="page" id="main">
       <div className="page-head">
         <Link to="/plan" className="back-link">
           <ChevronLeftIcon />
           Plan
         </Link>
+        {/*
+          The routine's name, and the page's only heading — this was the one route in the app with
+          no `h1` at all, so a reader arriving here was told nothing about where they had landed.
+          It shows what is *stored*, while the field below edits it, which is why a rename appears
+          here only once it commits on blur.
+        */}
+        <h1>{routine.name}</h1>
         {/* This editor has no Save button — every change writes through immediately — so a refused
             write is the one thing that can make the screen disagree with the database, and it has
             to say so rather than just not happening. */}

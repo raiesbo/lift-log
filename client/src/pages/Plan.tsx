@@ -8,6 +8,7 @@ import { formatPlanDate } from '../lib/formatDate'
 import { countLabel } from '../lib/plural'
 import { READ_FAILED, WRITE_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { routineForDay, usePlanStore } from '../store/planStore'
 import './Plan.css'
 
@@ -44,11 +45,22 @@ function Plan() {
     })),
   )
 
+  useDocumentTitle('Plan')
+
   const today = todayISO()
   const [newName, setNewName] = useState<string | null>(null)
   const [armedDelete, setArmedDelete] = useState<string | null>(null)
   const [assignRoutineId, setAssignRoutineId] = useState('')
   const [assignDate, setAssignDate] = useState(today)
+  /*
+   * The product validates, not the platform — the same rule `SessionSets` states and the two log
+   * forms follow. These two forms were the exception: `required` and `min` raised the browser's
+   * own validation bubble, in the system font, in an app that themes the caret and the scrollbar
+   * so nothing arrives from no world at all. `min` stays on the input, because there it is the
+   * date picker's affordance rather than the check.
+   */
+  const [assignError, setAssignError] = useState<string | null>(null)
+  const [nameError, setNameError] = useState<string | null>(null)
 
   useEffect(() => {
     loadPlan()
@@ -68,7 +80,11 @@ function Plan() {
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault()
     const name = (newName ?? '').trim()
-    if (!name) return
+    if (!name) {
+      setNameError('Give the routine a name — "Push A", "Legs", whatever you call it.')
+      return
+    }
+    setNameError(null)
 
     const id = await createRoutine(name)
     // Refused: `writeFailed` says so below, and the half-typed name stays in the field.
@@ -80,8 +96,22 @@ function Plan() {
 
   async function handleAssign(event: React.FormEvent) {
     event.preventDefault()
-    if (!selectedRoutineId || assignDate < today) return
+    if (!selectedRoutineId) {
+      setAssignError('Pick a routine to plan.')
+      return
+    }
+    if (!assignDate) {
+      setAssignError('Pick a day to plan it on.')
+      return
+    }
+    // Planning owns the future; the day route owns the past. Named rather than silently refused,
+    // which is what this did before.
+    if (assignDate < today) {
+      setAssignError("That day has already been — you can log it from History, but not plan it.")
+      return
+    }
 
+    setAssignError(null)
     await assignRoutine(assignDate, selectedRoutineId)
   }
 
@@ -91,7 +121,7 @@ function Plan() {
   }
 
   return (
-    <main className="page">
+    <main className="page" id="main">
       <div className="page-head">
         <h1>Plan</h1>
         <p>Days you've committed to, and the routines you build them from.</p>
@@ -155,7 +185,7 @@ function Plan() {
             )}
 
             {routines.length > 0 && (
-              <form className="assign-form placard-footer" onSubmit={handleAssign}>
+              <form className="assign-form placard-footer" noValidate onSubmit={handleAssign}>
                 <label>
                   Routine
                   <select
@@ -178,10 +208,20 @@ function Plan() {
                     type="date"
                     min={today}
                     value={assignDate}
-                    onChange={(event) => setAssignDate(event.target.value)}
-                    required
+                    onChange={(event) => {
+                      setAssignDate(event.target.value)
+                      setAssignError(null)
+                    }}
+                    aria-invalid={assignError !== null || undefined}
+                    aria-describedby={assignError ? 'assign-error' : undefined}
                   />
                 </label>
+
+                {assignError && (
+                  <p className="field-error" role="alert" id="assign-error">
+                    {assignError}
+                  </p>
+                )}
 
                 <button type="submit" className="btn is-primary">
                   Plan this day
@@ -260,24 +300,40 @@ function Plan() {
                   + New routine
                 </button>
               ) : (
-                <form className="new-routine-form" onSubmit={handleCreate}>
+                <form className="new-routine-form" noValidate onSubmit={handleCreate}>
                   <input
                     className="control"
                     type="text"
                     placeholder="Push A"
                     value={newName}
-                    onChange={(event) => setNewName(event.target.value)}
+                    onChange={(event) => {
+                      setNewName(event.target.value)
+                      setNameError(null)
+                    }}
                     autoFocus
-                    required
+                    aria-invalid={nameError !== null || undefined}
+                    aria-describedby={nameError ? 'new-routine-error' : undefined}
                   />
                   <span className="new-routine-actions">
                     <button type="submit" className="btn is-primary">
                       Create
                     </button>
-                    <button type="button" className="btn is-quiet" onClick={() => setNewName(null)}>
+                    <button
+                      type="button"
+                      className="btn is-quiet"
+                      onClick={() => {
+                        setNewName(null)
+                        setNameError(null)
+                      }}
+                    >
                       Cancel
                     </button>
                   </span>
+                  {nameError && (
+                    <p className="field-error" role="alert" id="new-routine-error">
+                      {nameError}
+                    </p>
+                  )}
                 </form>
               )}
             </div>

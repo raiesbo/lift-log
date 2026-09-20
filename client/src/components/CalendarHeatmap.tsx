@@ -54,7 +54,7 @@ function CalendarHeatmap({
         >
           <ChevronLeftIcon />
         </button>
-        <h3>{grid.label}</h3>
+        <h2>{grid.label}</h2>
         <button
           type="button"
           className="icon-button calendar-heatmap-nav"
@@ -98,6 +98,14 @@ function CalendarHeatmap({
                   className="heat-cell"
                   data-level={level}
                   data-future="true"
+                  /*
+                   * `role="img"` is what makes the label reachable. A bare `div` maps to
+                   * `role=generic`, where `aria-label` is *prohibited* and no browser exposes it —
+                   * so this cell read as the bare numeral "17", with nothing to say it was the one
+                   * kind of square the grid can't open. The role also makes the numeral
+                   * presentational, so the date is spoken once rather than twice.
+                   */
+                  role="img"
                   aria-label={`${formatShortDate(cell.date)} — not yet`}
                 >
                   {dayNumber}

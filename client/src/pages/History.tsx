@@ -9,6 +9,7 @@ import { READ_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import './History.css'
 
 /*
@@ -32,6 +33,8 @@ function monthKey(year: number, month: number): string {
 }
 
 function History() {
+  useDocumentTitle('History')
+
   const navigate = useNavigate()
   const { activityByDate, rangeStart, hasMoreActivity, activityFailed, loadRecentActivity, loadMoreActivity } =
     useHistoryStore(
@@ -78,7 +81,7 @@ function History() {
   }
 
   return (
-    <main className="page history">
+    <main className="page history" id="main">
       <div className="page-head">
         <h1>History</h1>
         <p>Every day you trained, and whether the numbers are moving.</p>
