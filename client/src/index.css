@@ -1163,6 +1163,42 @@ input[aria-invalid='true'] {
 }
 
 /*
+ * The picker and the drawing that confirms it, on both logging forms. Shared rather than copied:
+ * the Log and day routes each kept their own copy of this pair and drifted apart — the drawing
+ * grew a border and an 8px height mismatch on one of them and not the other.
+ *
+ * The drawing is ink on the placard, not a box beside the control. Framing it would put a second
+ * container inside the placard and give a non-interactive element the recessed-input costume,
+ * 8px from the one thing in the row a thumb is actually meant to hit. Unframed, it can take the
+ * control's full height without competing with it: the drawings are letterboxed inside their own
+ * canvas — ink fills about 68% of it vertically against 84% horizontally — so a 40px box renders
+ * roughly 27px of figure and still sits inside the select's band.
+ */
+.exercise-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.exercise-field .exercise-select {
+  flex: 1;
+  /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+/*
+ * Full ink, not the inherited `--ink-2`. The drawings carry their own tones as opacities — limbs
+ * at 0.62, equipment at 0.45 — so a dimmed `currentColor` compounds rather than shades: the rig
+ * lands at 2.50:1 on the placard in dark, under the 3:1 a non-text graphic has to hold. The
+ * picture stays subordinate to the name by being line work beside text rather than by being
+ * faded, which is hierarchy the drawing survives.
+ */
+.exercise-field .exercise-art {
+  color: var(--ink);
+}
+
+/*
  * Exercise pickers (Log's "add a set", History's progress chart). Shared here rather than
  * duplicated into both files, since the two selects are styled identically.
  *

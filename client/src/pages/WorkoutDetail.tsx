@@ -168,8 +168,8 @@ function WorkoutDetail() {
                     <ChevronRightIcon />
                   </Link>
                 </div>
-                <span className="day-log-exercise">
-                  <ExerciseImage exerciseTypeId={exerciseTypeId} size="sm" />
+                <span className="exercise-field">
+                  <ExerciseImage exerciseTypeId={exerciseTypeId} size="md" />
                   <select
                     id="day-log-exercise"
                     className="control exercise-select"

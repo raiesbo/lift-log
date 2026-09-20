@@ -15,15 +15,14 @@
   height: var(--space-8);
 }
 
+/*
+ * Control height, bolted to the same token `.control` takes for its `min-height` — the drawing
+ * beside a picker is meant to read as part of that control, and two hardcoded numbers is how it
+ * drifted 8px apart last time. No fill and no border: see the note on `.exercise-field`.
+ */
 .exercise-art.is-md {
-  box-sizing: border-box;
-  width: var(--space-12);
-  height: var(--space-12);
-  padding: var(--space-1);
-  background: var(--mat);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  color: var(--ink);
+  width: var(--space-10);
+  height: var(--space-10);
 }
 
 .exercise-art.is-lg {

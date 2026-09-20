@@ -27,19 +27,6 @@
   gap: var(--space-3);
 }
 
-.day-log-exercise {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.day-log-exercise .exercise-select {
-  flex: 1;
-  /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
-  min-width: 0;
-  font-size: var(--text-sm);
-}
-
 .day-log-row {
   display: flex;
   gap: var(--space-3);

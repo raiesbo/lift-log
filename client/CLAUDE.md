@@ -548,12 +548,18 @@ only entry points — the first returns SVG source or null, the second always re
   checked by reading it, and every real mistake in this set (equipment behind bodies, limbs merged
   into torsos, a dumbbell hidden by a head) was invisible until seen at size.
 - **Size carries meaning, so keep the split.** `lg` is only for the library page, where the drawing
-  *is* the content. Everywhere else it's a confirmation of something already named in text, so it
-  stays out of the way: `md` sits inline beside the Log page's picker at the select's own height,
-  `sm` is a 32px row thumbnail in the routine editor and today's plan. The logged-sets list
-  (`SessionSets`) deliberately has no drawing at all — it's a record of what you did, not a thing
-  you're picking from, and a thumbnail there is too small to help while repeating the exercise name
-  that sits next to it.
+  *is* the content. Everywhere else it's a confirmation of something already named in text: `md`
+  takes the control's own height (`--space-10`, the same token `.control` uses for its
+  `min-height`) inline beside the picker on **both** logging forms, and `sm` is the 32px row
+  thumbnail in the routine editor and today's plan. **No size carries a frame** — a drawing is ink
+  on the placard, never a bordered box beside the control. `md` wore a `--mat` fill and a border
+  once, which put a second container inside the placard, gave a non-interactive element the
+  recessed-input costume, and left it 8px taller than the select it was documented as matching.
+  Unframed it can match that height safely, because the drawings are letterboxed inside their own
+  canvas: ink fills roughly 68% of it vertically against 84% horizontally, so a 40px box renders
+  about 27px of figure. The logged-sets list (`SessionSets`) deliberately has no drawing at all —
+  it's a record of what you did, not a thing you're picking from, and a thumbnail there is too
+  small to help while repeating the exercise name that sits next to it.
 - To review drawings, render them to a static contact sheet with `react-dom/server` and screenshot
   it — path data can't be checked by reading it.
 

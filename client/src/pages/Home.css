@@ -67,26 +67,6 @@
   outline-offset: 2px;
 }
 
-.exercise-field {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/*
- * Quieted deliberately. The placard's head strip is the rack label naming the exercise, so this
- * control reads as the thing that *changes* it rather than a second, louder statement of the
- * same name — they sit 60px apart in one band and were saying it twice. Scoped to this page:
- * History's picker is the only thing naming its own subject and stays at full strength.
- */
-.exercise-field .exercise-select {
-  flex: 1;
-  /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
-  min-width: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
 /*
  * THE READOUT. Weight and reps are the two numbers this whole app exists to capture, so they
  * are set at instrument scale on their own recessed panel rather than as two ordinary text
