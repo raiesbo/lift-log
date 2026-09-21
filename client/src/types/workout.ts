@@ -12,6 +12,8 @@ export type Equipment =
   | 'dip-station'
   | 'ab-wheel'
   | 'plyo-box'
+  | 'sled'
+  | 'resistance-band'
 
 export interface ExerciseType {
   id: string

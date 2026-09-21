@@ -56,6 +56,8 @@ export const EQUIPMENT: Equipment[] = [
   'dip-station',
   'ab-wheel',
   'plyo-box',
+  'sled',
+  'resistance-band',
 ]
 
 export const MUSCLE_GROUPS: MuscleGroup[] = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'full-body']

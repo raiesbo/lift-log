@@ -54,6 +54,8 @@ export const en = {
   'equipment.dip-station': 'Dip station',
   'equipment.ab-wheel': 'Ab wheel',
   'equipment.plyo-box': 'Plyo box',
+  'equipment.sled': 'Sled',
+  'equipment.resistance-band': 'Resistance band',
 
   'load.bodyweightTerm': 'BW',
 

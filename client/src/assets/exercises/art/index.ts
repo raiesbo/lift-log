@@ -15,6 +15,7 @@ import arnoldPress from './arnold-press.svg?raw'
 import assistedDip from './assisted-dip.svg?raw'
 import assistedPullUp from './assisted-pull-up.svg?raw'
 import backExtension from './back-extension.svg?raw'
+import bandHamstringCurl from './band-hamstring-curl.svg?raw'
 import barbellCurl from './barbell-curl.svg?raw'
 import barbellRow from './barbell-row.svg?raw'
 import benchPress from './bench-press.svg?raw'
@@ -25,6 +26,7 @@ import cableCrossover from './cable-crossover.svg?raw'
 import cableCrunch from './cable-crunch.svg?raw'
 import cableCurl from './cable-curl.svg?raw'
 import cableLateralRaise from './cable-lateral-raise.svg?raw'
+import cablePullThrough from './cable-pull-through.svg?raw'
 import calfRaise from './calf-raise.svg?raw'
 import captainsChairLegRaise from './captains-chair-leg-raise.svg?raw'
 import chestDip from './chest-dip.svg?raw'
@@ -41,6 +43,7 @@ import facePull from './face-pull.svg?raw'
 import frontRaise from './front-raise.svg?raw'
 import frontSquat from './front-squat.svg?raw'
 import gobletSquat from './goblet-squat.svg?raw'
+import gluteBridge from './glute-bridge.svg?raw'
 import gluteKickback from './glute-kickback.svg?raw'
 import hackSquat from './hack-squat.svg?raw'
 import hammerCurl from './hammer-curl.svg?raw'
@@ -72,6 +75,7 @@ import pullUp from './pull-up.svg?raw'
 import pushUp from './push-up.svg?raw'
 import reverseFly from './reverse-fly.svg?raw'
 import reversePecDeck from './reverse-pec-deck.svg?raw'
+import reverseSledDrag from './reverse-sled-drag.svg?raw'
 import romanianDeadlift from './romanian-deadlift.svg?raw'
 import ropeHammerCurl from './rope-hammer-curl.svg?raw'
 import russianTwist from './russian-twist.svg?raw'
@@ -82,6 +86,7 @@ import seatedLegCurl from './seated-leg-curl.svg?raw'
 import shoulderPressMachine from './shoulder-press-machine.svg?raw'
 import shrug from './shrug.svg?raw'
 import singleArmDumbbellRow from './single-arm-dumbbell-row.svg?raw'
+import singleLegRomanianDeadlift from './single-leg-romanian-deadlift.svg?raw'
 import sitUp from './sit-up.svg?raw'
 import skullCrusher from './skull-crusher.svg?raw'
 import smithMachineBenchPress from './smith-machine-bench-press.svg?raw'
@@ -89,6 +94,7 @@ import smithMachineOverheadPress from './smith-machine-overhead-press.svg?raw'
 import smithMachineRow from './smith-machine-row.svg?raw'
 import smithMachineSquat from './smith-machine-squat.svg?raw'
 import squat from './squat.svg?raw'
+import stepUp from './step-up.svg?raw'
 import straightArmPulldown from './straight-arm-pulldown.svg?raw'
 import tBarRow from './t-bar-row.svg?raw'
 import thruster from './thruster.svg?raw'
@@ -98,6 +104,7 @@ import tricepExtensionMachine from './tricep-extension-machine.svg?raw'
 import tricepPushdown from './tricep-pushdown.svg?raw'
 import turkishGetUp from './turkish-get-up.svg?raw'
 import walkingLunge from './walking-lunge.svg?raw'
+import wallSit from './wall-sit.svg?raw'
 import weightedCrunch from './weighted-crunch.svg?raw'
 import weightedSitUp from './weighted-sit-up.svg?raw'
 
@@ -135,19 +142,26 @@ export const EXERCISE_ART_IMAGES: Record<string, string> = {
   'hack-squat': hackSquat,
   'leg-press': legPress,
   'romanian-deadlift': romanianDeadlift,
+  'single-leg-romanian-deadlift': singleLegRomanianDeadlift,
   'leg-curl': legCurl,
   'seated-leg-curl': seatedLegCurl,
+  'band-hamstring-curl': bandHamstringCurl,
   'leg-extension': legExtension,
   'walking-lunge': walkingLunge,
+  'step-up': stepUp,
   'calf-raise': calfRaise,
   'seated-calf-raise': seatedCalfRaise,
   'hip-thrust': hipThrust,
+  'glute-bridge': gluteBridge,
+  'cable-pull-through': cablePullThrough,
   'hip-abduction': hipAbduction,
   'hip-adduction': hipAdduction,
   'glute-kickback': gluteKickback,
   'back-extension': backExtension,
   'seated-back-extension': seatedBackExtension,
   'bulgarian-split-squat': bulgarianSplitSquat,
+  'wall-sit': wallSit,
+  'reverse-sled-drag': reverseSledDrag,
   'overhead-press': overheadPress,
   'dumbbell-shoulder-press': dumbbellShoulderPress,
   'shoulder-press-machine': shoulderPressMachine,
