@@ -25,25 +25,21 @@ const CATALOG_TRACKS = (() => {
 })()
 
 /*
- * A favourite is *taped*, not starred: the mark is the same floor-tape stub that heads a placard's
- * rule, drawn full-bleed across the cell. A five-point star is rating iconography, which is the one
- * metaphor a bolted gym placard never carries — and the tape reads across the grid at a glance,
- * which a tone-step on an 18px glyph does not.
+ * The mark is a sibling of the link, never a child: the whole card is an `<a>`, and interactive
+ * content inside an anchor is neither valid nor operable. It sits at the card's foot because the
+ * top-right corner it used to occupy is where the apparatus is drawn — 21 of the 91 drawings put
+ * ink under a 40px button there, including exactly the pairs the drawings exist to tell apart.
  *
- * The control is a sibling of the link, never a child: the whole card is an `<a>`, and interactive
- * content inside an anchor is neither valid nor operable. It sits at the card's foot, beside the
- * badge, because the top-right corner it used to occupy is where the apparatus is drawn — the rig
- * is what tells a lat pulldown from a straight-arm pulldown, and 21 of the 91 drawings put ink
- * under a 40px button there. `aria-pressed` carries the state, so the label stays one stable name.
+ * Subscribed to its own membership rather than to the whole set, so marking one exercise
+ * re-renders one card instead of every mounted one.
  */
 function ExerciseLibraryCard({ exercise, faded }: { exercise: ExerciseType; faded?: boolean }) {
   const t = useT()
   const exerciseName = useExerciseName()
-  const favorites = useFavorites()
+  const favorited = useFavoritesStore((state) => state.favorites.has(exercise.id))
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
 
   const name = exerciseName(exercise.id)
-  const favorited = favorites.has(exercise.id)
 
   return (
     <li className="exercise-library-cell" data-favorite={favorited || undefined} data-faded={faded || undefined}>
@@ -78,11 +74,8 @@ function Exercises() {
 
   const [searchParams] = useSearchParams()
 
-  /*
-   * `?exercise` names what the Log page is currently loaded with, so the page opens on the shelf
-   * you were already standing at rather than on seven shut drawers. It seeds the open set and is
-   * not read again: from here on the drawers are yours to open and close.
-   */
+  /* `?exercise` names what the Log page is loaded with, so the page opens on the shelf you were
+   * already standing at. It seeds the open set and is not read again. */
   const [openGroups, setOpenGroups] = useState<Set<MuscleGroup>>(() => {
     const group = getExercise(searchParams.get('exercise') ?? '')?.muscleGroup
     return new Set(group ? [group] : [])
@@ -91,29 +84,33 @@ function Exercises() {
   /*
    * A shut `<details>` still holds its children in the DOM, and every card here inlines a drawing
    * — so rendering all seven groups up front built ~1,700 SVG nodes to show seven closed rows.
-   * Grids are built on the first open and kept from then on: opening costs one group, reopening
-   * costs nothing, and the group the arrival seeds is mounted before the first paint.
+   * Grids are built on the first open and kept from then on.
    */
   const [builtGroups, setBuiltGroups] = useState<Set<MuscleGroup>>(openGroups)
 
-  /* Open by default — it is the shortcut, so reaching it must not cost a tap — but a drawer like
-   * the groups it sits above, because a long favorites list is otherwise a wall between you and
-   * them. Not built lazily like a group: the list is short and it is the first thing you came for. */
-  const [favoritesOpen, setFavoritesOpen] = useState(true)
+  /* Shut like the groups it sits above: the page opens on its own head and one row per shelf,
+   * rather than on a grid of whatever this device happens to have marked. The shortcut that has to
+   * cost nothing is the Favorites optgroup in every picker; this is the library's copy of it. */
+  const [favoritesOpen, setFavoritesOpen] = useState(false)
+
+  /* Shut, so it gets the groups' lazy build too — a closed `<details>` still holds its children,
+   * and every card here inlines a drawing. */
+  const [favoritesBuilt, setFavoritesBuilt] = useState(false)
 
   /*
    * The drawer keeps showing what it held when it opened, so un-marking a card does not pull the
    * grid out from under the next tap — pruning a list is two taps in a row, and the second one
-   * used to land on whichever exercise had slid into the gap. An un-marked card stays in place,
-   * faded, until the drawer is closed and reopened; the control survives to announce itself
-   * instead of unmounting mid-press. New marks still appear immediately.
+   * used to land on whichever exercise had slid into the gap.
    */
   const [heldFavorites, setHeldFavorites] = useState(favorites)
   const drawerFavorites = favoriteExercises(new Set([...heldFavorites, ...favorites]))
 
   function toggleFavorites(open: boolean) {
     setFavoritesOpen(open)
-    if (open) setHeldFavorites(favorites)
+    if (open) setFavoritesBuilt(true)
+    // Both edges release the hold: an emptied drawer then goes with the gesture that closed it,
+    // rather than unmounting under the tap that reopens it.
+    setHeldFavorites(favorites)
   }
 
   function toggleGroup(group: MuscleGroup, open: boolean) {
@@ -150,15 +147,17 @@ function Exercises() {
                   <span className="exercise-library-count">{favorited.length}</span>
                 </summary>
 
-                <ul className="exercise-library-grid">
-                  {drawerFavorites.map((exercise) => (
-                    <ExerciseLibraryCard
-                      key={exercise.id}
-                      exercise={exercise}
-                      faded={!favorites.has(exercise.id)}
-                    />
-                  ))}
-                </ul>
+                {favoritesBuilt && (
+                  <ul className="exercise-library-grid">
+                    {drawerFavorites.map((exercise) => (
+                      <ExerciseLibraryCard
+                        key={exercise.id}
+                        exercise={exercise}
+                        faded={!favorites.has(exercise.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
               </details>
             )}
 

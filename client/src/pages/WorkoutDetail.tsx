@@ -6,14 +6,15 @@ import ExerciseOptions from '../components/ExerciseOptions'
 import LiveAnnouncer from '../components/LiveAnnouncer'
 import SessionSets from '../components/SessionSets'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/icons'
-import { EXERCISE_CATALOG } from '../data/exercises'
 import { isValidISODate } from '../lib/date'
+import { defaultExerciseId } from '../lib/exerciseCatalog'
 import { weightFieldLabel } from '../lib/fieldLabels'
 import { formatWorkoutDate } from '../lib/formatDate'
 import type { MessageKey } from '../lib/i18n'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { READ_FAILED } from '../lib/storageError'
 import { weightStep } from '../lib/units'
+import { useFavorites } from '../store/favoritesStore'
 import { useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
@@ -63,6 +64,7 @@ function WorkoutDetail() {
   const sets = useMemo(() => (isCurrentDay ? daySets : []), [isCurrentDay, daySets])
   const exerciseGroups = useMemo(() => groupSetsByExercise(sets), [sets])
   const unit = useSettingsStore((state) => state.unit)
+  const favorites = useFavorites()
 
   const {
     exerciseTypeId,
@@ -88,7 +90,7 @@ function WorkoutDetail() {
     addSet: addDaySet,
     updateSet: updateDaySet,
     removeSet: removeDaySet,
-    initialExerciseId: EXERCISE_CATALOG[0].id,
+    initialExerciseId: defaultExerciseId(favorites),
   })
 
   useEffect(() => {

@@ -9,13 +9,8 @@ const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
 
 /*
  * Only browsers with customizable select can style *part* of an option's text, which is what the
- * lighter-gray equipment suffix needs. Everywhere else we emit the label as one plain text node.
- *
- * That split isn't just cosmetic. The pre-2025 content model for `option` was "Text" — no element
- * children at all — and while the current HTML spec now permits phrasing content (and builds the
- * option's label from *descendant* text), older engines predate both changes. Emitting a `<span>`
- * there risks the option rendering as just "Bench Press" with the equipment silently dropped, so
- * on those engines we don't emit one.
+ * lighter-gray equipment suffix needs. Older engines predate `option` accepting elements at all and
+ * would render just "Bench Press", silently dropping the equipment — so those get a plain label.
  */
 const SUPPORTS_RICH_OPTIONS = typeof CSS !== 'undefined' && CSS.supports('appearance', 'base-select')
 

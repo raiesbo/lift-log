@@ -3,14 +3,9 @@ import { create } from 'zustand'
 const STORAGE_KEY = 'lift-log:favorites'
 
 /*
- * Favorites are a list of catalog ids, not a flag on an exercise: `EXERCISE_CATALOG` is a compiled
- * constant with nothing to set a flag on, so this overlays it the way the i18n name map and the art
- * map already do.
- *
- * It lives in localStorage rather than Dexie for three reasons, and the middle one is the load-bearing
- * one: nothing about a flat set of ≤91 short strings is relational; `ExerciseOptions` renders on the
- * eager Log page at first paint, where a Dexie read would pop the Favorites group in a frame late; and
- * the catalog it keys off isn't in Dexie either.
+ * localStorage rather than Dexie: `ExerciseOptions` renders on the eager Log page at first paint,
+ * where a Dexie read would pop the Favorites group in a frame late — and the catalog these ids key
+ * off isn't in Dexie either.
  */
 function getInitialFavorites(): Set<string> {
   const raw = localStorage.getItem(STORAGE_KEY)
@@ -42,8 +37,7 @@ function writeFavorites(favorites: Set<string>): boolean {
 }
 
 interface FavoritesState {
-  /** One value rather than a list plus a lookup, so membership and order can't disagree. Replaced on
-   *  every toggle — components read it as state, never mutate it. */
+  /** One value rather than a list plus a lookup, so membership and order can't disagree. */
   favorites: Set<string>
   /** Returns the state it settled on, so a caller can announce it; a refused write keeps the old set. */
   toggleFavorite: (exerciseTypeId: string) => boolean
@@ -64,12 +58,8 @@ export function useFavorites(): Set<string> {
   return useFavoritesStore((state) => state.favorites)
 }
 
-/*
- * The two halves of "favorites travel with the log", exported together for the reason
- * `settingsStore`'s pair is: a field added to the export and forgotten in the restore reads as data
- * loss. Ids are deliberately not checked against the catalog — `lib/backup.ts` doesn't check
- * `exerciseTypeId` either, and an id this build has never heard of simply doesn't render.
- */
+/* The two halves of "favorites travel with the log" — keep them in step, since a field added to
+ * the export and forgotten in the restore reads as data loss. */
 export function currentFavorites(): string[] {
   return [...useFavoritesStore.getState().favorites]
 }

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseOptions from './ExerciseOptions'
-import { EXERCISE_CATALOG } from '../data/exercises'
 import type { DailyActivity } from '../lib/dailyActivity'
+import { defaultExerciseId } from '../lib/exerciseCatalog'
 import { formatShortDate } from '../lib/formatDate'
 import { bucketActivityByPeriod } from '../lib/trends'
 import { formatNumber, toDisplayWeight } from '../lib/units'
+import { useFavorites } from '../store/favoritesStore'
 import { useHistoryStore } from '../store/historyStore'
 import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -103,7 +104,8 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
     [weeklyTrend, t, locale],
   )
 
-  const [exerciseTypeId, setExerciseTypeId] = useState(EXERCISE_CATALOG[0].id)
+  const favorites = useFavorites()
+  const [exerciseTypeId, setExerciseTypeId] = useState(defaultExerciseId(favorites))
   const { progressTrend, progressMetric, loadProgressTrend } = useHistoryStore(
     useShallow((state) => ({
       progressTrend: state.progressTrend,

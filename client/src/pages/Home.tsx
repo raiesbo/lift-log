@@ -7,8 +7,7 @@ import LiveAnnouncer from '../components/LiveAnnouncer'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
 import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
-import { EXERCISE_CATALOG } from '../data/exercises'
-import { getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { defaultExerciseId, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { weightFieldTerm } from '../lib/fieldLabels'
 import type { MessageKey } from '../lib/i18n'
 import { formatShortDate } from '../lib/formatDate'
@@ -87,7 +86,8 @@ function Home() {
    * `?exercise` is a one-shot instruction from the library, and this page mounts fresh on the
    * navigation that carries it — so it seeds the initial selection rather than being applied by an
    * effect afterwards. An id the catalog doesn't know is dropped, not selected: `lib/backup.ts`
-   * doesn't validate ids, so unknown ones are reachable.
+   * doesn't validate ids, so unknown ones are reachable. Absent, the form opens on the first
+   * favorite — an instruction outranks a standing preference, not the other way round.
    */
   const {
     exerciseTypeId,
@@ -115,7 +115,7 @@ function Home() {
     updateSet,
     removeSet,
     initialExerciseId:
-      requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : EXERCISE_CATALOG[0].id,
+      requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : defaultExerciseId(favorites),
   })
 
   /*
@@ -131,11 +131,6 @@ function Home() {
     [planState, exerciseTypeId],
   )
 
-  /*
-   * Marking happens where the decision happens. The library page can mark too, but a lifter knows
-   * "this is one of my five lifts" mid-set, standing at the rack with the picker in front of
-   * them — and paying a route change to say so is the exact friction this whole feature removes.
-   */
   function toggleCurrentFavorite() {
     const name = exerciseName(exerciseTypeId)
     const marked = toggleFavorite(exerciseTypeId)

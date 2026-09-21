@@ -11,11 +11,9 @@ export function getExercise(id: string): ExerciseType | undefined {
 }
 
 /**
- * The catalog entry *is* the English name; `catalog.exercises` is an override map. An untranslated
- * id falls through to English rather than to a blank.
- *
- * Still falls back rather than throwing: a restored backup can carry ids this build has never
- * heard of, because `lib/backup.ts` deliberately does not validate them.
+ * The catalog entry *is* the English name; `catalog.exercises` is an override map, so an
+ * untranslated id falls through to English rather than to a blank. Falls back rather than
+ * throwing: a restored backup can carry ids this build has never heard of.
  */
 export function exerciseName(id: string, catalog: LocaleCatalog): string {
   const override = catalog.exercises[id]
@@ -32,20 +30,13 @@ export function isBodyweightExercise(id: string): boolean {
   return getExercise(id)?.equipment === 'bodyweight'
 }
 
-/**
- * Always returns something: an id with no illustration falls back to its muscle group's
- * silhouette, and one the catalog has never heard of to a plain body — reachable because
- * `lib/backup.ts` doesn't validate `exerciseTypeId` against the catalog.
- */
+/** Always returns something: an unknown id falls back to a plain body, a known one to its muscle group. */
 export function getExerciseArt(id: string): ExerciseArt {
   const muscleGroup = getExercise(id)?.muscleGroup
   return muscleGroup ? FALLBACK_ART[muscleGroup] : UNKNOWN_ART
 }
 
-/**
- * The drawing for an id, as SVG source to inline, or null when there is none. Every catalog id
- * has one; `getExerciseArt` is the floor under this, for the ids that don't.
- */
+/** SVG source to inline, or null when there is none. `getExerciseArt` is the floor under this. */
 export function getExerciseArtImage(id: string): string | null {
   return EXERCISE_ART_IMAGES[id] ?? null
 }
@@ -102,4 +93,12 @@ export function groupExercisesByMuscle() {
  */
 export function favoriteExercises(favorites: ReadonlySet<string>): ExerciseType[] {
   return EXERCISE_CATALOG.filter((exercise) => favorites.has(exercise.id))
+}
+
+/**
+ * What an exercise picker opens on. Scanning the catalog rather than the stored set gives catalog
+ * order and drops an unknown id, the same way `favoriteExercises` does.
+ */
+export function defaultExerciseId(favorites: ReadonlySet<string>): string {
+  return EXERCISE_CATALOG.find((exercise) => favorites.has(exercise.id))?.id ?? EXERCISE_CATALOG[0].id
 }

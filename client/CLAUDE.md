@@ -675,6 +675,12 @@ the value is the user's own choice rather than an inferred recency, and it carri
 - **`favoriteExercises` (`lib/exerciseCatalog.ts`) orders them by the catalog, not by when they were
   starred.** A shortcut list that reshuffles itself is not a shortcut. Both surfaces go through it so their
   order cannot drift, and filtering the catalog is also what drops an unknown id.
+- **Every exercise picker opens on the first favorite** (`defaultExerciseId`, same module, same catalog
+  order). The Log page, the day page's add-set form and History's trend-chart picker all seeded from
+  `EXERCISE_CATALOG[0]` — Bench Press — so a lifter who had marked their five lifts still arrived on an
+  arbitrary entry on every cold launch, which is how an installed PWA is opened. It is a `useState` seed in
+  all three, never an effect. On the Log page `?exercise` still wins: an instruction from the library
+  outranks a standing preference. Nothing marked leaves the catalog's first entry as the default.
 - **A favorite is listed twice, and that is the point.** `ExerciseOptions` emits it in the Favorites group
   *and* under its muscle: the group is a shortcut, not a move, so browsing by muscle stays complete. A
   native `<select>` resolves a duplicate value to the first matching option — the favorite one — so nothing
@@ -688,6 +694,10 @@ the value is the user's own choice rather than an inferred recency, and it carri
   the whole grid at a glance, where a tone step on an 18px glyph does not. Yellow here is state, not
   decoration, so the palette law is satisfied rather than dodged. **The pull is `transform: scaleX()` from a
   left origin**, never an animated `width` — a width transition is layout, and the detector flags it.
+- **A library card watches its own membership**, not the whole set: `ExerciseLibraryCard` selects
+  `favorites.has(exercise.id)`, so marking one exercise re-renders one card rather than every mounted one
+  (91 with all groups open). The page itself still reads the whole set — it needs it for the drawer list
+  and the count.
 - **The control is a sibling of the card's link, never a child** (`.exercise-library-card` is a whole `<a>`,
   and interactive content inside an anchor is neither valid nor operable) **and it lives in a foot row
   beside the equipment badge, not over the drawing.** It sat in the card's top-right corner once: a 40px
@@ -702,17 +712,22 @@ the value is the user's own choice rather than an inferred recency, and it carri
   a ternary.
 - **The drawer holds what it showed when it opened.** Un-marking a card used to unmount it, sliding the grid
   under the thumb between two taps and destroying the focus of the button being pressed. Marked-off cards now
-  stay in place, faded, until the drawer is closed and reopened (`heldFavorites`); new marks still appear at
-  once, and the summary's count stays the real one.
+  stay in place, faded, until the drawer is closed (`heldFavorites`); new marks still appear at once, and the
+  summary's count stays the real one. **Both edges of the toggle release the hold**, not just the opening
+  one — held only on open, a drawer whose last favorite was un-marked emptied itself under the tap that was
+  expanding it.
 - **`writeFavorites` fails soft and says so.** A refused local write — full quota, private browsing, an
   evicted store — returns `false` and the set is left alone, rather than throwing out of an event handler.
   Both restore paths wrap `applyBackupSettings`/`applyBackupFavorites` in their own `try`, because past
   `restoreBackup` the tables are already replaced: a preference write that fails there must not report
   "import failed" over a log that *was* restored, nor skip the reload three stores are waiting for.
-- **The section is a `<details>` like the muscle groups, open by default.** Reaching the shortcut must not
-  cost a tap, but a long favorites list would otherwise be a wall between the page head and the catalog, so
-  it collapses on the same summary/chevron/count row the groups use. It is *not* built lazily the way a
-  group is — the list is short, and it is the first thing the page is opened for.
+- **The section is a `<details>` like the muscle groups, and it is shut by default.** It shipped open, on
+  the reasoning that reaching a shortcut must not cost a tap; the page then opened on a grid of whatever
+  that device had marked instead of on its own head and one row per shelf. The shortcut that genuinely
+  costs nothing is the Favorites `<optgroup>` in every picker, and the default the pickers now open on —
+  this is the library's copy of it, on the same summary/chevron/count row the groups use. Shut, it takes
+  the groups' lazy build too: a closed `<details>` still holds its children and every card inlines a
+  drawing.
 
 ## Accessibility contract
 
