@@ -142,7 +142,11 @@ export const useSyncStore = create<SyncState>((set, get) => {
         return {
           kind: 'done',
           messageKey: 'sync.backedUp',
-          params: { workouts: backup.workouts.length, sets: backup.sets.length },
+          params: {
+            workouts: backup.workouts.length,
+            sets: backup.sets.length,
+            favorites: backup.favorites?.length ?? 0,
+          },
         }
       }),
 
@@ -153,8 +157,14 @@ export const useSyncStore = create<SyncState>((set, get) => {
         // file import gets, so a snapshot from a newer build is refused before it reaches Dexie.
         const backup = parseBackup(JSON.stringify(stored.payload))
         await restoreBackup(backup)
-        applyBackupSettings(backup.settings)
-        applyBackupFavorites(backup.favorites)
+        // Past the point of no return, like the file import: a refused preference write must not
+        // report a failed restore over replaced tables.
+        try {
+          applyBackupSettings(backup.settings)
+          applyBackupFavorites(backup.favorites)
+        } catch {
+          // The log is what the snapshot was for.
+        }
         // Three stores cache this data; a reload is the honest way to get them all back in sync.
         window.location.reload()
         return null

@@ -163,6 +163,9 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     sessionRef,
     flashedSetId,
     announcement,
+    /* The page announces things this hook knows nothing about — marking the selected exercise a
+     * favourite — and two announcers on one screen is the one thing `LiveAnnouncer` forbids. */
+    announce,
     selectExercise,
     selectAndFocus,
     handleSubmit,

@@ -18,7 +18,8 @@ import { planProgress } from '../lib/planProgress'
 import { READ_FAILED } from '../lib/storageError'
 import { weightInputValue } from '../lib/setInput'
 import { weightStep } from '../lib/units'
-import { useLocale, useT } from '../store/localeStore'
+import { useFavorites, useFavoritesStore } from '../store/favoritesStore'
+import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
@@ -61,6 +62,9 @@ function Home() {
   const unit = useSettingsStore((state) => state.unit)
   const t = useT()
   const locale = useLocale()
+  const exerciseName = useExerciseName()
+  const favorites = useFavorites()
+  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
   const bodyweightTerm = t('load.bodyweightTerm')
   const routines = usePlanStore((state) => state.routines)
   const planLoaded = usePlanStore((state) => state.loaded)
@@ -98,6 +102,7 @@ function Home() {
     sessionRef,
     flashedSetId,
     announcement,
+    announce,
     selectExercise,
     selectAndFocus,
     handleSubmit,
@@ -125,6 +130,20 @@ function Home() {
         .map((entry) => entry.exerciseTypeId),
     [planState, exerciseTypeId],
   )
+
+  /*
+   * Marking happens where the decision happens. The library page can mark too, but a lifter knows
+   * "this is one of my five lifts" mid-set, standing at the rack with the picker in front of
+   * them — and paying a route change to say so is the exact friction this whole feature removes.
+   */
+  function toggleCurrentFavorite() {
+    const name = exerciseName(exerciseTypeId)
+    const marked = toggleFavorite(exerciseTypeId)
+    /* Two literal calls rather than one computed key: `i18n/callSites.test.ts` reads the source for
+     * `t('key', { … })` and cannot see a key behind a ternary, and a dropped param there renders a
+     * literal `{exercise}` into a screen-reader announcement. */
+    announce(marked ? t('exercises.favorited', { exercise: name }) : t('exercises.unfavorited', { exercise: name }))
+  }
 
   useEffect(() => {
     loadToday()
@@ -195,12 +214,23 @@ function Home() {
                   <label className="stencil field-label" htmlFor="log-exercise">
                     {t('log.exercise')}
                   </label>
-                  {/* The dropdown is the fast path for a movement you can name; the library is the one
-                      for a movement you have to recognise. */}
-                  <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
-                    {t('log.browseAll')}
-                    <ChevronRightIcon />
-                  </Link>
+                  <div className="log-field-actions">
+                    <button
+                      type="button"
+                      className="icon-button log-mark"
+                      aria-label={t('exercises.favorite', { exercise: exerciseName(exerciseTypeId) })}
+                      aria-pressed={favorites.has(exerciseTypeId)}
+                      onClick={toggleCurrentFavorite}
+                    >
+                      <span className="log-mark-tape" />
+                    </button>
+                    {/* The dropdown is the fast path for a movement you can name; the library is the one
+                        for a movement you have to recognise. */}
+                    <Link className="log-browse" to={`/exercises?exercise=${encodeURIComponent(exerciseTypeId)}`}>
+                      {t('log.browseAll')}
+                      <ChevronRightIcon />
+                    </Link>
+                  </div>
                 </div>
 
                 <div className="exercise-field">

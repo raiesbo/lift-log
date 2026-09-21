@@ -35,6 +35,41 @@
 }
 
 /*
+ * The mark and the library link are one cluster opposite the label. The mark comes first because
+ * it acts on the exercise already in the field, where the link leaves the page.
+ */
+.log-field-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/*
+ * The same floor-tape mark the library's cells wear, so the two sites teach each other: a strip
+ * of tape, applied or not. The 40px box is the tap floor; the tape inside it is the state.
+ */
+.log-mark {
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.log-mark-tape {
+  width: var(--space-5);
+  height: 2px;
+  background: var(--rule-strong);
+  transition: background-color 0.18s;
+}
+
+.log-mark[aria-pressed='true'] .log-mark-tape {
+  background: var(--signal-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-mark-tape {
+    transition: none;
+  }
+}
+
+/*
  * Quiet on purpose. It sits two elements above ADD SET, which has to stay the one saturated
  * thing on the page — so this is signage ink, a step up from the 11px field label beside it and
  * well below the yellow bar.

@@ -88,12 +88,15 @@ details.exercise-library-group {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2) 0;
   margin: 0;
-  padding: 0 var(--space-3) var(--space-3);
+  /* The head's own row and the first row of marks used to share an edge, so a high miss on a
+     mark collapsed the whole drawer. */
+  padding: var(--space-2) var(--space-3) var(--space-3);
   list-style: none;
 }
 
 .exercise-library-grid li {
   display: flex;
+  flex-direction: column;
   position: relative;
 }
 
@@ -121,7 +124,7 @@ details.exercise-library-group {
 }
 
 /* The badge is normally the raised fill, so under that hover it would sink into its own ground. */
-.exercise-library-card:hover .equipment-badge {
+.exercise-library-cell:hover .equipment-badge {
   background: var(--placard);
 }
 
@@ -132,7 +135,7 @@ details.exercise-library-group {
 }
 
 .exercise-library-grid .equipment-badge {
-  margin-top: auto;
+  min-width: 0;
 }
 
 .exercise-library-name {
@@ -145,17 +148,72 @@ details.exercise-library-group {
 }
 
 /*
- * The star overlays the card's top-right corner rather than sitting in its flow: the card is one
- * link filling the cell, and a control beside it would either split the hit area or shrink the
- * drawing. The drawing is letterboxed inside its own canvas, so the corner is empty ink-wise.
+ * A marked cell wears the floor-tape stub across its head, full-bleed to both edges like every
+ * other taped boundary in this system — the same mark `.placard-footer` and the page sign carry.
+ * It sits above the drawing and occludes nothing: the 40px control this replaced sat on the
+ * apparatus in 21 of the 91 drawings, which is the half of the picture that tells a lat pulldown
+ * from a straight-arm pulldown.
  */
-.exercise-library-star {
+.exercise-library-cell::before {
+  content: '';
   position: absolute;
   top: 0;
-  right: 0;
-  color: var(--ink-3);
+  left: var(--space-2);
+  /* The card's own box, not the cell's: the columns sit flush, so a bleed to the cell edge would
+     run two neighbours' tape into one continuous rule. */
+  width: calc(100% - var(--space-4));
+  height: 2px;
+  background: var(--signal-line);
+  /* Pulled on rather than grown: a scale is composited, where an animated width is layout. */
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.exercise-library-star[aria-pressed='true'] {
-  color: var(--ink);
+.exercise-library-cell[data-favorite]::before {
+  transform: scaleX(1);
+}
+
+/* Un-marked in place: the card is held until the drawer reopens, so it has to read as released. */
+.exercise-library-cell[data-faded] .exercise-library-card {
+  opacity: 0.55;
+}
+
+/*
+ * The foot carries the badge and the mark on one row, outside the link. Nothing overlays the
+ * drawing any more, and the control gets its full 40px without stealing from the card's own
+ * hit area. `margin-top: auto` lands every foot in a row on one line however many lines its
+ * neighbour's name took.
+ */
+.exercise-library-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-left: var(--space-2);
+}
+
+/* The tape itself: applied or not, rather than a glyph that means "rate". */
+.exercise-library-mark-tape {
+  width: var(--space-5);
+  height: 2px;
+  background: var(--rule-strong);
+  transition: background-color 0.18s;
+}
+
+.exercise-library-mark[aria-pressed='true'] .exercise-library-mark-tape {
+  background: var(--signal-line);
+}
+
+/* The columns sit flush, so an outward ring would land on the neighbouring card. */
+.exercise-library-mark:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-library-cell::before,
+  .exercise-library-mark-tape {
+    transition: none;
+  }
 }

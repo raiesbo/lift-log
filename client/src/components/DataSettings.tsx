@@ -43,6 +43,7 @@ function DataSettings() {
           workouts: backup.workouts.length,
           sets: backup.sets.length,
           routines: backup.routines.length,
+          favorites: backup.favorites?.length ?? 0,
         },
       })
     } catch {
@@ -54,9 +55,18 @@ function DataSettings() {
     try {
       const backup = parseBackup(await file.text())
       await restoreBackup(backup)
-      // Older backups carry no settings; leave the current ones alone rather than clearing them.
-      applyBackupSettings(backup.settings)
-      applyBackupFavorites(backup.favorites)
+      /*
+       * Past the point of no return: the tables have been replaced. A preference write that fails
+       * here — a full quota, a blocked store — must not report "import failed" over a log that
+       * *was* restored, and must not skip the reload three stores are waiting for.
+       */
+      try {
+        // Older backups carry no settings; leave the current ones alone rather than clearing them.
+        applyBackupSettings(backup.settings)
+        applyBackupFavorites(backup.favorites)
+      } catch {
+        // The log is what the file was for; the preferences are recoverable by hand.
+      }
       // Three stores cache this data; a reload is the honest way to get them all back in sync.
       window.location.reload()
     } catch (error) {

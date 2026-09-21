@@ -221,7 +221,7 @@ export function parseBackup(raw: string): Backup {
     // Ids are deliberately unchecked against the catalog, like `exerciseTypeId`: one this build has
     // never heard of simply doesn't render, and dropping it would lose a favorite on a round trip
     // through an older build.
-    ...(favorites ? { favorites: favorites as string[] } : {}),
+    ...(favorites !== undefined ? { favorites: favorites as string[] } : {}),
   }
 }
 

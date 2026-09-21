@@ -58,9 +58,10 @@ Lift Log makes optional — the difference is not whether a server exists, but w
   editable and removable in place, from the current day and from any past one — the future stays plannable only.
 - A static catalog of 83 exercises, each with a schematic drawing so near-identical names are distinguishable
   at a glance; a read-only reference library groups them by muscle.
-- **Favorite exercises.** Any catalog entry can be starred from the library, and starred entries appear in a
-  collapsible section at the top of that page and in a Favorites group at the top of every exercise picker. Nothing
-  starred means neither surface exists. The list travels with the backup file and the server snapshot.
+- **Favorite exercises.** Any catalog entry can be marked — from the log form itself, or from the library — and
+  marked entries appear in a collapsible section at the top of the library and in a Favorites group at the top of
+  every exercise picker. Nothing marked means neither surface exists. The list travels with the backup file and
+  the server snapshot.
 - Reusable routines — ordered exercise lists, each entry optionally prescribing a list of sets, with reps and a
   weight per set so a pyramid or a ramp is expressible. Six ship seeded into every database and are ordinary,
   deletable routines from then on; more can be authored. A routine assigned to a date drives that day's

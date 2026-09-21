@@ -27,15 +27,26 @@ function getInitialFavorites(): Set<string> {
   return new Set()
 }
 
-function writeFavorites(favorites: Set<string>) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites]))
+/**
+ * Reports whether the write landed rather than throwing out of an event handler. A refused local
+ * write — full quota, private browsing, an evicted store — is a normal state this app has to fail
+ * soft on, and the caller is the only place that knows what to say about it.
+ */
+function writeFavorites(favorites: Set<string>): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites]))
+    return true
+  } catch {
+    return false
+  }
 }
 
 interface FavoritesState {
   /** One value rather than a list plus a lookup, so membership and order can't disagree. Replaced on
    *  every toggle — components read it as state, never mutate it. */
   favorites: Set<string>
-  toggleFavorite: (exerciseTypeId: string) => void
+  /** Returns the state it settled on, so a caller can announce it; a refused write keeps the old set. */
+  toggleFavorite: (exerciseTypeId: string) => boolean
 }
 
 export const useFavoritesStore = create<FavoritesState>((set, get) => ({
@@ -43,8 +54,9 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
   toggleFavorite: (exerciseTypeId) => {
     const next = new Set(get().favorites)
     if (!next.delete(exerciseTypeId)) next.add(exerciseTypeId)
-    writeFavorites(next)
+    if (!writeFavorites(next)) return get().favorites.has(exerciseTypeId)
     set({ favorites: next })
+    return next.has(exerciseTypeId)
   },
 }))
 
@@ -65,7 +77,7 @@ export function currentFavorites(): string[] {
 export function applyBackupFavorites(ids: string[] | undefined): void {
   // Absent means the file predates the feature; leave this device's own list alone. An empty array is
   // a real value meaning "none", and does clear it.
-  if (!ids) return
+  if (ids === undefined) return
   const next = new Set(ids)
   writeFavorites(next)
   useFavoritesStore.setState({ favorites: next })

@@ -656,8 +656,9 @@ only entry points — the first returns SVG source or null, the second always re
 
 ## Favorites
 
-A user-curated list of catalog ids, starred from the library page, surfaced in two places: a Favorites
-placard at the top of `/exercises` and a Favorites `<optgroup>` at the top of every exercise picker.
+A user-curated list of catalog ids, marked from the Log page's field head or from the library page, and
+surfaced in two places: a Favorites drawer at the top of `/exercises` and a Favorites `<optgroup>` at the
+top of every exercise picker.
 It is the labelled, explicit form of the affordance the UX principle below records as tried and removed —
 the value is the user's own choice rather than an inferred recency, and it carries a name.
 
@@ -680,14 +681,34 @@ the value is the user's own choice rather than an inferred recency, and it carri
   reconciles them; only the React keys are prefixed.
 - **Empty means absent, both places.** No section on the library page, no optgroup in the pickers — an
   emptied `<optgroup>` still renders its label, which is the same trap the `exclude` filter already avoids.
-- **The star is a sibling of the card's link, never a child.** `.exercise-library-card` is a whole `<a>`,
-  and interactive content inside an anchor is neither valid nor operable, so the toggle is absolutely
-  positioned over the card's corner from the `<li>`. It uses `.icon-button` (already the 40px floor), sits
-  visible at rest rather than on hover, and carries `aria-pressed` with **one stable `aria-label`** — the
-  state belongs to the control, not to a name that swaps under the reader.
-- **The mark is bone, not signal.** Favoriting is genuinely state, so yellow would be defensible by the
-  palette law — but a grid of yellow stars spends the signal across a whole screen at once, which is the
-  achromatic-field law (3) in the Design system. `--ink-3` outline off, solid `--ink` on.
+- **The mark is floor tape, not a star, and that is the whole of its design.** A five-point star is rating
+  iconography — the one metaphor a bolted gym placard never carries — so a marked cell wears the same 2px
+  `--signal-line` stub that heads a placard's rule, drawn across the card's own box (not the cell's: the
+  columns sit flush, and a bleed to the cell edge runs two neighbours' tape into one rule). It reads across
+  the whole grid at a glance, where a tone step on an 18px glyph does not. Yellow here is state, not
+  decoration, so the palette law is satisfied rather than dodged. **The pull is `transform: scaleX()` from a
+  left origin**, never an animated `width` — a width transition is layout, and the detector flags it.
+- **The control is a sibling of the card's link, never a child** (`.exercise-library-card` is a whole `<a>`,
+  and interactive content inside an anchor is neither valid nor operable) **and it lives in a foot row
+  beside the equipment badge, not over the drawing.** It sat in the card's top-right corner once: a 40px
+  button there covers canvas `x 97–128, y 0–31`, and **21 of the 91 drawings put ink under it** — including
+  `pull-up`/`assisted-pull-up`, `lat-pulldown`/`straight-arm-pulldown` and all four smith-machine variants,
+  i.e. exactly the pairs the drawings exist to tell apart. Re-measure before moving it back.
+- **The same mark sits in the Log page's field head** (`.log-mark`, opposite "Browse all"), because a lifter
+  knows "this is one of my five lifts" mid-set with the picker in front of them, and paying a route change to
+  say so is the friction this feature exists to remove. It announces through the page's existing
+  `LiveAnnouncer` — `toggleFavorite` returns the state it settled on for exactly that, and the two messages
+  are **literal `t()` calls rather than one computed key**, since `callSites.test.ts` cannot see a key behind
+  a ternary.
+- **The drawer holds what it showed when it opened.** Un-marking a card used to unmount it, sliding the grid
+  under the thumb between two taps and destroying the focus of the button being pressed. Marked-off cards now
+  stay in place, faded, until the drawer is closed and reopened (`heldFavorites`); new marks still appear at
+  once, and the summary's count stays the real one.
+- **`writeFavorites` fails soft and says so.** A refused local write — full quota, private browsing, an
+  evicted store — returns `false` and the set is left alone, rather than throwing out of an event handler.
+  Both restore paths wrap `applyBackupSettings`/`applyBackupFavorites` in their own `try`, because past
+  `restoreBackup` the tables are already replaced: a preference write that fails there must not report
+  "import failed" over a log that *was* restored, nor skip the reload three stores are waiting for.
 - **The section is a `<details>` like the muscle groups, open by default.** Reaching the shortcut must not
   cost a tap, but a long favorites list would otherwise be a wall between the page head and the catalog, so
   it collapses on the same summary/chevron/count row the groups use. It is *not* built lazily the way a
@@ -932,6 +953,15 @@ means adding a split route, not an import at the top of `router.tsx`.
   - **`VITE_API_URL` gates the whole feature.** Unset, `syncConfigured()` is false and no account UI renders — the
     app is exactly the offline-only one. The component code is still bundled (the check is a runtime one, kept that
     way so `api.test.ts` can stub the environment), so "unset" means *unreachable*, not *absent from the build*.
+
+## Design detector
+
+`client/DESIGN.md` is a **symlink to the repo root's**, and it is load-bearing rather than tidy: Impeccable's
+detector resolves a design system by walking up from the file it is scanning and stops at the first
+`package.json` without one beside it. `client/package.json` was that boundary, so its four token rules —
+colour, radius, font-size, font — silently returned nothing for the entire client tree while still exiting 0.
+A canary with `#3b82f6` and `border-radius: 14px` inside `client/` reported zero findings before the symlink
+and two after. Delete it and every scan of this app goes quietly blind again.
 
 ## Commands
 

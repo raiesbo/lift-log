@@ -138,9 +138,12 @@ export const en = {
   'day.empty': 'Nothing logged on this day yet — add the first set above.',
 
   'exercises.title': 'Exercises',
-  'exercises.intro': '{count} movements you can log, grouped by what they train. Pick one to load it.',
+  'exercises.intro':
+    '{count} movements you can log, grouped by what they train. Pick one to load it, or mark a favorite to pin it to the top of every picker.',
   'exercises.favorites': 'Favorites',
-  'exercises.favorite': 'Favorite {exercise}',
+  'exercises.favorite': 'Favorite: {exercise}',
+  'exercises.favorited': 'Added to favorites: {exercise}',
+  'exercises.unfavorited': 'Removed from favorites: {exercise}',
 
   'plan.title': 'Plan',
   'plan.intro': "Days you've committed to, and the routines you build them from.",
@@ -227,7 +230,7 @@ export const en = {
   'data.deleteEverything': 'Delete everything',
   'data.clearAll': 'Clear all data',
   'data.cancel': 'Cancel',
-  'data.exported': 'Exported {workouts} workouts, {sets} sets and {routines} routines.',
+  'data.exported': 'Exported {workouts} workouts, {sets} sets, {routines} routines and {favorites} favorites.',
   'data.exportFailed': "Couldn't create the export.",
   'data.importFailed': 'Import failed.',
   'data.clearFailed': "Couldn't clear your data.",
@@ -263,7 +266,7 @@ export const en = {
   'sync.deleteWarning': 'This deletes every stored copy from the server. Your log stays on this device.',
   'sync.backUpHint': "Backing up replaces the server's copy. The last five are kept, so a mistake can be undone.",
   'sync.sessionExpired': 'Your session expired — sign in again.',
-  'sync.backedUp': 'Backed up {workouts} workouts and {sets} sets.',
+  'sync.backedUp': 'Backed up {workouts} workouts, {sets} sets and {favorites} favorites.',
   'sync.serverCopyRemoved': 'Removed every copy from the server.',
   'sync.somethingWentWrong': 'Something went wrong.',
 

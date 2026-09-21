@@ -241,9 +241,12 @@ export const es: LocaleCatalog = {
     'day.empty': 'Todavía no hay nada registrado este día: añade la primera serie arriba.',
 
     'exercises.title': 'Ejercicios',
-    'exercises.intro': '{count} movimientos que puedes registrar, agrupados por lo que trabajan. Elige uno para cargarlo.',
+    'exercises.intro':
+      '{count} movimientos que puedes registrar, agrupados por lo que trabajan. Elige uno para cargarlo o márcalo como favorito para fijarlo al principio de cada lista.',
     'exercises.favorites': 'Favoritos',
-    'exercises.favorite': 'Marcar {exercise} como favorito',
+    'exercises.favorite': 'Marcar como favorito: {exercise}',
+    'exercises.favorited': 'Añadido a favoritos: {exercise}',
+    'exercises.unfavorited': 'Eliminado de favoritos: {exercise}',
 
     'plan.title': 'Plan',
     'plan.intro': 'Los días a los que te has comprometido, y las rutinas con las que los construyes.',
@@ -338,7 +341,7 @@ export const es: LocaleCatalog = {
     'data.deleteEverything': 'Eliminarlo todo',
     'data.clearAll': 'Borrar todos los datos',
     'data.cancel': 'Cancelar',
-    'data.exported': 'Exportados {workouts} entrenamientos, {sets} series y {routines} rutinas.',
+    'data.exported': 'Exportados {workouts} entrenamientos, {sets} series, {routines} rutinas y {favorites} favoritos.',
     'data.exportFailed': 'No se pudo crear la exportación.',
     'data.importFailed': 'La importación ha fallado.',
     'data.clearFailed': 'No se pudieron borrar tus datos.',
@@ -378,7 +381,7 @@ export const es: LocaleCatalog = {
     'sync.backUpHint':
       'Hacer una copia reemplaza la del servidor. Se conservan las cinco últimas, así que un error se puede deshacer.',
     'sync.sessionExpired': 'Tu sesión ha caducado: inicia sesión otra vez.',
-    'sync.backedUp': 'Copia hecha: {workouts} entrenamientos y {sets} series.',
+    'sync.backedUp': 'Copia hecha: {workouts} entrenamientos, {sets} series y {favorites} favoritos.',
     'sync.serverCopyRemoved': 'Se han eliminado todas las copias del servidor.',
     'sync.somethingWentWrong': 'Algo ha ido mal.',
 

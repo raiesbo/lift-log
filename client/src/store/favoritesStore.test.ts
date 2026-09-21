@@ -45,6 +45,21 @@ describe('favoritesStore', () => {
     expect(store.has('lift-log:favorites')).toBe(false)
   })
 
+  it('keeps the old set and reports it when the write is refused', async () => {
+    const store = stubStorage({ 'lift-log:favorites': '["squat"]' })
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+      removeItem: (key: string) => void store.delete(key),
+    })
+    const { useFavoritesStore } = await import('./favoritesStore')
+
+    expect(useFavoritesStore.getState().toggleFavorite('bench-press')).toBe(false)
+    expect([...useFavoritesStore.getState().favorites]).toEqual(['squat'])
+  })
+
   it('leaves the device list alone for a backup that predates the feature', async () => {
     stubStorage({ 'lift-log:favorites': '["squat"]' })
     const { applyBackupFavorites, currentFavorites, useFavoritesStore } = await import('./favoritesStore')
