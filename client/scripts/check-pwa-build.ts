@@ -65,6 +65,9 @@ if (failures.length === 0) {
    */
   for (const file of readdirSync(dist)) {
     if (!file.endsWith('.json')) continue
+    // `_routes.json` is Cloudflare's, read once at deploy time to decide which paths reach the
+    // Pages Function. The client never fetches it, so precaching it would cache deploy config.
+    if (file === '_routes.json') continue
     check(
       precached.includes(file),
       `${file} is in dist/ but not precached — a locale catalog emitted as .json falls outside workbox.globPatterns and would break Spanish offline`,
@@ -113,6 +116,23 @@ if (failures.length === 0) {
   check(
     html.includes(`content="${MAT}" media="(prefers-color-scheme: dark)"`),
     `index.html has no dark <meta name="theme-color"> of ${MAT} — the status bar sits one pixel above the header for the whole session`,
+  )
+
+  /*
+   * The boot floor. `#root` empty is this app's silent failure — a painted ground, the two rules
+   * of `#root`'s border, and nothing else — so `index.html` carries a message behind a timer that
+   * `main.tsx` clears once React commits. Both halves are asserted because losing either is
+   * invisible in the direction that matters: drop the markup and a failed launch is blank again,
+   * drop the `clearTimeout` and every healthy launch accuses itself ten seconds in.
+   */
+  check(
+    html.includes('id="boot-failure"') && html.includes('__bootTimer'),
+    'index.html has no boot-failure fallback or no __bootTimer — a launch that never reaches React renders as an empty #root with no message',
+  )
+  const entry = precached.find((url) => /^assets\/index-[^/]+\.js$/.test(url))
+  check(
+    entry !== undefined && readFileSync(join(dist, entry), 'utf8').includes('__bootTimer'),
+    'the entry chunk never clears __bootTimer — the boot-failure message would fire on every healthy launch',
   )
 
   // The one-illuminant rule, checked rather than described: every neutral must hold R >= B.

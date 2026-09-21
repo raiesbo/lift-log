@@ -38,7 +38,112 @@
     <meta name="twitter:image" content="/og-card.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!--
+        The only thing that can render when the bundle does not, and the only recovery path that
+        does not need a desktop browser attached over USB.
+
+        It stays hidden until the timer below fires, so a normal cold load never flashes it, and
+        `main.tsx` clears that timer the moment React commits. Nothing clears it if the entry chunk
+        is missing, if the host answers that chunk with an HTML body the module loader refuses, or
+        if the catalog import hangs — the three ways this app has of leaving `#root` empty, which
+        on screen is the ground and the two rules of `#root`'s border and no other sign at all.
+
+        The middle one is not hypothetical: this host answers a missing `/assets/*.js` with its SPA
+        fallback, so a deploy that lands between this document and its script serves 200 + text/html
+        where the bundle should be. Workbox sees a 200, precaches that HTML under a `.js` URL, and
+        every later load is served the same wreck from cache — which is what RESET exists to undo.
+
+        It carries its own colours inline because the stylesheet is one of the things that may not
+        have arrived, and it is English for the same reason `lang` above is: the catalog it would
+        be translated from lives in the bundle that just failed.
+      -->
+      <div
+        id="boot-failure"
+        hidden
+        style="margin: auto; padding: 2rem 1.5rem; max-width: 22rem; background: #1a1917; color: #d5d2ca; font-family: system-ui, sans-serif; line-height: 1.5; text-align: center"
+      >
+        <p style="margin: 0 0 1.5rem">Lift Log could not finish loading. Your log is safe on this device.</p>
+        <button
+          type="button"
+          id="boot-reload"
+          style="font: inherit; padding: 0.6rem 1.5rem; color: #1a1917; background: #d5d2ca; border: 0; border-radius: 2px"
+        >
+          Reload
+        </button>
+        <!--
+          Hidden while offline: the precache is the only thing that can serve this app without a
+          network, so clearing it there trades a broken launch for one that cannot recover until
+          the device is back on a connection.
+        -->
+        <div id="boot-reset-zone" hidden style="margin-top: 1.75rem">
+          <p style="margin: 0 0 0.75rem; font-size: 0.8125rem; color: #9a938b">
+            Still broken after reloading? This clears the app's cached files and reinstalls them.
+            Your logged sets, routines and settings are stored separately and are not touched.
+          </p>
+          <button
+            type="button"
+            id="boot-reset"
+            style="font: inherit; font-size: 0.875rem; padding: 0.5rem 1.25rem; color: #d5d2ca; background: transparent; border: 1px solid #55504b; border-radius: 2px"
+          >
+            Reset cached files
+          </button>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        // Ten seconds, not two: a genuine first visit on slow mobile data is still downloading the
+        // bundle at two, and this message would be a lie. Every failure it exists for is permanent,
+        // so nothing is lost by letting the loader have the benefit of the doubt.
+        window.__bootTimer = setTimeout(function () {
+          document.getElementById('boot-failure').hidden = false
+          document.getElementById('boot-reset-zone').hidden = !navigator.onLine
+        }, 10000)
+
+        document.getElementById('boot-reload').onclick = function () {
+          location.reload()
+        }
+
+        // Service worker registrations first, then the Cache Storage the precache lives in —
+        // in that order, because that is the sequence verified by hand against a genuinely wedged
+        // iOS install. Deliberately NOT IndexedDB and NOT localStorage: the log, the routines and
+        // every preference live there, and this button is reached by someone whose app already
+        // appears to be gone.
+        document.getElementById('boot-reset').onclick = function () {
+          var button = this
+          button.disabled = true
+          button.textContent = 'Resetting\u2026'
+
+          var reload = function () {
+            location.reload()
+          }
+
+          var unregister = navigator.serviceWorker
+            ? navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                return Promise.all(
+                  registrations.map(function (registration) {
+                    return registration.unregister()
+                  }),
+                )
+              })
+            : Promise.resolve()
+
+          unregister
+            .then(function () {
+              return window.caches ? caches.keys() : []
+            })
+            .then(function (keys) {
+              return Promise.all(
+                keys.map(function (key) {
+                  return caches.delete(key)
+                }),
+              )
+            })
+            .then(reload, reload)
+        }
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

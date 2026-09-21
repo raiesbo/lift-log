@@ -6,6 +6,12 @@ import { getInitialTheme } from './store/themeStore.ts'
 import './index.css'
 import App from './App.tsx'
 
+declare global {
+  interface Window {
+    __bootTimer?: ReturnType<typeof setTimeout>
+  }
+}
+
 document.documentElement.dataset.theme = getInitialTheme()
 
 registerSW({
@@ -23,12 +29,18 @@ registerSW({
   },
 })
 
-// Waits on the catalog for the reason the theme is applied above: a Spanish device must not paint
-// an English frame first. `loadCatalog` falls back rather than rejecting, so this cannot strand.
-void initLocale().then(() => {
+function boot() {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
     </StrictMode>,
   )
-})
+  // Stands down the fallback in index.html. After `render`, not before: a throw from this call
+  // is exactly the kind of failure that message exists to report.
+  clearTimeout(window.__bootTimer)
+}
+
+// Waits on the catalog for the reason the theme is applied above: a Spanish device must not paint
+// an English frame first. Both arms boot, and that is the point — the store is already seeded with
+// the English catalog, so a rejected load renders the app in English rather than not at all.
+void initLocale().then(boot, boot)
