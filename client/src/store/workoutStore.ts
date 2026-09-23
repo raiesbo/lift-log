@@ -11,6 +11,8 @@ function getOrCreateTodayWorkout() {
 }
 
 interface WorkoutState {
+  /** The installed PWA is resumed rather than reopened, so "today" can roll over while mounted. */
+  todayDate: string | null
   todaySets: WorkoutSet[]
   /**
    * Separates "still reading today" from "today is empty" — the two want different screens, and
@@ -39,7 +41,8 @@ interface WorkoutState {
   loadLastSession: (exerciseTypeId: string) => Promise<void>
 }
 
-export const useWorkoutStore = create<WorkoutState>((set) => ({
+export const useWorkoutStore = create<WorkoutState>((set, get) => ({
+  todayDate: null,
   todaySets: [],
   todayLoaded: false,
   todayFailed: false,
@@ -49,10 +52,11 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
 
   loadToday: async () => {
     try {
-      const workout = await getOrCreateTodayWorkout()
+      const date = todayISO()
+      const workout = await getOrCreateWorkoutForDate(date)
       const sets = await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt')
       const routine = workout.routineId ? ((await db.routines.get(workout.routineId)) ?? null) : null
-      set({ todaySets: sets, todayRoutine: routine, todayLoaded: true, todayFailed: false })
+      set({ todayDate: date, todaySets: sets, todayRoutine: routine, todayLoaded: true, todayFailed: false })
     } catch {
       // Leaves `todaySets` alone: a refresh that fails must not blank a session already on screen.
       set({ todayLoaded: true, todayFailed: true })
@@ -60,9 +64,10 @@ export const useWorkoutStore = create<WorkoutState>((set) => ({
   },
 
   addSet: async (exerciseTypeId, values) => {
-    const workout = await getOrCreateTodayWorkout()
-    const entry = await addWorkoutSet(workout.id, exerciseTypeId, values)
-    set((state) => ({ todaySets: [...state.todaySets, entry] }))
+    const date = todayISO()
+    const entry = await addWorkoutSet(date, exerciseTypeId, values)
+    if (date === get().todayDate) set((state) => ({ todaySets: [...state.todaySets, entry] }))
+    else await get().loadToday()
     return entry.id
   },
 

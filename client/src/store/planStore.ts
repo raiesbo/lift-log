@@ -20,9 +20,9 @@ let planRequestId = 0
 
 // `loadPlan` runs on the mount of three separate pages, and the sweep it used to open with reads
 // the primary keys of every past workout plus every set belonging to them — a full-history scan
-// per navigation. Once a launch is enough: the only mid-session path that strands an empty past
-// row is `historyStore.removeDaySet`, and that one prunes its own day.
-let sweptPastWorkouts = false
+// per navigation. Once a day is enough: a day rolling over under a resumed app strands
+// yesterday's row, and `historyStore.removeDaySet` prunes its own day.
+let sweptOn: string | null = null
 
 function byName(a: Routine, b: Routine): number {
   return a.name.localeCompare(b.name)
@@ -88,11 +88,12 @@ export const usePlanStore = create<PlanState>((set) => ({
   loadPlan: async () => {
     const requestId = ++planRequestId
     try {
-      if (!sweptPastWorkouts) {
-        // Left flagged even if the sweep is what threw: it is housekeeping, and retrying it on
-        // every navigation of a database that cannot be written is a full scan per page for no
-        // gain. The rows it would have removed are stale, not wrong.
-        sweptPastWorkouts = true
+      const today = todayISO()
+      if (sweptOn !== today) {
+        // Marked even if the sweep is what threw: it is housekeeping, and retrying it on every
+        // navigation of a database that cannot be written is a full scan per page for no gain.
+        // The rows it would have removed are stale, not wrong.
+        sweptOn = today
         await prunePastEmptyWorkouts()
       }
 

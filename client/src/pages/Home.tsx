@@ -152,6 +152,19 @@ function Home() {
     loadLastSession(exerciseTypeId)
   }, [exerciseTypeId, loadLastSession])
 
+  useEffect(() => {
+    function reloadIfDayChanged() {
+      if (document.visibilityState !== 'visible') return
+      if (useWorkoutStore.getState().todayDate === todayISO()) return
+      loadToday()
+      loadPlan()
+      loadLastSession(exerciseTypeId)
+    }
+
+    document.addEventListener('visibilitychange', reloadIfDayChanged)
+    return () => document.removeEventListener('visibilitychange', reloadIfDayChanged)
+  }, [exerciseTypeId, loadToday, loadPlan, loadLastSession])
+
   /*
    * Having seeded the selection, drop the key — left in the URL it would start disagreeing with the
    * picker the moment the next selection is made. Only that key: a co-present `?settings` is the

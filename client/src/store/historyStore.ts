@@ -5,12 +5,7 @@ import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { SetValues } from '../lib/setInput'
 import { progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
-import {
-  findWorkoutByDate,
-  getOrCreateWorkoutForDate,
-  pruneWorkoutDayIfEmpty,
-  todayISO,
-} from '../lib/workoutDay'
+import { findWorkoutByDate, pruneWorkoutDayIfEmpty, todayISO } from '../lib/workoutDay'
 import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Workout, WorkoutSet } from '../types/workout'
 import { useSettingsStore } from './settingsStore'
@@ -159,11 +154,10 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const date = get().dayDate
     if (!date) return undefined
 
-    // The `Workout` row is created here and not when the page opened: a day you looked at and
-    // logged nothing against must not leave a row behind, since `hasWorkoutsBefore` counts rows
-    // to decide whether History has another month to page into.
-    const workout = await getOrCreateWorkoutForDate(date)
-    const entry = await addWorkoutSet(workout.id, exerciseTypeId, values)
+    // The `Workout` row is created with the set and not when the page opened: a day you looked at
+    // and logged nothing against must not leave a row behind, since `hasWorkoutsBefore` counts
+    // rows to decide whether History has another month to page into.
+    const entry = await addWorkoutSet(date, exerciseTypeId, values)
     dayRequestId++
 
     // Guarded on the date: the page can be navigated away from while the write is in flight,
