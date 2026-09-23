@@ -3,6 +3,8 @@ package usecases
 import (
 	"context"
 	"encoding/json"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/raiesbo/lift-log/internal/domain"
 )
@@ -19,6 +21,9 @@ const MaxRetained = 5
 // shipping a new format version must not require a server deploy; refusing a snapshot as
 // *too new* is the downloading client's job (parseBackup already does it).
 const maxFormatVersion = 99
+
+// The label is provenance for a list, and it arrives in a header the client controls.
+const maxDeviceLabelRunes = 60
 
 type BackupRepository interface {
 	Create(ctx context.Context, backup *domain.Backup) (*domain.Backup, error)
@@ -60,7 +65,7 @@ func (bs *BackupsService) Store(ctx context.Context, userId string, payload []by
 		UserId:        userId,
 		FormatVersion: int(*envelope.Version),
 		SizeBytes:     len(payload),
-		DeviceLabel:   deviceLabel,
+		DeviceLabel:   capDeviceLabel(deviceLabel),
 		Payload:       json.RawMessage(payload),
 	})
 }
@@ -82,4 +87,19 @@ func (bs *BackupsService) List(ctx context.Context, userId string) ([]domain.Bac
 
 func (bs *BackupsService) DeleteAll(ctx context.Context, userId string) error {
 	return bs.backupRepo.DeleteAll(ctx, userId)
+}
+
+func capDeviceLabel(label *string) *string {
+	if label == nil {
+		return nil
+	}
+
+	trimmed := strings.TrimSpace(*label)
+	if trimmed == "" || !utf8.ValidString(trimmed) {
+		return nil
+	}
+	if runes := []rune(trimmed); len(runes) > maxDeviceLabelRunes {
+		trimmed = string(runes[:maxDeviceLabelRunes])
+	}
+	return &trimmed
 }

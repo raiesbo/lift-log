@@ -79,7 +79,15 @@ reached `HashPassword` and came back as an unexplained 500 for exactly the passp
 
 `Authenticate` returns `ErrInvalidCredentials` for both an unknown address and a wrong password, so the login
 endpoint can't be used to discover which addresses have accounts. `TestLoginGivesNothingAwayAboutUnknownAccounts`
-asserts the two responses are byte-identical.
+asserts the two responses are byte-identical, and an unknown address still pays for a bcrypt compare against a
+dummy hash, so the timing doesn't give it away either.
+
+`requireAuth` loads the user as well as checking the signature: a token outlives a deleted account, and without
+the lookup its next upload hit the foreign key and came back as a 500 instead of the 401 the client signs out on.
+
+Register and login share a **per-IP token bucket** (`ratelimit.go`: 10 attempts, then one per 6s), in memory. It
+keys on `RemoteAddr`, so **behind a reverse proxy every client shares one bucket** — trusting `X-Forwarded-For`
+needs to know which proxy to trust, and that is a deployment decision not yet made.
 
 ## Configuration
 

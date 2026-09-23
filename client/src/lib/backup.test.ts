@@ -58,6 +58,20 @@ describe('parseBackup', () => {
     expect(() => parseBackup(serialize({ version: 3 }))).toThrow('That backup was made by a newer version')
   })
 
+  it.each([
+    ['a negative weight', { weight: -5 }],
+    ['a fractional rep count', { reps: 5.5 }],
+    ['zero reps', { reps: 0 }],
+  ])('rejects a set with %s', (_, override) => {
+    const raw = serialize({ workouts: [workout('w1', '2026-03-02')], sets: [{ ...set('s1', 'w1'), ...override }] })
+    expect(() => parseBackup(raw)).toThrow('malformed set records')
+  })
+
+  it('accepts a bodyweight set with no added weight', () => {
+    const raw = serialize({ workouts: [workout('w1', '2026-03-02')], sets: [{ ...set('s1', 'w1'), weight: 0 }] })
+    expect(parseBackup(raw).sets).toHaveLength(1)
+  })
+
   describe('the v1 gate', () => {
     it('restores a v1 backup, defaulting routines to an empty list', () => {
       const raw = JSON.stringify({

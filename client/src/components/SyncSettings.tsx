@@ -125,18 +125,24 @@ function SignedIn() {
   const locale = useLocale()
   const [armedRestore, setArmedRestore] = useState(false)
   const [armedDelete, setArmedDelete] = useState(false)
+  const [chosenBackupId, setChosenBackupId] = useState<string | null>(null)
 
   const session = useSyncStore((state) => state.session)
   const busy = useSyncStore((state) => state.busy)
-  const lastBackupAt = useSyncStore((state) => state.lastBackupAt)
+  const backups = useSyncStore((state) => state.backups)
   const backUpNow = useSyncStore((state) => state.backUpNow)
   const restoreFromServer = useSyncStore((state) => state.restoreFromServer)
   const deleteServerCopy = useSyncStore((state) => state.deleteServerCopy)
   const signOut = useSyncStore((state) => state.signOut)
 
+  const lastBackupAt = backups[0]?.createdAt ?? null
+  // A choice the list no longer holds — pruned by an upload since — falls back to the newest.
+  const restoreId = backups.find((backup) => backup.id === chosenBackupId)?.id ?? backups[0]?.id
+
   function disarm() {
     setArmedRestore(false)
     setArmedDelete(false)
+    setChosenBackupId(null)
   }
 
   return (
@@ -168,11 +174,16 @@ function SignedIn() {
 
         {armedRestore ? (
           <span className="sync-confirm hazard-zone">
-            <button type="button" className="btn is-danger" disabled={busy} onClick={() => void restoreFromServer()}>
+            <button
+              type="button"
+              className="btn is-danger"
+              disabled={busy}
+              onClick={() => void restoreFromServer(restoreId)}
+            >
               {t('sync.replaceAndRestore')}
             </button>
             <button type="button" className="btn is-quiet" onClick={disarm}>
-              Cancel
+              {t('sync.cancel')}
             </button>
           </span>
         ) : (
@@ -199,7 +210,7 @@ function SignedIn() {
               {t('sync.deleteServerCopy')}
             </button>
             <button type="button" className="btn is-quiet" onClick={disarm}>
-              Cancel
+              {t('sync.cancel')}
             </button>
           </span>
         ) : (
@@ -217,6 +228,25 @@ function SignedIn() {
         )}
       </div>
 
+      {armedRestore && backups.length > 1 && (
+        <label className="sync-field">
+          <span className="setting-row-label">{t('sync.snapshot')}</span>
+          <select
+            className="control"
+            value={restoreId}
+            disabled={busy}
+            onChange={(event) => setChosenBackupId(event.target.value)}
+          >
+            {backups.map((backup) => (
+              <option key={backup.id} value={backup.id}>
+                {backup.deviceLabel
+                  ? t('sync.snapshotFrom', { when: formatWhen(backup.createdAt, locale, t), device: backup.deviceLabel })
+                  : formatWhen(backup.createdAt, locale, t)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {armedRestore && (
         <p className="setting-hint is-warning">{t('sync.restoreWarning')}</p>
       )}

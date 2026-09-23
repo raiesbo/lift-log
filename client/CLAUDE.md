@@ -176,6 +176,8 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `createBackup` produces the upload body and a download goes back through `parseBackup` before `restoreBackup`,
   so a snapshot from a newer build is refused by the same gate a file import hits. Restore ends in
   `window.location.reload()` for the same reason the file import does — three stores cache the replaced data.
+  `backups` holds the server's retained snapshots, and the armed restore offers a picker over them: the history
+  is the undo for a stale device's upload, and it is only an undo if it can be reached.
 - `src/components/SyncSettings.tsx` — the Account section of the settings drawer, rendered only when
   `syncConfigured()`. Restore and delete are `.hazard-zone`-armed; **backing up is never automatic**, because under
   last-write-wins a silent upload from a stale device destroys the other device's session.
@@ -372,11 +374,12 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `historyStore.hasWorkoutsBefore` decides whether History offers another month of paging by counting *workout
   rows*, not sets — so a skipped plan would leave the "previous month" arrow enabled and paging back six months
   at a time returning nothing.
-- **The pruning runs in two places, and the split is deliberate.** `prunePastEmptyWorkouts()` is a **once-per-launch
-  sweep** guarded by a module flag in `planStore`; it used to run on every `loadPlan()`, which is three pages'
+- **The pruning runs in two places, and the split is deliberate.** `prunePastEmptyWorkouts()` is a **once-per-day
+  sweep** guarded by `planStore`'s `sweptOn` date; it used to run on every `loadPlan()`, which is three pages'
   mount, and it reads the primary keys of every past workout plus every set belonging to them — a full-history scan
-  per navigation. The one path that strands an empty past row *while the app is running* is
-  `historyStore.removeDaySet`, which calls `pruneWorkoutDayIfEmpty(date)` to clean up its own day in O(1). Add a new
+  per navigation. Per day rather than per launch because a resumed PWA can cross midnight, which strands yesterday's
+  empty row. The other path that strands one *while the app is running* is `historyStore.removeDaySet`, which calls
+  `pruneWorkoutDayIfEmpty(date)` to clean up its own day in O(1). Add a new
   path that can empty a past day and it has to do the same, or History's paging lies until the next launch.
 - Three stores now own `Workout` rows — `workoutStore` (today), `planStore` (scheduled days) and `historyStore`
   (the day route). `planStore` calls `useWorkoutStore.getState().loadToday()` whenever a mutation lands on today;
@@ -398,8 +401,10 @@ tracker is the difference between a record and an anecdote.
   string, because `2026-02-30` matches the shape and isn't February; and `date <= todayISO()` refuses the future,
   because a day that hasn't happened is something you *plan*, not something you log. That is the same boundary
   `planStore.assignRoutine` enforces from the other side: planning owns the future, this page owns the past.
-- **The `Workout` row is created on the first set, not when the page opens.** `addDaySet` calls
-  `getOrCreateWorkoutForDate` at write time. Opening a day and logging nothing must not leave a row behind —
+- **The `Workout` row is created on the first set, not when the page opens.** `addWorkoutSet` calls
+  `getOrCreateWorkoutForDate` at write time, **in the same transaction as the set** — as two transactions, a
+  `pruneWorkoutDayIfEmpty` landing between them orphaned the set, and one orphan makes `parseBackup` refuse every
+  later backup. Opening a day and logging nothing must not leave a row behind —
   `historyStore.hasWorkoutsBefore` counts *rows* to decide whether History can page back another month, so a
   speculative row would make the arrow lie. Deleting a day's last set empties the row, so `removeDaySet` calls
   `pruneWorkoutDayIfEmpty` on that date rather than waiting for the launch sweep — see "Planning".

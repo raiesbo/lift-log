@@ -152,6 +152,10 @@ export function latestBackup(token: string): Promise<StoredBackup> {
   return request<StoredBackup>('/v1/backups/latest', { token })
 }
 
+export function getBackup(token: string, backupId: string): Promise<StoredBackup> {
+  return request<StoredBackup>(`/v1/backups/${encodeURIComponent(backupId)}`, { token })
+}
+
 export function listBackups(token: string): Promise<BackupMeta[]> {
   return request<BackupMeta[]>('/v1/backups', { token })
 }

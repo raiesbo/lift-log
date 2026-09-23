@@ -478,3 +478,77 @@ func TestHealthcheckReportsDegradedRatherThanPanicking(t *testing.T) {
 		t.Fatalf("expected a degraded status, got %s", response.Body)
 	}
 }
+
+func TestAuthEndpointsAreRateLimitedPerClient(t *testing.T) {
+	h := newHarness(t)
+	body := `{"email":"nobody@example.com","password":"a-long-enough-password"}`
+
+	for i := range authBurst {
+		if response := h.do(t, http.MethodPost, "/v1/auth/login", "", body); response.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: expected 401, got %d (%s)", i+1, response.Code, response.Body)
+		}
+	}
+
+	response := h.do(t, http.MethodPost, "/v1/auth/login", "", body)
+	if response.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 past the burst, got %d (%s)", response.Code, response.Body)
+	}
+
+	other := httptest.NewRequest(http.MethodPost, "/v1/auth/login", bytes.NewBufferString(body))
+	other.RemoteAddr = "198.51.100.7:4000"
+	recorder := httptest.NewRecorder()
+	h.router.ServeHTTP(recorder, other)
+	if recorder.Code != http.StatusUnauthorized {
+		t.Fatalf("another client was limited too: got %d", recorder.Code)
+	}
+}
+
+func TestRateLimiterRefillsOverTime(t *testing.T) {
+	now := time.Now()
+	limiter := newRateLimiter(1, time.Second)
+	limiter.now = func() time.Time { return now }
+
+	if !limiter.allow("a") {
+		t.Fatal("first request refused")
+	}
+	if limiter.allow("a") {
+		t.Fatal("second request allowed with an empty bucket")
+	}
+
+	now = now.Add(time.Second)
+	if !limiter.allow("a") {
+		t.Fatal("request refused after a full refill interval")
+	}
+}
+
+func TestTokenForADeletedAccountIsUnauthorized(t *testing.T) {
+	h := newHarness(t)
+	token := h.register(t, "lifter@example.com")
+
+	if response := h.do(t, http.MethodDelete, "/v1/me", token, ""); response.Code != http.StatusNoContent {
+		t.Fatalf("delete: expected 204, got %d (%s)", response.Code, response.Body)
+	}
+
+	if response := h.do(t, http.MethodPut, "/v1/backups/latest", token, validPayload); response.Code != http.StatusUnauthorized {
+		t.Fatalf("upload after delete: expected 401, got %d (%s)", response.Code, response.Body)
+	}
+}
+
+func TestUploadCapsTheDeviceLabel(t *testing.T) {
+	h := newHarness(t)
+	token := h.register(t, "lifter@example.com")
+
+	request := httptest.NewRequest(http.MethodPut, "/v1/backups/latest", bytes.NewBufferString(validPayload))
+	request.Header.Set("Authorization", "Bearer "+token)
+	request.Header.Set("X-Device-Label", strings.Repeat("é", 500))
+	recorder := httptest.NewRecorder()
+	h.router.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusCreated {
+		t.Fatalf("upload: expected 201, got %d (%s)", recorder.Code, recorder.Body)
+	}
+	label := h.backups.backups[0].DeviceLabel
+	if label == nil || len([]rune(*label)) != 60 {
+		t.Fatalf("expected a 60-rune label, got %v", label)
+	}
+}

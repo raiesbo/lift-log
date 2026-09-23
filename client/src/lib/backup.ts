@@ -47,11 +47,11 @@ export interface Backup {
 }
 
 export async function createBackup(settings: BackupSettings, favorites: string[]): Promise<Backup> {
-  const [workouts, sets, routines] = await Promise.all([
-    db.workouts.toArray(),
-    db.sets.toArray(),
-    db.routines.toArray(),
-  ])
+  // One read transaction, so a write landing between the reads can't produce a snapshot that
+  // `parseBackup` then refuses — a set without its workout, a workout without its routine.
+  const [workouts, sets, routines] = await db.transaction('r', db.workouts, db.sets, db.routines, () =>
+    Promise.all([db.workouts.toArray(), db.sets.toArray(), db.routines.toArray()]),
+  )
   return {
     format: FORMAT,
     version: VERSION,
@@ -126,7 +126,10 @@ function isWorkoutSet(value: unknown): value is WorkoutSet {
     typeof value.workoutId === 'string' &&
     typeof value.exerciseTypeId === 'string' &&
     typeof value.weight === 'number' &&
-    typeof value.reps === 'number' &&
+    Number.isFinite(value.weight) &&
+    value.weight >= 0 &&
+    Number.isInteger(value.reps) &&
+    (value.reps as number) > 0 &&
     typeof value.createdAt === 'number'
   )
 }

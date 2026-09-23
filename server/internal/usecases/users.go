@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/raiesbo/lift-log/config"
@@ -15,6 +16,13 @@ const minPasswordLength = 10
 // bcrypt refuses input longer than this, so an unbounded passphrase from a password manager
 // would otherwise reach HashPassword and come back as an unexplained 500.
 const maxPasswordBytes = 72
+
+// dummyHash is compared against on an unknown address, so a miss costs the same bcrypt round as
+// a wrong password and response time can't reveal which addresses have accounts.
+var dummyHash = sync.OnceValue(func() string {
+	hash, _ := config.HashPassword("not-a-real-password")
+	return hash
+})
 
 type UserRepository interface {
 	Create(ctx context.Context, email, emailNorm, passwordHash string) (*domain.User, error)
@@ -58,6 +66,7 @@ func (us *UsersService) Authenticate(ctx context.Context, email, password string
 	user, err := us.userRepo.FindByEmailNorm(ctx, normalizeEmail(email))
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
+			config.ValidatePassword(dummyHash(), password)
 			return nil, ErrInvalidCredentials
 		}
 		return nil, err

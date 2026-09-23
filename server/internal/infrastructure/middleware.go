@@ -2,11 +2,14 @@ package infrastructure
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/raiesbo/lift-log/internal/usecases"
 )
 
 type contextKey string
@@ -32,6 +35,17 @@ func (app *Application) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 		userId, err := app.Tokens.UserId(strings.TrimSpace(token))
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "your session has expired — sign in again")
+			return
+		}
+
+		// A token outlives the account it names — this is what turns a deleted account into a
+		// 401 the client signs out on, rather than a foreign-key 500 on the next upload.
+		if _, err := app.UsersSrv.FindById(r.Context(), userId); err != nil {
+			if errors.Is(err, usecases.ErrNotFound) {
+				writeError(w, http.StatusUnauthorized, "your session has expired — sign in again")
+				return
+			}
+			writeServiceError(w, err)
 			return
 		}
 

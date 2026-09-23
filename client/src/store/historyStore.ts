@@ -124,6 +124,8 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       for (const activity of activities) merged.set(activity.date, activity)
 
       set({ activityByDate: merged, rangeStart: start, hasMoreActivity: hasMore })
+    } catch {
+      set({ activityFailed: true })
     } finally {
       loadMoreInFlight = false
     }
@@ -193,26 +195,30 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const requestId = ++progressRequestId
     const metric: ProgressMetric = isBodyweightExercise(exerciseTypeId) ? 'reps' : 'weight'
 
-    const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).toArray()
-    if (sets.length === 0) {
-      if (requestId === progressRequestId) set({ progressTrend: [], progressMetric: metric })
-      return
+    let progressTrend: ProgressPoint[]
+    try {
+      progressTrend = await readProgressTrend(exerciseTypeId, metric)
+    } catch {
+      // Same call as `loadLastSession`: the chart is secondary, and History already says when the
+      // log itself can't be read.
+      progressTrend = []
     }
 
-    const workoutIds = [...new Set(sets.map((workoutSet) => workoutSet.workoutId))]
-    const workouts = await db.workouts.bulkGet(workoutIds)
-    const workoutsById = new Map(
-      workouts.filter((workout): workout is Workout => !!workout).map((workout) => [workout.id, workout]),
-    )
-
-    if (requestId === progressRequestId) {
-      set({
-        progressTrend: progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweight),
-        progressMetric: metric,
-      })
-    }
+    if (requestId === progressRequestId) set({ progressTrend, progressMetric: metric })
   },
 }))
+
+async function readProgressTrend(exerciseTypeId: string, metric: ProgressMetric): Promise<ProgressPoint[]> {
+  const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).toArray()
+  if (sets.length === 0) return []
+
+  const workoutIds = [...new Set(sets.map((workoutSet) => workoutSet.workoutId))]
+  const workouts = await db.workouts.bulkGet(workoutIds)
+  const workoutsById = new Map(
+    workouts.filter((workout): workout is Workout => !!workout).map((workout) => [workout.id, workout]),
+  )
+  return progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweight)
+}
 
 /**
  * Everything a day's sets feed that isn't the day itself: the heatmap and the trend charts read

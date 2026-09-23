@@ -383,6 +383,8 @@ export const es: LocaleCatalog = {
     'sync.signOut': 'Cerrar sesión',
     'sync.deleteServerCopy': 'Eliminar la copia del servidor',
     'sync.cancel': 'Cancelar',
+    'sync.snapshot': 'Copia',
+    'sync.snapshotFrom': '{when} — {device}',
     'sync.restoreWarning':
       'Esto reemplaza todo lo de este dispositivo con la copia del servidor. Haz una copia antes si este dispositivo tiene series más recientes.',
     'sync.deleteWarning':

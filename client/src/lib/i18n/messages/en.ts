@@ -263,6 +263,8 @@ export const en = {
   'sync.signOut': 'Sign out',
   'sync.deleteServerCopy': 'Delete server copy',
   'sync.cancel': 'Cancel',
+  'sync.snapshot': 'Snapshot',
+  'sync.snapshotFrom': '{when} — {device}',
   'sync.restoreWarning':
     "This replaces everything on this device with the server's copy. Back up first if this device has newer sets.",
   'sync.deleteWarning': 'This deletes every stored copy from the server. Your log stays on this device.',

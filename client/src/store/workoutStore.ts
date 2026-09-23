@@ -6,6 +6,8 @@ import { getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
 import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Routine, WorkoutSet } from '../types/workout'
 
+let lastSessionRequestId = 0
+
 function getOrCreateTodayWorkout() {
   return getOrCreateWorkoutForDate(todayISO())
 }
@@ -88,10 +90,12 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
     // Deliberately swallowed and left empty rather than reported: the last-session card is a
     // convenience beside the picker, and a second failure message for it would say the same
     // thing `todayFailed` already says, twice, on one screen.
+    const requestId = ++lastSessionRequestId
     try {
-      await readLastSession(exerciseTypeId, set)
+      const lastSession = await readLastSession(exerciseTypeId)
+      if (requestId === lastSessionRequestId) set(lastSession)
     } catch {
-      set({ lastSessionSets: [], lastSessionDate: null })
+      if (requestId === lastSessionRequestId) set({ lastSessionSets: [], lastSessionDate: null })
     }
   },
 }))
@@ -102,8 +106,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
  */
 async function readLastSession(
   exerciseTypeId: string,
-  set: (partial: Partial<WorkoutState>) => void,
-): Promise<void> {
+): Promise<Pick<WorkoutState, 'lastSessionSets' | 'lastSessionDate'>> {
   const todayWorkout = await getOrCreateTodayWorkout()
 
   /*
@@ -120,10 +123,7 @@ async function readLastSession(
     .filter((workoutSet) => workoutSet.workoutId !== todayWorkout.id)
     .first()
 
-  if (!latest) {
-    set({ lastSessionSets: [], lastSessionDate: null })
-    return
-  }
+  if (!latest) return { lastSessionSets: [], lastSessionDate: null }
 
   const [lastSessionSets, lastWorkout] = await Promise.all([
     db.sets
@@ -133,7 +133,7 @@ async function readLastSession(
       .sortBy('createdAt'),
     db.workouts.get(latest.workoutId),
   ])
-  set({ lastSessionSets, lastSessionDate: lastWorkout?.date ?? null })
+  return { lastSessionSets, lastSessionDate: lastWorkout?.date ?? null }
 }
 
 // Planning today from the Log page goes through `planStore.assignRoutine`/`unassignDate` rather

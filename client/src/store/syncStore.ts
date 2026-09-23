@@ -45,15 +45,16 @@ interface SyncState {
   session: StoredSession | null
   busy: boolean
   message: SyncMessage | null
-  /** When the server last received a snapshot, or null if it has none or hasn't been asked. */
-  lastBackupAt: string | null
+  /** The server's retained snapshots, newest first; empty if it has none or hasn't been asked. */
+  backups: api.BackupMeta[]
 
   verifySession: () => Promise<void>
   register: (email: string, password: string) => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => void
   backUpNow: () => Promise<void>
-  restoreFromServer: () => Promise<void>
+  /** Restores the newest snapshot, or the one named — older ones are the undo for a stale upload. */
+  restoreFromServer: (backupId?: string) => Promise<void>
   deleteServerCopy: () => Promise<void>
   clearMessage: () => void
 }
@@ -80,7 +81,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
     } catch (error) {
       if (error instanceof ApiError && error.isUnauthorized) {
         persist(null)
-        set({ lastBackupAt: null, message: { kind: 'error', messageKey: 'sync.sessionExpired' } })
+        set({ backups: [], message: { kind: 'error', messageKey: 'sync.sessionExpired' } })
       } else {
         set({ message: messageFor(error) })
       }
@@ -109,16 +110,15 @@ export const useSyncStore = create<SyncState>((set, get) => {
     session: api.syncConfigured() ? readSession() : null,
     busy: false,
     message: null,
-    lastBackupAt: null,
+    backups: [],
 
-    // Doubles as the "when was the last backup" fetch, so startup is one round trip, not two.
+    // Doubles as the snapshot-list fetch, so startup is one round trip, not two.
     verifySession: async () => {
       const { session } = get()
       if (session === null) return
 
       try {
-        const backups = await api.listBackups(session.token)
-        set({ lastBackupAt: backups[0]?.createdAt ?? null })
+        set({ backups: await api.listBackups(session.token) })
       } catch (error) {
         // Offline is the expected case here and must stay silent — signing a user out because
         // their gym has no reception would be the worst possible reading of this failure.
@@ -131,14 +131,20 @@ export const useSyncStore = create<SyncState>((set, get) => {
 
     signOut: () => {
       persist(null)
-      set({ lastBackupAt: null, message: null })
+      set({ backups: [], message: null })
     },
 
     backUpNow: () =>
       authenticated(async (token) => {
         const backup = await createBackup(currentBackupSettings(), currentFavorites())
         const stored = await api.uploadBackup(token, backup, deviceLabel())
-        set({ lastBackupAt: stored.createdAt })
+        // Re-listed rather than prepended: the upload pruned the oldest snapshot server-side, and a
+        // stale entry here would offer a restore that 404s.
+        try {
+          set({ backups: await api.listBackups(token) })
+        } catch {
+          set((state) => ({ backups: [stored, ...state.backups] }))
+        }
         return {
           kind: 'done',
           messageKey: 'sync.backedUp',
@@ -150,9 +156,9 @@ export const useSyncStore = create<SyncState>((set, get) => {
         }
       }),
 
-    restoreFromServer: () =>
+    restoreFromServer: (backupId) =>
       authenticated(async (token) => {
-        const stored = await api.latestBackup(token)
+        const stored = backupId === undefined ? await api.latestBackup(token) : await api.getBackup(token, backupId)
         // Round-tripping through parseBackup is the point: it applies the same validation a
         // file import gets, so a snapshot from a newer build is refused before it reaches Dexie.
         const backup = parseBackup(JSON.stringify(stored.payload))
@@ -173,7 +179,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
     deleteServerCopy: () =>
       authenticated(async (token) => {
         await api.deleteBackups(token)
-        set({ lastBackupAt: null })
+        set({ backups: [] })
         return { kind: 'done', messageKey: 'sync.serverCopyRemoved' }
       }),
 

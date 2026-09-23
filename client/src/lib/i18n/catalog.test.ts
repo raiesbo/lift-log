@@ -27,8 +27,9 @@ const SAME_IN_BOTH = new Set<MessageKey>([
   // Endonyms: the language picker names each option in its own language, in every locale.
   'locale.en',
   'locale.es',
-  // Pure structure, no words: both languages put the unit in parentheses after the term.
+  // Pure structure, no words: the unit in parentheses after the term; a snapshot's time, then its device.
   'field.withUnit',
+  'sync.snapshotFrom',
   // "Core" is the word Spanish gyms use too; translating it to "zona media" would be less clear
   // to the reader than leaving the loanword alone. "Plan" and "Reps" are likewise the words used
   // in both, and "Reps" has a nav-width budget that "Repeticiones" would blow.
