@@ -12,6 +12,7 @@ import { weightFieldLabel } from '../lib/fieldLabels'
 import { formatWorkoutDate } from '../lib/formatDate'
 import type { MessageKey } from '../lib/i18n'
 import { groupSetsByExercise } from '../lib/groupSets'
+import type { PersonalBest } from '../lib/records'
 import { READ_FAILED } from '../lib/storageError'
 import { weightStep } from '../lib/units'
 import { useFavorites } from '../store/favoritesStore'
@@ -22,6 +23,8 @@ import { useHistoryStore } from '../store/historyStore'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSetLogger } from '../hooks/useSetLogger'
 import './WorkoutDetail.css'
+
+const EMPTY_BESTS: ReadonlyMap<string, PersonalBest | null> = new Map()
 
 function WorkoutDetail() {
   const { date } = useParams<{ date: string }>()
@@ -40,9 +43,22 @@ function WorkoutDetail() {
    */
   useDocumentTitle(date && isValidISODate(date) ? formatWorkoutDate(date, locale) : t('route.notADay'))
 
-  const { dayDate, daySets, dayLoaded, dayFailed, loadDay, addDaySet, updateDaySet, removeDaySet } = useHistoryStore(
+  const {
+    dayDate,
+    daySets,
+    dayLoaded,
+    dayFailed,
+    dayPriorBests,
+    loadDay,
+    loadDayPriorBests,
+    addDaySet,
+    updateDaySet,
+    removeDaySet,
+  } = useHistoryStore(
     useShallow((state) => ({
       dayDate: state.dayDate,
+      dayPriorBests: state.dayPriorBests,
+      loadDayPriorBests: state.loadDayPriorBests,
       daySets: state.daySets,
       dayLoaded: state.dayLoaded,
       dayFailed: state.dayFailed,
@@ -91,11 +107,18 @@ function WorkoutDetail() {
     updateSet: updateDaySet,
     removeSet: removeDaySet,
     initialExerciseId: defaultExerciseId(favorites),
+    priorBests: isCurrentDay ? dayPriorBests : EMPTY_BESTS,
   })
 
   useEffect(() => {
     if (isLoggable && date) loadDay(date)
   }, [date, isLoggable, loadDay])
+
+  // After `loadDay`, which empties the map for the day it opens: declared first, this read would
+  // land in the previous day's map and be wiped.
+  useEffect(() => {
+    if (isLoggable && date) loadDayPriorBests([exerciseTypeId])
+  }, [date, isLoggable, exerciseTypeId, loadDayPriorBests])
 
   if (!isLoggable) {
     // Both title the page with what was asked for rather than a generic "Workout": a mis-tap you
@@ -265,6 +288,7 @@ function WorkoutDetail() {
                 onEditSet={handleEditSet}
                 onSelectExercise={selectAndFocus}
                 highlightId={flashedSetId}
+                priorBests={dayPriorBests}
               />
             )}
           </section>

@@ -38,6 +38,8 @@ const SAME_IN_BOTH = new Set<MessageKey>([
   'session.reps',
   // The back-link to the Plan page, which is named "Plan" in both.
   'editor.backToPlan',
+  // "PR" is what Spanish-speaking gyms say too; the spoken label beside it is translated.
+  'records.tag',
 ])
 
 /**

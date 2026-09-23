@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest'
+import type { Workout, WorkoutSet } from '../types/workout'
+import { bestOf, estimatedOneRepMax, exerciseRecords, markRecords, recordKinds, type PersonalBest } from './records'
+
+let clock = 0
+
+function set(id: string, weight: number, reps: number, exerciseTypeId = 'squat', workoutId = 'w1'): WorkoutSet {
+  return { id, workoutId, exerciseTypeId, weight, reps, createdAt: ++clock }
+}
+
+describe('estimatedOneRepMax', () => {
+  it('is the weight itself for a single', () => {
+    expect(estimatedOneRepMax(140, 1)).toBe(140)
+  })
+
+  it('follows Epley for a multi-rep set', () => {
+    expect(estimatedOneRepMax(100, 5)).toBeCloseTo(116.667, 3)
+  })
+
+  it('has no estimate past the rep ceiling or without a load', () => {
+    expect(estimatedOneRepMax(60, 13)).toBeNull()
+    expect(estimatedOneRepMax(0, 5)).toBeNull()
+  })
+})
+
+describe('recordKinds', () => {
+  const prior: PersonalBest = { weight: 100, e1rm: 110, reps: 3 }
+
+  it('credits a heavier set with both records', () => {
+    expect(recordKinds(set('a', 105, 3), prior)).toEqual(['weight', 'e1rm'])
+  })
+
+  it('credits more reps at the same weight through the estimate alone', () => {
+    expect(recordKinds(set('a', 100, 5), prior)).toEqual(['e1rm'])
+  })
+
+  it('does not credit matching the best', () => {
+    expect(recordKinds(set('a', 100, 3), prior)).toEqual([])
+  })
+
+  it('measures a bodyweight exercise in reps only', () => {
+    const pushUps: PersonalBest = { weight: 0, e1rm: 0, reps: 20 }
+    expect(recordKinds(set('a', 0, 21, 'push-up'), pushUps)).toEqual(['reps'])
+    expect(recordKinds(set('a', 10, 12, 'push-up'), pushUps)).toEqual([])
+  })
+
+  it('has nothing to beat without history', () => {
+    expect(recordKinds(set('a', 200, 1), null)).toEqual([])
+  })
+})
+
+describe('markRecords', () => {
+  it('marks nothing on the day that sets the baseline', () => {
+    expect(markRecords([set('a', 60, 5), set('b', 80, 5), set('c', 100, 5)], null).size).toBe(0)
+  })
+
+  it('marks each set that passed everything before it, including earlier sets that day', () => {
+    const prior = bestOf([set('old', 100, 5)])
+    const marks = markRecords([set('a', 102.5, 5), set('b', 102.5, 5), set('c', 105, 5)], prior)
+
+    expect([...marks.keys()]).toEqual(['a', 'c'])
+  })
+
+  it('reads the day in the order it was lifted, whatever order it arrives in', () => {
+    const prior = bestOf([set('old', 100, 5)])
+    const first = set('a', 105, 5)
+    const second = set('b', 105, 5)
+
+    expect([...markRecords([second, first], prior).keys()]).toEqual(['a'])
+  })
+})
+
+describe('exerciseRecords', () => {
+  const workouts = new Map<string, Workout>([
+    ['w1', { id: 'w1', date: '2026-03-02' }],
+    ['w2', { id: 'w2', date: '2026-03-09' }],
+  ])
+
+  it('finds each best and the day that holds it', () => {
+    const records = exerciseRecords(
+      [set('a', 120, 1, 'squat', 'w1'), set('b', 110, 5, 'squat', 'w2'), set('c', 60, 15, 'squat', 'w2')],
+      workouts,
+    )
+
+    expect(records.heaviest).toEqual({ date: '2026-03-02', weight: 120, reps: 1 })
+    expect(records.e1rm?.date).toBe('2026-03-09')
+    expect(records.e1rm?.value).toBeCloseTo(128.333, 3)
+    expect(records.mostReps).toEqual({ date: '2026-03-09', weight: 60, reps: 15 })
+  })
+
+  it('keeps the earlier day on a tie', () => {
+    const records = exerciseRecords([set('a', 100, 5, 'squat', 'w2'), set('b', 100, 5, 'squat', 'w1')], workouts)
+    expect(records.heaviest?.date).toBe('2026-03-02')
+  })
+})

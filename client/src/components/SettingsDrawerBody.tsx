@@ -4,6 +4,7 @@ import { useSettingsStore } from '../store/settingsStore'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
 import LanguageSetting from './LanguageSetting'
+import StorageSetting from './StorageSetting'
 import SyncSettings from './SyncSettings'
 import ThemeSetting from './ThemeSetting'
 import UnitSetting from './UnitSetting'
@@ -50,6 +51,7 @@ function SettingsDrawerBody() {
 
       <section>
         <h3>{t('settings.data')}</h3>
+        <StorageSetting />
         <DataSettings />
       </section>
     </>

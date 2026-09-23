@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatLoad } from '../lib/load'
+import { ensurePersistentStorage } from '../lib/persistentStorage'
+import { bestOf, recordKinds, type PersonalBest } from '../lib/records'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
 import { WRITE_FAILED } from '../lib/storageError'
 import type { MessageKey } from '../lib/i18n'
@@ -20,6 +22,8 @@ interface SetLoggerOptions {
   removeSet: (id: string) => Promise<void>
   /** Used on mount only, like any `useState` seed. */
   initialExerciseId: string
+  /** What the page's day has to beat per exercise, so a record can be spoken as well as shown. */
+  priorBests: ReadonlyMap<string, PersonalBest | null>
 }
 
 /**
@@ -31,7 +35,15 @@ interface SetLoggerOptions {
  * The caller keeps its markup, its store and anything only it has: the Log page builds its plan
  * prefill on top of `selectExercise` and the two field setters.
  */
-export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initialExerciseId }: SetLoggerOptions) {
+export function useSetLogger({
+  sets,
+  unit,
+  addSet,
+  updateSet,
+  removeSet,
+  initialExerciseId,
+  priorBests,
+}: SetLoggerOptions) {
   const [exerciseTypeId, setExerciseTypeId] = useState(initialExerciseId)
   const [weight, setWeightValue] = useState('')
   const [reps, setRepsValue] = useState('')
@@ -106,17 +118,21 @@ export function useSetLogger({ sets, unit, addSet, updateSet, removeSet, initial
     }
 
     stamp(newSetId)
+    ensurePersistentStorage()
     // The ordinal is what a lifter actually tracks mid-exercise, and it is the half of this
     // sentence that changes between otherwise identical sets.
-    const setNumber = sets.filter((entry) => entry.exerciseTypeId === exerciseTypeId).length + 1
-    announce(
-      t('log.announceLogged', {
-        exercise: exerciseName(exerciseTypeId),
-        index: setNumber,
-        load: formatLoad(exerciseTypeId, result.values.weight, unit, t('load.bodyweightTerm')),
-        reps: t('session.repCount', { count: result.values.reps }),
-      }),
-    )
+    const earlierSets = sets.filter((entry) => entry.exerciseTypeId === exerciseTypeId)
+    const logged = t('log.announceLogged', {
+      exercise: exerciseName(exerciseTypeId),
+      index: earlierSets.length + 1,
+      load: formatLoad(exerciseTypeId, result.values.weight, unit, t('load.bodyweightTerm')),
+      reps: t('session.repCount', { count: result.values.reps }),
+    })
+    // Measured the way `markRecords` marks the row, so the sentence and the tag cannot disagree.
+    const prior = priorBests.get(exerciseTypeId) ?? null
+    const isRecord =
+      prior !== null && recordKinds({ exerciseTypeId, ...result.values }, bestOf(earlierSets, prior)).length > 0
+    announce(isRecord ? `${logged} ${t('records.announce')}` : logged)
     setWeight('')
     setReps('')
   }

@@ -1,12 +1,15 @@
 import Dexie from 'dexie'
 import { create } from 'zustand'
 import { db } from '../db'
+import { readPriorBests } from '../lib/priorBests'
+import type { PersonalBest } from '../lib/records'
 import type { SetValues } from '../lib/setInput'
 import { getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
 import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Routine, WorkoutSet } from '../types/workout'
 
 let lastSessionRequestId = 0
+let priorBestsDate: string | null = null
 
 function getOrCreateTodayWorkout() {
   return getOrCreateWorkoutForDate(todayISO())
@@ -34,6 +37,12 @@ interface WorkoutState {
   todayRoutine: Routine | null
   lastSessionSets: WorkoutSet[]
   lastSessionDate: string | null
+  /**
+   * What today's sets have to beat, per exercise — see `lib/records.ts`. Filled for every exercise
+   * logged today and for the one in the form, so a record is known the moment its set lands. An
+   * exercise absent from the map shows no records, which is also what a failed read shows.
+   */
+  todayPriorBests: ReadonlyMap<string, PersonalBest | null>
   loadToday: () => Promise<void>
   /** Resolves with the new set's id, which the Log page uses to flash the row it just added. */
   addSet: (exerciseTypeId: string, values: SetValues) => Promise<string>
@@ -41,6 +50,7 @@ interface WorkoutState {
   updateSet: (id: string, values: SetValues) => Promise<void>
   removeSet: (id: string) => Promise<void>
   loadLastSession: (exerciseTypeId: string) => Promise<void>
+  loadPriorBests: (exerciseTypeIds: string[]) => Promise<void>
 }
 
 export const useWorkoutStore = create<WorkoutState>((set, get) => ({
@@ -51,6 +61,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
   todayRoutine: null,
   lastSessionSets: [],
   lastSessionDate: null,
+  todayPriorBests: new Map(),
 
   loadToday: async () => {
     try {
@@ -59,6 +70,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
       const sets = await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt')
       const routine = workout.routineId ? ((await db.routines.get(workout.routineId)) ?? null) : null
       set({ todayDate: date, todaySets: sets, todayRoutine: routine, todayLoaded: true, todayFailed: false })
+      void get().loadPriorBests(sets.map((workoutSet) => workoutSet.exerciseTypeId))
     } catch {
       // Leaves `todaySets` alone: a refresh that fails must not blank a session already on screen.
       set({ todayLoaded: true, todayFailed: true })
@@ -96,6 +108,23 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
       if (requestId === lastSessionRequestId) set(lastSession)
     } catch {
       if (requestId === lastSessionRequestId) set({ lastSessionSets: [], lastSessionDate: null })
+    }
+  },
+
+  loadPriorBests: async (exerciseTypeIds) => {
+    // Swallowed like `loadLastSession`: a record is a readout beside the log, and failing to find
+    // one must not read as failing to log.
+    const date = todayISO()
+    try {
+      const bests = await readPriorBests(exerciseTypeIds, date)
+      if (date !== todayISO()) return
+      // Merged, not replaced: the form's exercise and today's logged ones arrive by separate
+      // reads, and the later must not drop the earlier. A new day starts from nothing.
+      const carried = priorBestsDate === date ? get().todayPriorBests : []
+      priorBestsDate = date
+      set({ todayPriorBests: new Map([...carried, ...bests]) })
+    } catch {
+      // Leaves whatever is on screen: a failed refresh is not evidence that yesterday changed.
     }
   },
 }))

@@ -2,6 +2,7 @@ import type { Workout, WorkoutSet } from '../types/workout'
 import { parseISODate, toISODate } from './date'
 import type { DailyActivity } from './dailyActivity'
 import { effectiveLoad } from './load'
+import { estimatedOneRepMax } from './records'
 
 export type Granularity = 'week' | 'month'
 
@@ -44,6 +45,8 @@ export type ProgressMetric = 'weight' | 'reps'
 export interface ProgressPoint {
   date: string
   value: number
+  /** Best estimated one-rep max that day, weighted exercises only. Absent on a day of only high-rep sets. */
+  e1rm?: number
 }
 
 /** Best set per day, by `metric`. `sets` is expected to be a single exercise's history. */
@@ -65,4 +68,18 @@ export function progressSeries(
   return [...maxByDate.entries()]
     .map(([date, value]) => ({ date, value }))
     .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Best estimated one-rep max per day. Days with no set in the estimate's rep range are absent. */
+export function oneRepMaxSeries(sets: WorkoutSet[], workoutsById: Map<string, Workout>): Map<string, number> {
+  const maxByDate = new Map<string, number>()
+
+  for (const workoutSet of sets) {
+    const workout = workoutsById.get(workoutSet.workoutId)
+    const estimate = estimatedOneRepMax(workoutSet.weight, workoutSet.reps)
+    if (!workout || estimate === null) continue
+    maxByDate.set(workout.date, Math.max(maxByDate.get(workout.date) ?? 0, estimate))
+  }
+
+  return maxByDate
 }

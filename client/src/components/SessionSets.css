@@ -359,3 +359,27 @@ button.set-value-edit:focus-visible {
     transition: none;
   }
 }
+
+/*
+ * The record mark. A filled signal chip in the equipment badge's voice: yellow here is state — the
+ * row beat everything before it — which is the palette law's own assignment for the colour, and
+ * the same fill the stamp gives the index while a set is new. It sits before the remove button
+ * so the row's control column stays aligned down the group.
+ */
+.record-tag {
+  flex: none;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-family: var(--condensed);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.exercise-group-fold .record-tag {
+  align-self: center;
+}

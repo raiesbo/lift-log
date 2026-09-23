@@ -5,8 +5,10 @@ import ExerciseOptions from './ExerciseOptions'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { defaultExerciseId } from '../lib/exerciseCatalog'
 import { formatShortDate } from '../lib/formatDate'
+import { formatLoad } from '../lib/load'
+import type { ExerciseRecords } from '../lib/records'
 import { bucketActivityByPeriod } from '../lib/trends'
-import { formatNumber, toDisplayWeight } from '../lib/units'
+import { formatNumber, formatWeight, toDisplayWeight, type WeightUnit } from '../lib/units'
 import { useFavorites } from '../store/favoritesStore'
 import { useHistoryStore } from '../store/historyStore'
 import { useExerciseName, useLocale, useT } from '../store/localeStore'
@@ -66,6 +68,65 @@ function SeriesTable({ caption, valueHeading, rows }: { caption: string; valueHe
   )
 }
 
+/**
+ * The exercise's all-time bests, above the chart that shows how they were reached. A weighted
+ * exercise is summarised by the heaviest set and the best estimate; a bodyweight one by its most
+ * reps, since that is the figure its chart plots. Each names its day, because "when" is the half of
+ * a record a chart makes you hover for.
+ */
+function RecordsSummary({
+  exerciseTypeId,
+  records,
+  isReps,
+  unit,
+}: {
+  exerciseTypeId: string
+  records: ExerciseRecords
+  isReps: boolean
+  unit: WeightUnit
+}) {
+  const t = useT()
+  const locale = useLocale()
+  const bodyweightTerm = t('load.bodyweightTerm')
+  const setFigure = (weight: number, reps: number) =>
+    `${formatLoad(exerciseTypeId, weight, unit, bodyweightTerm)} × ${reps}`
+
+  return (
+    <dl className="trend-records">
+      {isReps
+        ? records.mostReps && (
+            <div>
+              <dt className="stencil">{t('records.mostReps')}</dt>
+              <dd>
+                <span className="trend-record-value">{setFigure(records.mostReps.weight, records.mostReps.reps)}</span>
+                <span className="trend-record-date">{formatShortDate(records.mostReps.date, locale)}</span>
+              </dd>
+            </div>
+          )
+        : records.heaviest && (
+            <div>
+              <dt className="stencil">{t('records.heaviest')}</dt>
+              <dd>
+                <span className="trend-record-value">{setFigure(records.heaviest.weight, records.heaviest.reps)}</span>
+                <span className="trend-record-date">{formatShortDate(records.heaviest.date, locale)}</span>
+              </dd>
+            </div>
+          )}
+      {!isReps && records.e1rm && (
+        <div>
+          <dt className="stencil">{t('records.e1rm')}</dt>
+          <dd>
+            <span className="trend-record-value">{formatWeight(records.e1rm.value, unit)}</span>
+            <span className="trend-record-date">
+              {setFigure(records.e1rm.weight, records.e1rm.reps)} · {formatShortDate(records.e1rm.date, locale)}
+            </span>
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
 interface TrendChartsProps {
   activityByDate: Map<string, DailyActivity>
 }
@@ -106,10 +167,11 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
 
   const favorites = useFavorites()
   const [exerciseTypeId, setExerciseTypeId] = useState(defaultExerciseId(favorites))
-  const { progressTrend, progressMetric, loadProgressTrend } = useHistoryStore(
+  const { progressTrend, progressMetric, progressRecords, loadProgressTrend } = useHistoryStore(
     useShallow((state) => ({
       progressTrend: state.progressTrend,
       progressMetric: state.progressMetric,
+      progressRecords: state.progressRecords,
       loadProgressTrend: state.loadProgressTrend,
     })),
   )
@@ -123,13 +185,35 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
 
   const isReps = progressMetric === 'reps'
   const progressTitle = isReps ? t('trends.maxReps') : t('trends.maxWeight')
+  // Converted here, like `weeklyTrend`: the store holds kilograms whatever the reader has chosen.
+  const progressData = useMemo(
+    () =>
+      isReps
+        ? progressTrend
+        : progressTrend.map((point) => ({
+            ...point,
+            value: toDisplayWeight(point.value, unit),
+            e1rm: point.e1rm === undefined ? undefined : toDisplayWeight(point.e1rm, unit),
+          })),
+    [progressTrend, isReps, unit],
+  )
+  const hasEstimate = !isReps && progressData.some((point) => point.e1rm !== undefined)
   const progressRows = useMemo(
     () =>
-      progressTrend.map((point) => ({
+      progressData.map((point) => ({
         label: formatShortDate(point.date, locale),
         value: isReps ? t('session.repCount', { count: point.value }) : `${formatNumber(point.value)}${unit}`,
       })),
-    [progressTrend, isReps, unit, t, locale],
+    [progressData, isReps, unit, t, locale],
+  )
+  const e1rmRows = useMemo(
+    () =>
+      progressData.flatMap((point) =>
+        point.e1rm === undefined
+          ? []
+          : [{ label: formatShortDate(point.date, locale), value: `${formatNumber(point.e1rm)}${unit}` }],
+      ),
+    [progressData, unit, locale],
   )
 
   return (
@@ -198,15 +282,25 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
           <p className="trend-empty">{t('trends.noSets')}</p>
         ) : (
           <>
+            {progressRecords && (
+              <RecordsSummary exerciseTypeId={exerciseTypeId} records={progressRecords} isReps={isReps} unit={unit} />
+            )}
             <SeriesTable
               caption={t('trends.perDayCaption', { metric: progressTitle, exercise: exerciseName(exerciseTypeId) })}
               valueHeading={progressTitle}
               rows={progressRows}
             />
+            {hasEstimate && (
+              <SeriesTable
+                caption={t('trends.perDayCaption', { metric: t('records.e1rm'), exercise: exerciseName(exerciseTypeId) })}
+                valueHeading={t('records.e1rm')}
+                rows={e1rmRows}
+              />
+            )}
             {/* The picture, restating the table above it — see `SeriesTable`. */}
             <div aria-hidden="true">
               <ResponsiveContainer width="100%" height={180}>
-                <LineChart data={progressTrend}>
+                <LineChart data={progressData}>
                   <CartesianGrid stroke="var(--rule)" vertical={false} />
                   <XAxis dataKey="date" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
                   <YAxis width={40} allowDecimals={!isReps} tick={AXIS_TICK} axisLine={false} tickLine={false} />
@@ -215,11 +309,26 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
                     labelStyle={TOOLTIP_LABEL_STYLE}
                     itemStyle={{ color: 'var(--ink-2)' }}
                     labelFormatter={shortDate}
-                    formatter={(value) => [
-                      isReps ? t('session.repCount', { count: Number(value) }) : `${value}${unit}`,
-                      progressTitle,
+                    formatter={(value, name) => [
+                      isReps ? t('session.repCount', { count: Number(value) }) : `${formatNumber(Number(value))}${unit}`,
+                      name === 'e1rm' ? t('records.e1rm') : progressTitle,
                     ]}
                   />
+                  {/* Under the best-set line, quieter and broken, because it is an estimate drawn
+                      from the sets rather than a weight anyone lifted. */}
+                  {hasEstimate && (
+                    <Line
+                      type="monotone"
+                      dataKey="e1rm"
+                      stroke="var(--ink-3)"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 3"
+                      dot={false}
+                      activeDot={{ r: 3, fill: 'var(--ink-3)', stroke: 'none' }}
+                      connectNulls
+                      isAnimationActive={ANIMATE}
+                    />
+                  )}
                   <Line
                     type="monotone"
                     dataKey="value"
@@ -232,6 +341,14 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
                   />
                 </LineChart>
               </ResponsiveContainer>
+              {hasEstimate && (
+                <p className="trend-legend">
+                  <span className="trend-legend-key is-best" />
+                  {t('records.legendBest')}
+                  <span className="trend-legend-key is-estimate" />
+                  {t('records.e1rm')}
+                </p>
+              )}
             </div>
           </>
         )}

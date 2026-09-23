@@ -199,6 +199,14 @@ export const es: LocaleCatalog = {
     'trends.perDayCaption': '{metric} por día, {exercise}',
     'trends.workoutCount': { one: '{count} entreno', other: '{count} entrenos' },
 
+    'records.tag': 'PR',
+    'records.tagLabel': 'Récord personal',
+    'records.announce': 'Récord personal.',
+    'records.heaviest': 'Serie más pesada',
+    'records.e1rm': '1RM estimado',
+    'records.mostReps': 'Más reps',
+    'records.legendBest': 'Mejor serie',
+
 
     'session.setCount': { one: '{count} serie', other: '{count} series' },
     'session.repCount': { one: '{count} repetición', other: '{count} repeticiones' },
@@ -358,6 +366,13 @@ export const es: LocaleCatalog = {
     'data.clearWarning': 'Esto elimina para siempre todos los entrenamientos y series de este dispositivo.',
     'data.hint':
       'El archivo de copia es tuyo, lo guardes donde lo guardes. Expórtalo de vez en cuando, o después de una sesión grande.',
+
+    'storage.persisted': 'Este navegador se ha comprometido a conservar tu registro. No lo borrará para liberar espacio.',
+    'storage.bestEffort':
+      'Este navegador puede borrar tu registro si el dispositivo se queda sin espacio. Pídele que lo conserve, y exporta una copia de todos modos.',
+    'storage.request': 'Conservar mi registro',
+    'storage.refused':
+      'El navegador lo ha rechazado por ahora. Instalar Lift Log en la pantalla de inicio suele cambiar su respuesta; mientras tanto, un archivo de copia es tu seguro.',
 
     'sync.email': 'Correo',
     'sync.password': 'Contraseña',

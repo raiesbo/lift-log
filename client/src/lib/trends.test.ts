@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Workout, WorkoutSet } from '../types/workout'
 import type { DailyActivity } from './dailyActivity'
-import { bucketActivityByPeriod, progressSeries } from './trends'
+import { bucketActivityByPeriod, oneRepMaxSeries, progressSeries } from './trends'
 
 function workout(id: string, date: string): Workout {
   return { id, date }
@@ -96,5 +96,22 @@ describe('bucketActivityByPeriod', () => {
     const points = bucketActivityByPeriod([activity('2026-04-01', 25), activity('2026-03-02', 100)], 'month')
 
     expect(points.map((point) => point.periodStart)).toEqual(['2026-03-01', '2026-04-01'])
+  })
+})
+
+describe('oneRepMaxSeries', () => {
+  const workouts = new Map([
+    ['w1', { id: 'w1', date: '2026-03-02' }],
+    ['w2', { id: 'w2', date: '2026-03-09' }],
+  ])
+
+  it('takes the best estimate per day and skips days with none in range', () => {
+    const sets = [
+      set('a', 'w1', 'squat', 100, 5),
+      set('b', 'w1', 'squat', 120, 1),
+      set('c', 'w2', 'squat', 50, 20),
+    ]
+
+    expect([...oneRepMaxSeries(sets, workouts).entries()]).toEqual([['2026-03-02', 120]])
   })
 })

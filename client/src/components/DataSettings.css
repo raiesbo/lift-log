@@ -8,3 +8,16 @@
   display: flex;
   gap: var(--space-2);
 }
+
+/* Stands above the backup actions, set off by space rather than a rule: it is the same subject. */
+.storage-setting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.storage-setting .setting-hint {
+  margin: 0;
+}

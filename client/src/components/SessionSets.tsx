@@ -3,6 +3,7 @@ import { equipmentKeyFor, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { weightFieldLabel } from '../lib/fieldLabels'
+import { markRecords, type PersonalBest } from '../lib/records'
 import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
 import { useExerciseName, useT } from '../store/localeStore'
@@ -121,6 +122,21 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
   )
 }
 
+/**
+ * A set that beat everything before it. Filled signal, because a record is state — the one fact
+ * about this row the lifter did not already know when they typed it. The abbreviation is hidden
+ * from a screen reader, which would spell it out letter by letter, in favour of the phrase.
+ */
+function RecordTag() {
+  const t = useT()
+  return (
+    <span className="record-tag">
+      <span aria-hidden="true">{t('records.tag')}</span>
+      <span className="sr-only">{t('records.tagLabel')}</span>
+    </span>
+  )
+}
+
 /** The set a finished exercise is remembered by: heaviest, and on a tie the longest. */
 function topSet(sets: WorkoutSet[]): WorkoutSet {
   return sets.reduce((best, candidate) =>
@@ -149,6 +165,11 @@ interface SessionSetsProps {
    * inferring it from a single logged set would fold a group the moment it opened.
    */
   completedExerciseIds?: string[]
+  /**
+   * What each exercise had to beat on earlier days, which marks the sets that did. An exercise
+   * absent from the map, or mapped to `null`, is marked nowhere — see `markRecords`.
+   */
+  priorBests?: ReadonlyMap<string, PersonalBest | null>
 }
 
 function SessionSets({
@@ -158,6 +179,7 @@ function SessionSets({
   onSelectExercise,
   highlightId,
   completedExerciseIds,
+  priorBests,
 }: SessionSetsProps) {
   const t = useT()
   const exerciseName = useExerciseName()
@@ -208,6 +230,7 @@ function SessionSets({
           const foldable = completed.has(group.exerciseTypeId)
           const open = !foldable || expandedIds.has(group.exerciseTypeId) || holdsHighlight
           const best = foldable ? topSet(group.sets) : null
+          const records = markRecords(group.sets, priorBests?.get(group.exerciseTypeId) ?? null)
 
           return (
           <article key={group.exerciseTypeId} className="exercise-group">
@@ -251,6 +274,8 @@ function SessionSets({
                   · {t('session.topSet', { load: formatLoad(group.exerciseTypeId, best.weight, unit, bodyweightTerm) })}{' '}
                   × {best.reps}
                 </span>
+                {/* A folded group must not hide that it holds a record. */}
+                {records.size > 0 && <RecordTag />}
                 <ChevronRightIcon />
               </button>
             )}
@@ -308,6 +333,8 @@ function SessionSets({
                             {label} × {workoutSet.reps}
                           </span>
                         )}
+
+                        {records.has(workoutSet.id) && <RecordTag />}
 
                         {onRemoveSet && (
                           <button

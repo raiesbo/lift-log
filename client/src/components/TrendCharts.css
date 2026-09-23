@@ -28,3 +28,55 @@
   font-size: var(--text-sm);
   padding: var(--space-4) 0;
 }
+
+/* Two figures side by side on a phone, the value in the ink and its provenance under it. */
+.trend-records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.trend-records dt {
+  color: var(--ink-3);
+  font-size: var(--text-micro);
+}
+
+.trend-records dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.trend-record-value {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-record-date {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.trend-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.trend-legend-key {
+  width: var(--space-4);
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.trend-legend-key.is-estimate {
+  margin-left: var(--space-2);
+  border-top: 1.5px dashed var(--ink-3);
+}

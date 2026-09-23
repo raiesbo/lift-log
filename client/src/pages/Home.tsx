@@ -43,6 +43,8 @@ function Home() {
     updateSet,
     removeSet,
     loadLastSession,
+    todayPriorBests,
+    loadPriorBests,
   } = useWorkoutStore(
     useShallow((state) => ({
       todaySets: state.todaySets,
@@ -56,6 +58,8 @@ function Home() {
       updateSet: state.updateSet,
       removeSet: state.removeSet,
       loadLastSession: state.loadLastSession,
+      todayPriorBests: state.todayPriorBests,
+      loadPriorBests: state.loadPriorBests,
     })),
   )
   const unit = useSettingsStore((state) => state.unit)
@@ -116,6 +120,7 @@ function Home() {
     removeSet,
     initialExerciseId:
       requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : defaultExerciseId(favorites),
+    priorBests: todayPriorBests,
   })
 
   /*
@@ -152,6 +157,12 @@ function Home() {
     loadLastSession(exerciseTypeId)
   }, [exerciseTypeId, loadLastSession])
 
+  // The exercise in the form, before its first set today: the set that turns out to be a record is
+  // marked as it lands rather than a read later.
+  useEffect(() => {
+    loadPriorBests([exerciseTypeId])
+  }, [exerciseTypeId, loadPriorBests])
+
   useEffect(() => {
     function reloadIfDayChanged() {
       if (document.visibilityState !== 'visible') return
@@ -159,11 +170,12 @@ function Home() {
       loadToday()
       loadPlan()
       loadLastSession(exerciseTypeId)
+      loadPriorBests([exerciseTypeId])
     }
 
     document.addEventListener('visibilitychange', reloadIfDayChanged)
     return () => document.removeEventListener('visibilitychange', reloadIfDayChanged)
-  }, [exerciseTypeId, loadToday, loadPlan, loadLastSession])
+  }, [exerciseTypeId, loadToday, loadPlan, loadLastSession, loadPriorBests])
 
   /*
    * Having seeded the selection, drop the key — left in the URL it would start disagreeing with the
@@ -353,6 +365,7 @@ function Home() {
                 onSelectExercise={selectAndFocus}
                 highlightId={flashedSetId}
                 completedExerciseIds={completedExerciseIds}
+                priorBests={todayPriorBests}
               />
             )}
           </section>

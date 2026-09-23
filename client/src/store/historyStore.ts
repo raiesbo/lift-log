@@ -3,8 +3,10 @@ import { db } from '../db'
 import { addDays, addMonths, toISODate } from '../lib/date'
 import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
+import { readPriorBests } from '../lib/priorBests'
+import { exerciseRecords, type ExerciseRecords, type PersonalBest } from '../lib/records'
 import type { SetValues } from '../lib/setInput'
-import { progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
+import { oneRepMaxSeries, progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
 import { findWorkoutByDate, pruneWorkoutDayIfEmpty, todayISO } from '../lib/workoutDay'
 import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Workout, WorkoutSet } from '../types/workout'
@@ -60,6 +62,9 @@ interface HistoryState {
   dayLoaded: boolean
   /** And this separates both from "couldn't read" — see `workoutStore.todayFailed`. */
   dayFailed: boolean
+  /** What this day's sets had to beat — `workoutStore.todayPriorBests` for the day on screen. */
+  dayPriorBests: ReadonlyMap<string, PersonalBest | null>
+  loadDayPriorBests: (exerciseTypeIds: string[]) => Promise<void>
   loadDay: (date: string) => Promise<void>
   /** Resolves with the new set's id so the day page can flash the row, exactly as the Log page does. */
   addDaySet: (exerciseTypeId: string, values: SetValues) => Promise<string | undefined>
@@ -69,6 +74,8 @@ interface HistoryState {
   progressTrend: ProgressPoint[]
   /** Which metric `progressTrend` holds — the chart's title and units follow it. */
   progressMetric: ProgressMetric
+  /** All-time bests for the exercise `progressTrend` is showing; `null` when it has no sets. */
+  progressRecords: ExerciseRecords | null
   loadProgressTrend: (exerciseTypeId: string) => Promise<void>
 }
 
@@ -135,10 +142,23 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   daySets: [],
   dayLoaded: false,
   dayFailed: false,
+  dayPriorBests: new Map(),
+
+  loadDayPriorBests: async (exerciseTypeIds) => {
+    const date = get().dayDate
+    if (!date) return
+    try {
+      const bests = await readPriorBests(exerciseTypeIds, date)
+      // Guarded like `addDaySet`: an answer for the day that was open must not mark the one that is.
+      set((state) => (state.dayDate === date ? { dayPriorBests: new Map([...state.dayPriorBests, ...bests]) } : {}))
+    } catch {
+      // Swallowed for the reason `workoutStore.loadPriorBests` gives.
+    }
+  },
 
   loadDay: async (date) => {
     const requestId = ++dayRequestId
-    set({ dayDate: date, daySets: [], dayLoaded: false, dayFailed: false })
+    set({ dayDate: date, daySets: [], dayLoaded: false, dayFailed: false, dayPriorBests: new Map() })
 
     try {
       const workout = await findWorkoutByDate(date)
@@ -146,6 +166,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
       if (requestId !== dayRequestId) return
 
       set({ daySets: sets, dayLoaded: true })
+      void get().loadDayPriorBests(sets.map((workoutSet) => workoutSet.exerciseTypeId))
     } catch {
       if (requestId !== dayRequestId) return
       set({ dayLoaded: true, dayFailed: true })
@@ -190,34 +211,43 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 
   progressTrend: [],
   progressMetric: 'weight',
+  progressRecords: null,
 
   loadProgressTrend: async (exerciseTypeId) => {
     const requestId = ++progressRequestId
     const metric: ProgressMetric = isBodyweightExercise(exerciseTypeId) ? 'reps' : 'weight'
 
-    let progressTrend: ProgressPoint[]
+    let progress: Pick<HistoryState, 'progressTrend' | 'progressRecords'>
     try {
-      progressTrend = await readProgressTrend(exerciseTypeId, metric)
+      progress = await readProgressTrend(exerciseTypeId, metric)
     } catch {
       // Same call as `loadLastSession`: the chart is secondary, and History already says when the
       // log itself can't be read.
-      progressTrend = []
+      progress = { progressTrend: [], progressRecords: null }
     }
 
-    if (requestId === progressRequestId) set({ progressTrend, progressMetric: metric })
+    if (requestId === progressRequestId) set({ ...progress, progressMetric: metric })
   },
 }))
 
-async function readProgressTrend(exerciseTypeId: string, metric: ProgressMetric): Promise<ProgressPoint[]> {
+async function readProgressTrend(
+  exerciseTypeId: string,
+  metric: ProgressMetric,
+): Promise<Pick<HistoryState, 'progressTrend' | 'progressRecords'>> {
   const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).toArray()
-  if (sets.length === 0) return []
+  if (sets.length === 0) return { progressTrend: [], progressRecords: null }
 
   const workoutIds = [...new Set(sets.map((workoutSet) => workoutSet.workoutId))]
   const workouts = await db.workouts.bulkGet(workoutIds)
   const workoutsById = new Map(
     workouts.filter((workout): workout is Workout => !!workout).map((workout) => [workout.id, workout]),
   )
-  return progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweight)
+  const series = progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweight)
+  if (metric === 'weight') {
+    const e1rmByDate = oneRepMaxSeries(sets, workoutsById)
+    for (const point of series) point.e1rm = e1rmByDate.get(point.date)
+  }
+  return { progressTrend: series, progressRecords: exerciseRecords(sets, workoutsById) }
 }
 
 /**

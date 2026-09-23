@@ -89,6 +89,14 @@ export const en = {
   'trends.perDayCaption': '{metric} per day, {exercise}',
   'trends.workoutCount': { one: '{count} workout', other: '{count} workouts' },
 
+  'records.tag': 'PR',
+  'records.tagLabel': 'Personal record',
+  'records.announce': 'Personal record.',
+  'records.heaviest': 'Heaviest set',
+  'records.e1rm': 'Est. 1-rep max',
+  'records.mostReps': 'Most reps',
+  'records.legendBest': 'Best set',
+
 
   'session.setCount': { one: '{count} set', other: '{count} sets' },
   /* Passed in as `{reps}` by the caller: a bare count read "by 1 reps". */
@@ -239,6 +247,13 @@ export const en = {
   'data.importWarning': 'Importing replaces everything currently logged. Export first if unsure.',
   'data.clearWarning': 'This permanently deletes every workout and set on this device.',
   'data.hint': 'A backup file is yours to keep, wherever you put it. Export now and then, or after a big session.',
+
+  'storage.persisted': "This browser has agreed to keep your log. It won't clear it to free up space.",
+  'storage.bestEffort':
+    'This browser may clear your log if the device runs low on space. Ask it to keep it, and export a backup either way.',
+  'storage.request': 'Keep my log',
+  'storage.refused':
+    'The browser declined for now. Installing Lift Log to your home screen usually changes its answer — until then, a backup file is your safeguard.',
 
   'sync.email': 'Email',
   'sync.password': 'Password',
