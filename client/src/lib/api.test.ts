@@ -11,6 +11,7 @@ const backup: Backup = {
   workouts: [],
   sets: [],
   routines: [],
+  customExercises: [],
 }
 
 function respondWith(status: number, body?: unknown): typeof fetch {

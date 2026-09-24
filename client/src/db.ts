@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { ROUTINE_TEMPLATES } from './data/routineTemplates'
-import type { Routine, Workout, WorkoutSet } from './types/workout'
+import type { CustomExercise, Routine, Workout, WorkoutSet } from './types/workout'
 
 /**
  * Writes the routines the app ships with. **Exactly once per database** — `populate` on a fresh
@@ -28,6 +28,7 @@ class LiftLogDB extends Dexie {
   workouts!: EntityTable<Workout, 'id'>
   sets!: EntityTable<WorkoutSet, 'id'>
   routines!: EntityTable<Routine, 'id'>
+  customExercises!: EntityTable<CustomExercise, 'id'>
 
   constructor() {
     super('lift-log')
@@ -89,6 +90,14 @@ class LiftLogDB extends Dexie {
       workouts: 'id, &date, routineId',
       sets: 'id, workoutId, exerciseTypeId, createdAt, [exerciseTypeId+createdAt]',
       routines: 'id',
+    })
+
+    // A new table and nothing else: no existing row changes meaning, so there is no `.upgrade()`.
+    this.version(7).stores({
+      workouts: 'id, &date, routineId',
+      sets: 'id, workoutId, exerciseTypeId, createdAt, [exerciseTypeId+createdAt]',
+      routines: 'id',
+      customExercises: 'id',
     })
 
     this.on('populate', (tx) => seedStarterRoutines(tx.table<Routine, string>('routines')))

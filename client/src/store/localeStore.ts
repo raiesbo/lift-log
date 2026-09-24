@@ -27,9 +27,16 @@ interface LocaleState {
   t: TFunction
   exerciseName: (id: string) => string
   setLocale: (locale: Locale) => Promise<void>
+  /**
+   * A new `exerciseName` over the same catalog, for when the lifter's own exercises change. The
+   * function reads the registry at call time, so it would already return the new name — but only
+   * a new identity re-renders, and re-memoises, the components that printed the old one.
+   */
+  rebindExerciseNames: () => void
 }
 
 function bind(locale: Locale, catalog: LocaleCatalog) {
+  boundCatalog = catalog
   return {
     locale,
     t: makeT(locale, catalog),
@@ -37,8 +44,15 @@ function bind(locale: Locale, catalog: LocaleCatalog) {
   }
 }
 
+let boundCatalog: LocaleCatalog = EN_CATALOG
+
 export const useLocaleStore = create<LocaleState>((set) => ({
   ...bind('en', EN_CATALOG),
+
+  rebindExerciseNames: () => {
+    const catalog = boundCatalog
+    set({ exerciseName: (id: string) => exerciseName(id, catalog) })
+  },
 
   /** The user's explicit choice, so this is the one path that writes to storage. */
   setLocale: async (requested) => {

@@ -1,28 +1,28 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import CustomExercises from '../components/CustomExercises'
 import ExerciseImage from '../components/ExerciseImage'
 import { ChevronRightIcon } from '../components/icons'
-import { EXERCISE_CATALOG } from '../data/exercises'
 import { equipmentKey, favoriteExercises, getExercise, groupExercisesByMuscle, muscleKey } from '../lib/exerciseCatalog'
 import type { ExerciseType, MuscleGroup } from '../types/workout'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useAllExercises } from '../store/customExerciseStore'
 import { useFavorites, useFavoritesStore } from '../store/favoritesStore'
 import { useExerciseName, useT } from '../store/localeStore'
 import './Exercises.css'
-
-const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
 
 /*
  * Where the two desktop tracks divide. Split on the number of *movements* rather than on the
  * number of groups: the groups are one line each until you open one, and once one is open its
  * exercises are the whole height of the track. Legs alone is a fifth of the catalog.
  */
-const CATALOG_TRACKS = (() => {
-  const half = EXERCISE_CATALOG.length / 2
+function splitIntoTracks(exercises: readonly ExerciseType[]) {
+  const groups = [...groupExercisesByMuscle(exercises).entries()]
+  const half = exercises.length / 2
   let running = 0
-  const cut = CATALOG_GROUPS.findIndex(([, exercises]) => (running += exercises.length) >= half)
-  return [CATALOG_GROUPS.slice(0, cut + 1), CATALOG_GROUPS.slice(cut + 1)]
-})()
+  const cut = groups.findIndex(([, group]) => (running += group.length) >= half)
+  return [groups.slice(0, cut + 1), groups.slice(cut + 1)]
+}
 
 /*
  * The mark is a sibling of the link, never a child: the whole card is an `<a>`, and interactive
@@ -69,6 +69,8 @@ function Exercises() {
   const t = useT()
   const favorites = useFavorites()
   const favorited = favoriteExercises(favorites)
+  const exercises = useAllExercises()
+  const tracks = useMemo(() => splitIntoTracks(exercises), [exercises])
 
   useDocumentTitle(t('route.exercises'))
 
@@ -127,11 +129,11 @@ function Exercises() {
     <main className="page" id="main">
       <header className="page-head">
         <h1>{t('exercises.title')}</h1>
-        <p>{t('exercises.intro', { count: EXERCISE_CATALOG.length })}</p>
+        <p>{t('exercises.intro', { count: exercises.length })}</p>
       </header>
 
       <div className="page-columns exercise-library-columns">
-        {CATALOG_TRACKS.map((track, index) => (
+        {tracks.map((track, index) => (
           <div className="page-column" key={index}>
             {/* First in track 1, so it is also first in the DOM — `.page-column` is `display:
                 contents` below `wide`, and that order is the order a phone reads the page in. */}
@@ -161,7 +163,11 @@ function Exercises() {
               </details>
             )}
 
-            {track.map(([group, exercises]) => (
+            {/* After Favorites and before the shelves: the lifter's own sit between their
+                shortcuts and the catalog, which is also where they are made. */}
+            {index === 0 && <CustomExercises />}
+
+            {track.map(([group, groupExercises]) => (
               <details
                 key={group}
                 className="placard exercise-library-group"
@@ -171,12 +177,12 @@ function Exercises() {
                 <summary className="exercise-library-summary">
                   <ChevronRightIcon size={16} />
                   <h2>{t(muscleKey(group))}</h2>
-                  <span className="exercise-library-count">{exercises.length}</span>
+                  <span className="exercise-library-count">{groupExercises.length}</span>
                 </summary>
 
                 {builtGroups.has(group) && (
                   <ul className="exercise-library-grid">
-                    {exercises.map((exercise) => (
+                    {groupExercises.map((exercise) => (
                       <ExerciseLibraryCard key={exercise.id} exercise={exercise} />
                     ))}
                   </ul>

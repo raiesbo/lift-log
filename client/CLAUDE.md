@@ -739,6 +739,30 @@ the value is the user's own choice rather than an inferred recency, and it carri
   the groups' lazy build too: a closed `<details>` still holds its children and every card inlines a
   drawing.
 
+## Custom exercises
+
+The lifter's own exercises (`CustomExercise`, same shape as a catalog entry plus `createdAt`) live in the
+`customExercises` Dexie table, because sets reference them and they have to be backed up and restored in the same
+transaction as those sets.
+
+- **The catalog lookups stay synchronous.** `getExercise`, `isBodyweightExercise` and everything built on them are
+  pure and called from load math, records and the volume split, so `lib/exerciseCatalog.ts` keeps a registry
+  (`registerCustomExercises`) that `customExerciseStore` fills at boot — `main.tsx` awaits it beside
+  `initLocale`, so the first frame's pickers already hold them — and rewrites on every change. Nothing else may
+  write the registry. Lists come from `useAllExercises()` (catalog first, then custom by creation), never from
+  `EXERCISE_CATALOG` directly, or a custom exercise vanishes from that surface.
+- **A change rebinds `localeStore.exerciseName`.** The function already reads the registry at call time; the new
+  identity is what re-renders and re-memoises the components that printed the old name.
+- **Ids are `custom-<uuid>`.** The prefix keeps one from ever colliding with a catalog id — lookups consult the
+  catalog first, so a collision would silently shadow the lifter's exercise. The backup parser enforces it.
+- **Delete is refused while any set references it**; those sets would read as "Unknown exercise" forever, and
+  deleting history with it is not on offer. Routine entries are stripped in the same transaction instead.
+- **Equipment can't cross the bodyweight boundary once sets exist** — a logged weight means total load on one side
+  and added load on the other, so the switch would re-read every set already logged. Any other edit is a label.
+- **Backup format 3 only when the file carries custom exercises.** A v2 build would restore their sets, drop the
+  exercises and lose them for good on its next export; a file without any is still written as 2 so older builds keep
+  accepting it. `clearAllData` clears them with the log.
+
 ## Records
 
 A set is a record (`src/lib/records.ts`) when it beats **every set of that exercise on earlier days and every

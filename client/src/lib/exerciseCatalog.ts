@@ -1,13 +1,47 @@
 import { EXERCISE_ART_IMAGES } from '../assets/exercises/art/index'
 import { FALLBACK_ART, UNKNOWN_ART, type ExerciseArt } from '../assets/exercises/fallback'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import type { Equipment, ExerciseType, MuscleGroup } from '../types/workout'
+import type { CustomExercise, Equipment, ExerciseType, MuscleGroup } from '../types/workout'
 import type { LocaleCatalog, MessageKey } from './i18n'
 
-const EXERCISES_BY_ID = new Map(EXERCISE_CATALOG.map((exercise) => [exercise.id, exercise]))
+const CATALOG_BY_ID = new Map(EXERCISE_CATALOG.map((exercise) => [exercise.id, exercise]))
+
+/**
+ * Prefixes every custom exercise id, so one can never collide with a catalog id — those are
+ * human-readable words, and a later build adding `'landmine-press'` must not shadow a lifter's own.
+ */
+export const CUSTOM_EXERCISE_PREFIX = 'custom-'
+
+/*
+ * The lifter's own exercises, as a synchronous registry beside the static catalog. Every lookup in
+ * this module — and the load math, the records and the volume split that call them — is synchronous
+ * and pure, and asking each to await Dexie would ripple through half the app. So Dexie stays the
+ * source of truth and this is its cache: `customExerciseStore` fills it before the first render and
+ * rewrites it on every change. Nothing else may call `registerCustomExercises`.
+ */
+let customById = new Map<string, CustomExercise>()
+let everyExercise: readonly ExerciseType[] = EXERCISE_CATALOG
+
+export function registerCustomExercises(exercises: readonly CustomExercise[]): void {
+  customById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
+  everyExercise = [...EXERCISE_CATALOG, ...exercises]
+}
+
+/** The catalog, then the lifter's own in the order they were added. */
+export function allExercises(): readonly ExerciseType[] {
+  return everyExercise
+}
 
 export function getExercise(id: string): ExerciseType | undefined {
-  return EXERCISES_BY_ID.get(id)
+  return CATALOG_BY_ID.get(id) ?? customById.get(id)
+}
+
+export function isCustomExercise(id: string): boolean {
+  return customById.has(id)
+}
+
+export function isCatalogExercise(id: string): boolean {
+  return CATALOG_BY_ID.has(id)
 }
 
 /**
@@ -62,6 +96,14 @@ export const EQUIPMENT: Equipment[] = [
 
 export const MUSCLE_GROUPS: MuscleGroup[] = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'full-body']
 
+export function isMuscleGroup(value: unknown): value is MuscleGroup {
+  return MUSCLE_GROUPS.includes(value as MuscleGroup)
+}
+
+export function isEquipment(value: unknown): value is Equipment {
+  return EQUIPMENT.includes(value as Equipment)
+}
+
 /* No cast: the template literal is a union of literals, so adding equipment without its catalog
  * label is a build error. */
 export function equipmentKey(equipment: Equipment): MessageKey {
@@ -78,9 +120,9 @@ export function equipmentKeyFor(id: string): MessageKey | null {
   return equipment ? equipmentKey(equipment) : null
 }
 
-export function groupExercisesByMuscle() {
-  const groups = new Map<MuscleGroup, typeof EXERCISE_CATALOG>()
-  for (const exercise of EXERCISE_CATALOG) {
+export function groupExercisesByMuscle(exercises: readonly ExerciseType[] = allExercises()) {
+  const groups = new Map<MuscleGroup, ExerciseType[]>()
+  for (const exercise of exercises) {
     const group = groups.get(exercise.muscleGroup) ?? []
     group.push(exercise)
     groups.set(exercise.muscleGroup, group)
@@ -94,7 +136,7 @@ export function groupExercisesByMuscle() {
  * has never heard of, which is why nothing validates the stored list.
  */
 export function favoriteExercises(favorites: ReadonlySet<string>): ExerciseType[] {
-  return EXERCISE_CATALOG.filter((exercise) => favorites.has(exercise.id))
+  return allExercises().filter((exercise) => favorites.has(exercise.id))
 }
 
 /**
@@ -102,5 +144,5 @@ export function favoriteExercises(favorites: ReadonlySet<string>): ExerciseType[
  * order and drops an unknown id, the same way `favoriteExercises` does.
  */
 export function defaultExerciseId(favorites: ReadonlySet<string>): string {
-  return EXERCISE_CATALOG.find((exercise) => favorites.has(exercise.id))?.id ?? EXERCISE_CATALOG[0].id
+  return allExercises().find((exercise) => favorites.has(exercise.id))?.id ?? EXERCISE_CATALOG[0].id
 }

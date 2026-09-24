@@ -1,6 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { EXERCISE_CATALOG } from '../data/exercises'
-import { defaultExerciseId, favoriteExercises } from './exerciseCatalog'
+import type { CustomExercise } from '../types/workout'
+import {
+  allExercises,
+  defaultExerciseId,
+  favoriteExercises,
+  getExercise,
+  groupExercisesByMuscle,
+  isBodyweightExercise,
+  isCustomExercise,
+  registerCustomExercises,
+} from './exerciseCatalog'
 
 describe('favoriteExercises', () => {
   it('returns catalog order, not the order they were starred', () => {
@@ -34,5 +44,54 @@ describe('defaultExerciseId', () => {
 
   it('ignores an id the catalog has never heard of', () => {
     expect(defaultExerciseId(new Set(['zercher-hold']))).toBe(EXERCISE_CATALOG[0].id)
+  })
+})
+
+describe('the custom exercise registry', () => {
+  const pausedBench: CustomExercise = {
+    id: 'custom-paused-bench',
+    name: 'Paused Bench',
+    muscleGroup: 'chest',
+    equipment: 'barbell',
+    createdAt: 1,
+  }
+  const ringPushUp: CustomExercise = {
+    id: 'custom-ring-push-up',
+    name: 'Ring Push Up',
+    muscleGroup: 'chest',
+    equipment: 'bodyweight',
+    createdAt: 2,
+  }
+
+  afterEach(() => registerCustomExercises([]))
+
+  it('makes a registered exercise readable by every lookup', () => {
+    registerCustomExercises([pausedBench, ringPushUp])
+
+    expect(getExercise(pausedBench.id)).toEqual(pausedBench)
+    expect(isCustomExercise(pausedBench.id)).toBe(true)
+    expect(isBodyweightExercise(ringPushUp.id)).toBe(true)
+  })
+
+  it('lists them after the catalog, inside their muscle group', () => {
+    registerCustomExercises([pausedBench])
+
+    expect(allExercises().at(-1)).toEqual(pausedBench)
+    expect(groupExercisesByMuscle().get('chest')?.at(-1)).toEqual(pausedBench)
+  })
+
+  it('lets one be a favorite and a picker default', () => {
+    registerCustomExercises([pausedBench])
+
+    expect(favoriteExercises(new Set([pausedBench.id]))).toEqual([pausedBench])
+    expect(defaultExerciseId(new Set([pausedBench.id]))).toBe(pausedBench.id)
+  })
+
+  it('forgets one that is no longer registered', () => {
+    registerCustomExercises([pausedBench])
+    registerCustomExercises([])
+
+    expect(getExercise(pausedBench.id)).toBeUndefined()
+    expect(isCustomExercise(pausedBench.id)).toBe(false)
   })
 })

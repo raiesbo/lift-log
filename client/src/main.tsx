@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
+import { loadCustomExercises } from './store/customExerciseStore.ts'
 import { initLocale } from './store/localeStore.ts'
 import { getInitialTheme } from './store/themeStore.ts'
 import './index.css'
@@ -42,5 +43,6 @@ function boot() {
 
 // Waits on the catalog for the reason the theme is applied above: a Spanish device must not paint
 // an English frame first. Both arms boot, and that is the point — the store is already seeded with
-// the English catalog, so a rejected load renders the app in English rather than not at all.
-void initLocale().then(boot, boot)
+// the English catalog, so a rejected load renders the app in English rather than not at all. The
+// lifter's own exercises are read alongside for the same reason, and fail soft the same way.
+void Promise.all([initLocale(), loadCustomExercises()]).then(boot, boot)

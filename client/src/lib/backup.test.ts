@@ -55,7 +55,7 @@ describe('parseBackup', () => {
   })
 
   it('rejects a backup from a newer version', () => {
-    expect(() => parseBackup(serialize({ version: 3 }))).toThrow('That backup was made by a newer version')
+    expect(() => parseBackup(serialize({ version: 4 }))).toThrow('That backup was made by a newer version')
   })
 
   it.each([
@@ -238,6 +238,42 @@ describe('parseBackup', () => {
       expect(parseBackup(serialize({ settings: { bodyweight: 80, unit: 'stone' } })).settings).not.toHaveProperty(
         'unit',
       )
+    })
+  })
+
+  describe('custom exercises', () => {
+    const custom = {
+      id: 'custom-1',
+      name: 'Paused Bench',
+      muscleGroup: 'chest',
+      equipment: 'barbell',
+      createdAt: 1,
+    }
+
+    it('reads a file written before them as having none', () => {
+      expect(parseBackup(serialize({})).customExercises).toEqual([])
+    })
+
+    it('carries them from a version 3 file', () => {
+      expect(parseBackup(serialize({ version: 3, customExercises: [custom] })).customExercises).toEqual([custom])
+    })
+
+    it('refuses one that could shadow a catalog exercise', () => {
+      expect(() => parseBackup(serialize({ customExercises: [{ ...custom, id: 'bench-press' }] }))).toThrow(
+        'malformed custom exercises',
+      )
+    })
+
+    it('refuses an unknown muscle group or equipment, or a blank name', () => {
+      for (const bad of [{ muscleGroup: 'neck' }, { equipment: 'trebuchet' }, { name: '  ' }]) {
+        expect(() => parseBackup(serialize({ customExercises: [{ ...custom, ...bad }] }))).toThrow(
+          'malformed custom exercises',
+        )
+      }
+    })
+
+    it('refuses a repeated id', () => {
+      expect(() => parseBackup(serialize({ customExercises: [custom, custom] }))).toThrow('same id')
     })
   })
 

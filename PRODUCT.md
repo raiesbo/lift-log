@@ -83,7 +83,10 @@ Lift Log makes optional — the difference is not whether a server exists, but w
   The whole interface translates, including the exercise catalog, muscle groups and equipment; dates
   follow the chosen language, weights keep a period decimal separator in both. No account, no network,
   and nothing about the log changes — switching language rewrites nothing.
-- Backup export / validate / restore / clear (format version 2).
+- **Custom exercises.** A lifter can add their own — name, muscle group, equipment — from the library page, and
+  it joins every picker, routine, chart and backup like a catalog entry. Its name is shown as typed in every
+  language. It can be renamed at any time, but not deleted while sets reference it.
+- Backup export / validate / restore / clear (format version 2, or 3 when the file carries custom exercises).
 - Optional account (email + password) with manual backup to and restore from a server. Uploads replace the
   server's copy; the five most recent are kept so an overwrite from a stale device can be undone. Absent from
   the build entirely when no server is configured.

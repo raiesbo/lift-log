@@ -23,6 +23,15 @@ export interface ExerciseType {
 }
 
 /**
+ * An exercise the lifter added. The same shape as a catalog entry, so everything that reads one
+ * reads the other — but stored in Dexie, because sets reference it and it has to travel with them.
+ * Its `name` is shown as typed in every language: it is the lifter's word, not ours to translate.
+ */
+export interface CustomExercise extends ExerciseType {
+  createdAt: number
+}
+
+/**
  * One prescribed set. Both fields are optional, so `{}` is a real value meaning "a set, numbers
  * unspecified" — which is what a routine saying only "three sets of squats" prescribes.
  */

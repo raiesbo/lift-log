@@ -19,8 +19,8 @@ source of truth, and the app never needs the network to work.
 
 - **Log a set** — exercise, weight and reps — against the calendar day you lifted it. Mistyped it? Tap the
   number and fix it in place. Forgot to log yesterday? Open that day from the calendar and enter it.
-- **Pick from a catalog of 83 exercises**, each with a schematic drawing so near-identical names are
-  distinguishable at a glance, plus a reference library grouped by muscle.
+- **Pick from a catalog of exercises**, each with a schematic drawing so near-identical names are
+  distinguishable at a glance, plus a reference library grouped by muscle — or add your own.
 - **Plan a day from a routine** — a reusable, ordered list of exercises, each able to prescribe its sets, with
   reps and a weight per set so 12/10/8 is as easy to write as 3×5. Assign one to a date and it becomes that
   day's checklist, counting off the sets you log against it and prefilling the log form from the next set, so a

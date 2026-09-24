@@ -149,11 +149,41 @@ export const en = {
 
   'exercises.title': 'Exercises',
   'exercises.intro':
-    '{count} movements you can log, grouped by what they train. Pick one to load it, or mark a favorite to pin it to the top of every picker.',
+    '{count} movements you can log, grouped by what they train. Pick one to load it, mark a favorite to pin it to the top of every picker, or add your own.',
   'exercises.favorites': 'Favorites',
   'exercises.favorite': 'Favorite: {exercise}',
   'exercises.favorited': 'Added to favorites: {exercise}',
   'exercises.unfavorited': 'Removed from favorites: {exercise}',
+
+  'customExercises.title': 'Your exercises',
+  'customExercises.empty':
+    "Missing a movement? Add it here and it joins every picker, your routines and your history like any other — under the name you give it.",
+  'customExercises.add': 'Add an exercise',
+  'customExercises.name': 'Name',
+  'customExercises.muscle': 'Muscle group',
+  'customExercises.equipment': 'Equipment',
+  'customExercises.bodyweightHint':
+    'Bodyweight means the weight you log is added load, like a vest or a plate — your bodyweight is counted for you.',
+  'customExercises.create': 'Add exercise',
+  'customExercises.save': 'Save',
+  'customExercises.cancel': 'Cancel',
+  'customExercises.delete': 'Delete',
+  'customExercises.edit': 'Edit {exercise}',
+  'customExercises.remove': 'Delete {exercise}',
+  'customExercises.added': 'Added {exercise}. It is in every exercise picker now.',
+  'customExercises.saved': 'Saved {exercise}.',
+  'customExercises.removed': 'Deleted {exercise}.',
+  'customExercises.inUse': {
+    one: "{exercise} has {count} logged set, so it can't be deleted — that set would lose its name. Rename it instead, or remove the set first.",
+    other:
+      "{exercise} has {count} logged sets, so it can't be deleted — those sets would lose their name. Rename it instead, or remove the sets first.",
+  },
+  'customExercises.nameRequired': 'Give it a name.',
+  'customExercises.nameTooLong': 'Keep the name to 60 characters or fewer.',
+  'customExercises.duplicateName': 'You already have an exercise with that name.',
+  'customExercises.gone': 'That exercise no longer exists on this device.',
+  'customExercises.bodyweightLocked':
+    "It can't switch to or from Bodyweight once sets are logged: the weights already logged would change meaning.",
 
   'plan.title': 'Plan',
   'plan.intro': "Days you've committed to, and the routines you build them from.",
@@ -344,6 +374,8 @@ export const en = {
   'backup.badSets': 'That backup has malformed set records.',
   'backup.badRoutines': 'That backup has malformed routine records.',
   'backup.badFavorites': 'That backup has a malformed favorites list.',
+  'backup.badCustomExercises': 'That backup has malformed custom exercises.',
+  'backup.duplicateCustomExerciseId': 'That backup has more than one custom exercise with the same id.',
   'backup.duplicateDate': 'That backup has more than one workout on the same day.',
   'backup.duplicateWorkoutId': 'That backup has more than one workout with the same id.',
   'backup.duplicateSetId': 'That backup has more than one set with the same id.',

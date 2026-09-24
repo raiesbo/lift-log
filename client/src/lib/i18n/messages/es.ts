@@ -259,11 +259,40 @@ export const es: LocaleCatalog = {
 
     'exercises.title': 'Ejercicios',
     'exercises.intro':
-      '{count} movimientos que puedes registrar, agrupados por lo que trabajan. Elige uno para cargarlo o márcalo como favorito para fijarlo al principio de cada lista.',
+      '{count} movimientos que puedes registrar, agrupados por lo que trabajan. Elige uno para cargarlo, márcalo como favorito para fijarlo al principio de cada lista o añade los tuyos.',
     'exercises.favorites': 'Favoritos',
     'exercises.favorite': 'Marcar como favorito: {exercise}',
     'exercises.favorited': 'Añadido a favoritos: {exercise}',
     'exercises.unfavorited': 'Eliminado de favoritos: {exercise}',
+    'customExercises.title': 'Tus ejercicios',
+    'customExercises.empty':
+      '¿Falta algún movimiento? Añádelo aquí y aparecerá en cada lista, en tus rutinas y en tu historial como cualquier otro, con el nombre que le pongas.',
+    'customExercises.add': 'Añadir un ejercicio',
+    'customExercises.name': 'Nombre',
+    'customExercises.muscle': 'Grupo muscular',
+    'customExercises.equipment': 'Material',
+    'customExercises.bodyweightHint':
+      'Peso corporal significa que el peso que registras es carga añadida, como un chaleco o un disco: tu peso corporal se cuenta solo.',
+    'customExercises.create': 'Añadir ejercicio',
+    'customExercises.save': 'Guardar',
+    'customExercises.cancel': 'Cancelar',
+    'customExercises.delete': 'Eliminar',
+    'customExercises.edit': 'Editar {exercise}',
+    'customExercises.remove': 'Eliminar {exercise}',
+    'customExercises.added': 'Añadido {exercise}. Ya aparece en todas las listas de ejercicios.',
+    'customExercises.saved': 'Guardado {exercise}.',
+    'customExercises.removed': 'Eliminado {exercise}.',
+    'customExercises.inUse': {
+      one: '{exercise} tiene {count} serie registrada, así que no se puede eliminar: esa serie perdería su nombre. Cámbiale el nombre o elimina antes la serie.',
+      other:
+        '{exercise} tiene {count} series registradas, así que no se puede eliminar: esas series perderían su nombre. Cámbiale el nombre o elimina antes las series.',
+    },
+    'customExercises.nameRequired': 'Ponle un nombre.',
+    'customExercises.nameTooLong': 'El nombre no puede pasar de 60 caracteres.',
+    'customExercises.duplicateName': 'Ya tienes un ejercicio con ese nombre.',
+    'customExercises.gone': 'Ese ejercicio ya no existe en este dispositivo.',
+    'customExercises.bodyweightLocked':
+      'No puede pasar a peso corporal ni dejar de serlo una vez registradas series: los pesos ya registrados cambiarían de significado.',
 
     'plan.title': 'Plan',
     'plan.intro': 'Los días a los que te has comprometido, y las rutinas con las que los construyes.',
@@ -466,6 +495,8 @@ export const es: LocaleCatalog = {
     'backup.badSets': 'Esa copia tiene registros de series mal formados.',
     'backup.badRoutines': 'Esa copia tiene registros de rutinas mal formados.',
     'backup.badFavorites': 'Esa copia tiene una lista de favoritos mal formada.',
+    'backup.badCustomExercises': 'Esa copia tiene ejercicios propios con formato incorrecto.',
+    'backup.duplicateCustomExerciseId': 'Esa copia tiene más de un ejercicio propio con el mismo id.',
     'backup.duplicateDate': 'Esa copia tiene más de un entrenamiento en el mismo día.',
     'backup.duplicateWorkoutId': 'Esa copia tiene más de un entrenamiento con el mismo id.',
     'backup.duplicateSetId': 'Esa copia tiene más de una serie con el mismo id.',

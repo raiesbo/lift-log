@@ -1,6 +1,7 @@
 import { db } from '../db'
 import { parseBodyweightLog, type BodyweightEntry } from './bodyweight'
-import type { Routine, Workout, WorkoutSet } from '../types/workout'
+import { CUSTOM_EXERCISE_PREFIX, isEquipment, isMuscleGroup } from './exerciseCatalog'
+import type { CustomExercise, Routine, Workout, WorkoutSet } from '../types/workout'
 import type { MessageKey } from './i18n'
 import { toISODate } from './date'
 import { isWeightUnit, type WeightUnit } from './units'
@@ -8,7 +9,15 @@ import { isWeightUnit, type WeightUnit } from './units'
 const FORMAT = 'lift-log-backup'
 // 2 since routines arrived: a v1 build's `isWorkout` would accept a workout carrying `routineId`
 // and write it into a database with no `routines` table, so the gate has to refuse it.
-const VERSION = 2
+//
+// 3 when the file carries custom exercises, and *only* then. A v2 build would restore the sets that
+// reference them, drop the exercises themselves, and on its next export lose them for good — the
+// "reads the data wrongly" a bump exists for. A file without any is still written as 2, so a device
+// on an older build keeps accepting every backup that it can read correctly.
+const BASE_VERSION = 2
+const CUSTOM_EXERCISES_VERSION = 3
+// The newest this build can read.
+const READABLE_VERSION = CUSTOM_EXERCISES_VERSION
 
 /**
  * Settings that change how stored sets are interpreted or read. Bodyweight is part of the backup
@@ -40,6 +49,8 @@ export interface Backup {
   sets: WorkoutSet[]
   /** Non-optional unlike `settings`: a restore replaces everything, so an absent field means none existed. */
   routines: Routine[]
+  /** Non-optional like `routines`, and for the same reason. Absent from a file written before them. */
+  customExercises: CustomExercise[]
   settings?: BackupSettings
   /**
    * Favorited catalog ids. Top-level rather than inside `BackupSettings`, whose discriminator is
@@ -57,16 +68,19 @@ export interface Backup {
 export async function createBackup(settings: BackupSettings, favorites: string[]): Promise<Backup> {
   // One read transaction, so a write landing between the reads can't produce a snapshot that
   // `parseBackup` then refuses — a set without its workout, a workout without its routine.
-  const [workouts, sets, routines] = await db.transaction('r', db.workouts, db.sets, db.routines, () =>
-    Promise.all([db.workouts.toArray(), db.sets.toArray(), db.routines.toArray()]),
+  const [workouts, sets, routines, customExercises] = await db.transaction(
+    'r',
+    [db.workouts, db.sets, db.routines, db.customExercises],
+    () => Promise.all([db.workouts.toArray(), db.sets.toArray(), db.routines.toArray(), db.customExercises.toArray()]),
   )
   return {
     format: FORMAT,
-    version: VERSION,
+    version: customExercises.length > 0 ? CUSTOM_EXERCISES_VERSION : BASE_VERSION,
     exportedAt: new Date().toISOString(),
     workouts,
     sets,
     routines,
+    customExercises,
     settings,
     favorites,
   }
@@ -142,6 +156,19 @@ function isWorkoutSet(value: unknown): value is WorkoutSet {
   )
 }
 
+function isCustomExercise(value: unknown): value is CustomExercise {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    value.id.startsWith(CUSTOM_EXERCISE_PREFIX) &&
+    typeof value.name === 'string' &&
+    value.name.trim() !== '' &&
+    isMuscleGroup(value.muscleGroup) &&
+    isEquipment(value.equipment) &&
+    typeof value.createdAt === 'number'
+  )
+}
+
 /** `messageKey` is what the user is shown; extending `Error` keeps it printable by anything that
  *  catches broadly. */
 export class BackupError extends Error {
@@ -169,7 +196,7 @@ export function parseBackup(raw: string): Backup {
   if (!isRecord(parsed) || parsed.format !== FORMAT) {
     throw new BackupError("That doesn't look like a Lift Log backup.", 'backup.notABackup')
   }
-  if (typeof parsed.version !== 'number' || parsed.version > VERSION) {
+  if (typeof parsed.version !== 'number' || parsed.version > READABLE_VERSION) {
     throw new BackupError('That backup was made by a newer version of Lift Log.', 'backup.newerVersion')
   }
   if (!Array.isArray(parsed.workouts) || !parsed.workouts.every(isWorkout)) {
@@ -182,6 +209,16 @@ export function parseBackup(raw: string): Backup {
   const routines = parsed.routines === undefined ? [] : parsed.routines
   if (!Array.isArray(routines) || !routines.every(isRoutine)) {
     throw new BackupError('That backup has malformed routine records.', 'backup.badRoutines')
+  }
+
+  // Absent, not just empty — a file written before them. The prefix check is what keeps a restored
+  // entry from shadowing a catalog exercise, since lookups consult the catalog first.
+  const customExercises = parsed.customExercises === undefined ? [] : parsed.customExercises
+  if (!Array.isArray(customExercises) || !customExercises.every(isCustomExercise)) {
+    throw new BackupError('That backup has malformed custom exercises.', 'backup.badCustomExercises')
+  }
+  if (new Set(customExercises.map((exercise) => exercise.id)).size !== customExercises.length) {
+    throw new BackupError('That backup has more than one custom exercise with the same id.', 'backup.duplicateCustomExerciseId')
   }
 
   // Absent leaves the device's own list alone, so it can't be defaulted to `[]` here.
@@ -228,6 +265,7 @@ export function parseBackup(raw: string): Backup {
     workouts: parsed.workouts,
     sets: parsed.sets,
     routines,
+    customExercises,
     settings: parseSettings(parsed.settings),
     // Ids are deliberately unchecked against the catalog, like `exerciseTypeId`: one this build has
     // never heard of simply doesn't render, and dropping it would lose a favorite on a round trip
@@ -251,19 +289,23 @@ function parseSettings(value: unknown): BackupSettings | undefined {
 
 /** Replaces all stored data with the backup's contents. */
 export async function restoreBackup(backup: Backup): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
-    await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear()])
+  await db.transaction('rw', [db.workouts, db.sets, db.routines, db.customExercises], async () => {
+    await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear(), db.customExercises.clear()])
     await Promise.all([
       db.workouts.bulkAdd(backup.workouts),
       db.sets.bulkAdd(backup.sets),
       db.routines.bulkAdd(backup.routines),
+      db.customExercises.bulkAdd(backup.customExercises),
     ])
   })
 }
 
-/** Clears the log, not the device: favorites, bodyweight and the unit are preferences and survive. */
+/**
+ * Clears the log, not the device: favorites, bodyweight and the unit are preferences and survive.
+ * The lifter's own exercises go with the log — they exist to be logged against.
+ */
 export async function clearAllData(): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
-    await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear()])
+  await db.transaction('rw', [db.workouts, db.sets, db.routines, db.customExercises], async () => {
+    await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear(), db.customExercises.clear()])
   })
 }

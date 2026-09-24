@@ -1,11 +1,9 @@
+import { useMemo } from 'react'
 import type { ExerciseType } from '../types/workout'
 import { equipmentKey, favoriteExercises, groupExercisesByMuscle, muscleKey } from '../lib/exerciseCatalog'
+import { useAllExercises } from '../store/customExerciseStore'
 import { useFavorites } from '../store/favoritesStore'
 import { useExerciseName, useT } from '../store/localeStore'
-
-// The catalog is a static module-level array, so the grouping is computed once here rather than
-// re-memoised in every component that renders the list.
-const CATALOG_GROUPS = [...groupExercisesByMuscle().entries()]
 
 /*
  * Only browsers with customizable select can style *part* of an option's text, which is what the
@@ -23,6 +21,10 @@ function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
   const t = useT()
   const exerciseName = useExerciseName()
   const favorites = useFavorites()
+  // The lifter's own exercises join their muscle's group after the catalog's, so browsing by muscle
+  // stays complete; the list only changes when one is added, edited or removed.
+  const exercises = useAllExercises()
+  const groups = useMemo(() => [...groupExercisesByMuscle(exercises).entries()], [exercises])
 
   function options(exercises: ExerciseType[], keyPrefix = '') {
     return exercises.map((exercise) => {
@@ -55,7 +57,7 @@ function ExerciseOptions({ exclude }: ExerciseOptionsProps) {
         <optgroup label={t('exercises.favorites')}>{options(favorited, 'favorite-')}</optgroup>
       )}
 
-      {CATALOG_GROUPS.map(([group, exercises]) => {
+      {groups.map(([group, exercises]) => {
         // An emptied optgroup would still render its label.
         const visible = exclude ? exercises.filter((exercise) => !exclude.has(exercise.id)) : exercises
         if (visible.length === 0) return null

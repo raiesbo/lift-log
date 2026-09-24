@@ -1,0 +1,116 @@
+.custom-exercises-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-5);
+}
+
+.custom-exercises-body .setting-hint {
+  margin: 0;
+}
+
+.custom-exercise-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.custom-exercise-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-12);
+}
+
+.custom-exercise-list li + li {
+  border-top: 1px solid var(--rule-row);
+}
+
+.custom-exercise-list li.is-editing {
+  display: block;
+  padding-block: var(--space-3);
+}
+
+/* The row is the way into the Log page with this exercise loaded, as a library card is. */
+.custom-exercise-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--space-10);
+  padding-inline: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.custom-exercise-link:hover {
+  background: var(--placard-raised);
+}
+
+.custom-exercise-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.custom-exercise-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.custom-exercise-name {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-exercise-meta {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+.custom-exercise-confirm {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.custom-exercise-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.custom-exercise-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.custom-exercise-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.custom-exercise-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.custom-exercise-actions .btn.is-primary {
+  flex: 1;
+}
+
+.custom-exercises-add {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
