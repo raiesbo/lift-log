@@ -241,6 +241,32 @@ describe('parseBackup', () => {
     })
   })
 
+  describe('bodyweight log', () => {
+    it('carries the weigh-ins, sorted and cleaned', () => {
+      const settings = parseBackup(
+        serialize({
+          settings: {
+            bodyweight: 79,
+            bodyweightLog: [
+              { date: '2026-04-01', weight: 79 },
+              { date: '2026-03-01', weight: 81 },
+              { date: 'not-a-date', weight: 80 },
+            ],
+          },
+        }),
+      ).settings
+
+      expect(settings?.bodyweightLog).toEqual([
+        { date: '2026-03-01', weight: 81 },
+        { date: '2026-04-01', weight: 79 },
+      ])
+    })
+
+    it('omits the log from a file that predates it, so the restore falls back to the single value', () => {
+      expect(parseBackup(serialize({ settings: { bodyweight: 80 } })).settings).not.toHaveProperty('bodyweightLog')
+    })
+  })
+
   describe('favorites', () => {
     it('leaves favorites absent when the backup has none, so a restore keeps the device list', () => {
       expect(parseBackup(serialize({})).favorites).toBeUndefined()

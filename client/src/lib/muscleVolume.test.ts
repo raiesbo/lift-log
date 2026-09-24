@@ -17,7 +17,7 @@ describe('computeDailyActivity muscle attribution', () => {
     const [activity] = computeDailyActivity(
       [workout('w1', '2026-03-02')],
       [set('s1', 'w1', 'bench-press', 100, 5), set('s2', 'w1', 'squat', 120, 5), set('s3', 'w1', 'incline-bench-press', 80, 5)],
-      null,
+      [],
     )
 
     expect(activity.volumeByMuscle).toEqual({ chest: 900, legs: 600 })
@@ -28,7 +28,7 @@ describe('computeDailyActivity muscle attribution', () => {
     const [activity] = computeDailyActivity(
       [workout('w1', '2026-03-02')],
       [set('s1', 'w1', 'bench-press', 100, 5), set('s2', 'w1', 'exercise-from-a-newer-build', 60, 10)],
-      null,
+      [],
     )
 
     expect(activity.volumeByMuscle).toEqual({ chest: 500 })
@@ -36,13 +36,13 @@ describe('computeDailyActivity muscle attribution', () => {
   })
 
   it('keeps a group trained at zero volume, so an unweighted bodyweight day is not erased', () => {
-    const [activity] = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], null)
+    const [activity] = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], [])
 
     expect(activity.volumeByMuscle).toEqual({ chest: 0 })
   })
 
   it('folds bodyweight into the attributed volume', () => {
-    const [activity] = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], 80)
+    const [activity] = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], [{ date: '2026-03-02', weight: 80 }])
 
     expect(activity.volumeByMuscle).toEqual({ chest: 1600 })
   })
@@ -67,7 +67,7 @@ describe('muscleVolumeBreakdown', () => {
       set('s3', 'w2', 'deadlift', 100, 5),
       set('s4', 'w3', 'bench-press', 100, 50),
     ],
-    null,
+    [],
   )
 
   function trained(activities: Parameters<typeof muscleVolumeBreakdown>[0], since: string) {
@@ -97,7 +97,7 @@ describe('muscleVolumeBreakdown', () => {
   })
 
   it('sorts untrained groups below a group trained for no load, since the zeros mean opposite things', () => {
-    const bodyweightOnly = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], null)
+    const bodyweightOnly = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], [])
     const slices = muscleVolumeBreakdown(bodyweightOnly, '2026-03-01')
 
     expect(slices[0]).toMatchObject({ muscleGroup: 'chest', volume: 0, trained: true })
@@ -122,7 +122,7 @@ describe('muscleVolumeBreakdown', () => {
     const tied = computeDailyActivity(
       [workout('w1', '2026-03-02')],
       [set('s1', 'w1', 'squat', 50, 10), set('s2', 'w1', 'overhead-press', 50, 10)],
-      null,
+      [],
     )
 
     const labeller = (labels: Record<string, string>) => (group: MuscleGroup) => labels[group] ?? group
@@ -138,7 +138,7 @@ describe('muscleVolumeBreakdown', () => {
   })
 
   it('reports zero shares rather than NaN when the window carried no load', () => {
-    const bodyweightOnly = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], null)
+    const bodyweightOnly = computeDailyActivity([workout('w1', '2026-03-02')], [set('s1', 'w1', 'push-up', 0, 20)], [])
     const [slice] = muscleVolumeBreakdown(bodyweightOnly, '2026-03-01')
 
     expect(slice).toMatchObject({ muscleGroup: 'chest', volume: 0, share: 0 })

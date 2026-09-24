@@ -25,7 +25,10 @@ source of truth, and the app never needs the network to work.
   reps and a weight per set so 12/10/8 is as easy to write as 3×5. Assign one to a date and it becomes that
   day's checklist, counting off the sets you log against it and prefilling the log form from the next set, so a
   planned set is one tap.
-- **Look back** — a calendar heatmap, per-day detail you can still edit, and trend charts of your best set per day.
+- **Look back** — a calendar heatmap, per-day detail you can still edit, and trend charts of your best set per day
+  with an estimated one-rep max. A set that beats everything before it is marked as a personal record.
+- **Rest between sets** with a timer that starts when you log, and keeps the screen awake while it runs.
+- **Track bodyweight** as a dated log, so bodyweight exercises count at what you weighed that day.
 - **Train in kg or lb** — a display setting, not a migration. The log is stored once and read in whichever unit
   you pick, so switching back and forth costs nothing.
 - **Own your data** — export the whole log to a backup file, restore it, or wipe it, with no account involved.

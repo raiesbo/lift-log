@@ -23,6 +23,8 @@ import './History.css'
  * rather than a new one, and a spinner would be a flash in a place that has none.
  */
 const TrendCharts = lazy(() => import('../components/TrendCharts'))
+// Split for the same reason: it draws with the same library.
+const BodyweightLog = lazy(() => import('../components/BodyweightLog'))
 
 function currentMonth() {
   const now = new Date()
@@ -50,14 +52,14 @@ function History() {
         loadMoreActivity: state.loadMoreActivity,
       })),
     )
-  const bodyweight = useSettingsStore((state) => state.bodyweight)
+  const bodyweightLog = useSettingsStore((state) => state.bodyweightLog)
   const [viewed, setViewed] = useState(currentMonth)
 
-  // Volume is derived from the bodyweight setting, and the settings drawer opens *over* this
-  // page without unmounting it — so this has to refetch reactively, not on remount.
+  // Volume is derived from the bodyweight log, which the settings drawer and this page's own
+  // weigh-in form both write *over* a live page — so this has to refetch reactively, not on remount.
   useEffect(() => {
     loadRecentActivity()
-  }, [loadRecentActivity, bodyweight])
+  }, [loadRecentActivity, bodyweightLog])
 
   const hasActivity = activityByDate.size > 0
   const today = currentMonth()
@@ -146,6 +148,12 @@ function History() {
               </div>
             )}
           </div>
+
+          {/* Last on a phone, where the columns stack: it is the one reading here that is not
+              about the lifting. Rendered on an empty log too — a weigh-in needs no workout. */}
+          <Suspense fallback={null}>
+            <BodyweightLog />
+          </Suspense>
         </div>
       </div>
     </main>

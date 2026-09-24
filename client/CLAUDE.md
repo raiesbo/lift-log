@@ -298,9 +298,14 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
     thousands grouping in `formatVolume`: a grouped `1.234kg` reads as 1.234 to half the world, on a
     figure sized for arm's length. If comma *input* is ever wanted, the shape is a `normalizeDecimal()`
     accepting both separators on the way **in**, at `validateSetInput` only.
-- The bodyweight setting is a single current value applied retroactively to all history — there's no
-  per-date bodyweight tracking. Analytics read it via `useSettingsStore.getState()` at compute time rather
-  than subscribing, so callers must refetch when it changes.
+- **Bodyweight is a dated log** (`settingsStore.bodyweightLog`, one weigh-in per day, in `localStorage` beside
+  favorites), and a set's bodyweight is `bodyweightOn(log, workout.date)` from `src/lib/bodyweight.ts`: the latest
+  weigh-in on or before that day, and the *first* weigh-in for any day before it. That fallback is what made the
+  migration free — the old single setting became the first entry, dated the day it migrated, so every past set
+  computes to exactly the volume it did before. `settingsStore.bodyweight` is the latest entry, derived, kept only
+  for "your bodyweight today". Analytics read the log via `useSettingsStore.getState()` at compute time rather than
+  subscribing, so callers must refetch when it changes (History keys its reload on `bodyweightLog`). The backup
+  carries both `bodyweightLog` and the latest `bodyweight` — the latter is all a pre-log build can read.
 - `getOrCreateWorkoutForDate()` in `src/lib/workoutDay.ts` is the only place that should create a `Workout` —
   route new "log a set for day X" features through it rather than creating `Workout` rows ad hoc. `workouts.date`
   is a unique index, so a second creation path doesn't produce a duplicate, it throws a raw Dexie
@@ -733,6 +738,36 @@ the value is the user's own choice rather than an inferred recency, and it carri
   this is the library's copy of it, on the same summary/chevron/count row the groups use. Shut, it takes
   the groups' lazy build too: a closed `<details>` still holds its children and every card inlines a
   drawing.
+
+## Records
+
+A set is a record (`src/lib/records.ts`) when it beats **every set of that exercise on earlier days and every
+earlier set that day** — heavier weight or a higher Epley estimated 1RM for a weighted exercise, more reps for a
+bodyweight one. Strictly beating, with a tolerance on the estimate so float noise cannot split a tie.
+
+- **No history, no records.** The day that establishes a baseline marks nothing, or every warm-up ramp would read
+  as a string of PRs.
+- **What a day has to beat is read once per exercise on screen** (`lib/priorBests.ts`), held in
+  `workoutStore.todayPriorBests` / `historyStore.dayPriorBests` and merged as exercises appear. The form's exercise
+  is loaded on selection so a record is known the moment its set lands. A failed read shows no tags — it never
+  touches logging.
+- The row tag, the folded-group tag and the spoken "Personal record." all derive from `recordKinds`, so they
+  cannot disagree. The estimate is left out above 12 reps (`E1RM_MAX_REPS`).
+
+## Rest timer
+
+`restStore` holds a **start time, never a countdown** — a suspended PWA runs no intervals, and a timestamp resumes
+at the right time. It starts on a new set on the Log page only (the day page is typed in afterwards), counts up past
+the target, holds a screen wake lock until a minute past it, vibrates once at the crossing on Android, and clears
+itself ten minutes past the target. A crossing seen late (the app was suspended through it) is shown but not
+buzzed or spoken. The length is a device preference (`settingsStore.restSeconds`, `null` = off), not backed up.
+There is no background notification: iOS PWAs cannot schedule one reliably, and the product sends no nudges.
+
+## Persistent storage
+
+`lib/persistentStorage.ts` asks the browser (`navigator.storage.persist()`) to exempt the log from eviction, once
+per launch after a set is written — Firefox answers with a prompt, and a prompt before any data exists asks the
+lifter to protect nothing. `StorageSetting` in the Data section shows the answer and can ask again.
 
 ## Accessibility contract
 

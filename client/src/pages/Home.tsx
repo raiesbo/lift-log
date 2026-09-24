@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
 import LiveAnnouncer from '../components/LiveAnnouncer'
+import RestTimer from '../components/RestTimer'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
 import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
@@ -22,6 +23,7 @@ import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { todayISO } from '../lib/workoutDay'
 import { usePlanStore } from '../store/planStore'
+import { useRestStore } from '../store/restStore'
 import { useWorkoutStore } from '../store/workoutStore'
 import { useSetLogger } from '../hooks/useSetLogger'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -63,6 +65,8 @@ function Home() {
     })),
   )
   const unit = useSettingsStore((state) => state.unit)
+  const restEnabled = useSettingsStore((state) => state.restSeconds !== null)
+  const startRest = useRestStore((state) => state.start)
   const t = useT()
   const locale = useLocale()
   const exerciseName = useExerciseName()
@@ -121,6 +125,8 @@ function Home() {
     initialExerciseId:
       requestedExerciseId && getExercise(requestedExerciseId) ? requestedExerciseId : defaultExerciseId(favorites),
     priorBests: todayPriorBests,
+    // Only here, not on the day page: a set typed in from memory afterwards starts no rest.
+    onLogged: restEnabled ? startRest : undefined,
   })
 
   /*
@@ -332,6 +338,8 @@ function Home() {
                 <button type="submit" className="btn is-primary log-submit">
                   {t('log.addSet')}
                 </button>
+
+                <RestTimer onRestOver={() => announce(t('rest.announceOver'))} />
               </div>
             </form>
           </section>

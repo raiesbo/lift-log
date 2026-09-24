@@ -1,0 +1,75 @@
+/*
+ * The rest readout, under ADD SET where the eye already is after the tap. Quieter than the
+ * instrument readouts above it while resting — it is a reference, not an input — and it takes the
+ * signal wash when the target is reached, because that is state changing without a tap.
+ */
+.rest-timer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+}
+
+.rest-timer[data-over] {
+  background: var(--signal-wash);
+}
+
+.rest-timer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rest-timer-label {
+  font-size: var(--text-micro);
+  color: var(--ink-3);
+}
+
+.rest-timer[data-over] .rest-timer-label {
+  color: var(--ink);
+}
+
+.rest-timer-clock {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-left: auto;
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.rest-timer-target {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* Floor tape filling toward the target. `scaleX`, never an animated width — that is layout. */
+.rest-timer-bar {
+  height: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.rest-timer-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink-3);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+.rest-timer[data-over] .rest-timer-bar span {
+  background: var(--signal-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-timer-bar span {
+    transition: none;
+  }
+}

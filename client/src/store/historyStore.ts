@@ -31,7 +31,7 @@ async function fetchActivityRange(start: string, end: string): Promise<DailyActi
 
   const workoutIds = workouts.map((workout) => workout.id)
   const sets = await db.sets.where('workoutId').anyOf(workoutIds).toArray()
-  return computeDailyActivity(workouts, sets, useSettingsStore.getState().bodyweight)
+  return computeDailyActivity(workouts, sets, useSettingsStore.getState().bodyweightLog)
 }
 
 async function hasWorkoutsBefore(date: string): Promise<boolean> {
@@ -242,7 +242,7 @@ async function readProgressTrend(
   const workoutsById = new Map(
     workouts.filter((workout): workout is Workout => !!workout).map((workout) => [workout.id, workout]),
   )
-  const series = progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweight)
+  const series = progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweightLog)
   if (metric === 'weight') {
     const e1rmByDate = oneRepMaxSeries(sets, workoutsById)
     for (const point of series) point.e1rm = e1rmByDate.get(point.date)

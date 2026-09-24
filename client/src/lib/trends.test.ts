@@ -28,7 +28,7 @@ describe('progressSeries', () => {
       set('c', 'w2', 'squat', 110, 5),
     ]
 
-    expect(progressSeries(sets, workouts, 'weight', null)).toEqual([
+    expect(progressSeries(sets, workouts, 'weight', [])).toEqual([
       { date: '2026-03-02', value: 120 },
       { date: '2026-03-09', value: 110 },
     ])
@@ -37,32 +37,42 @@ describe('progressSeries', () => {
   it('takes the best set per day by reps', () => {
     const sets = [set('a', 'w1', 'push-up', 0, 12), set('b', 'w1', 'push-up', 0, 20)]
 
-    expect(progressSeries(sets, workouts, 'reps', null)).toEqual([{ date: '2026-03-02', value: 20 }])
+    expect(progressSeries(sets, workouts, 'reps', [])).toEqual([{ date: '2026-03-02', value: 20 }])
   })
 
   it('folds bodyweight into the weight metric', () => {
     const sets = [set('a', 'w1', 'push-up', 10, 5)]
 
-    expect(progressSeries(sets, workouts, 'weight', 80)).toEqual([{ date: '2026-03-02', value: 90 }])
+    expect(progressSeries(sets, workouts, 'weight', [{ date: '2026-03-02', weight: 80 }])).toEqual([{ date: '2026-03-02', value: 90 }])
+  })
+
+  it('folds in the bodyweight logged for each day, not the latest', () => {
+    const sets = [set('a', 'w1', 'push-up', 0, 5), set('b', 'w2', 'push-up', 0, 5)]
+    const log = [
+      { date: '2026-03-01', weight: 80 },
+      { date: '2026-03-05', weight: 78 },
+    ]
+
+    expect(progressSeries(sets, workouts, 'weight', log).map((point) => point.value)).toEqual([80, 78])
   })
 
   it('skips a set whose workout is missing rather than throwing', () => {
     const sets = [set('a', 'w1', 'squat', 100, 5), set('b', 'gone', 'squat', 200, 5)]
 
-    expect(progressSeries(sets, workouts, 'weight', null)).toEqual([{ date: '2026-03-02', value: 100 }])
+    expect(progressSeries(sets, workouts, 'weight', [])).toEqual([{ date: '2026-03-02', value: 100 }])
   })
 
   it('sorts by date regardless of set order', () => {
     const sets = [set('a', 'w2', 'squat', 110, 5), set('b', 'w1', 'squat', 100, 5)]
 
-    expect(progressSeries(sets, workouts, 'weight', null).map((point) => point.date)).toEqual([
+    expect(progressSeries(sets, workouts, 'weight', []).map((point) => point.date)).toEqual([
       '2026-03-02',
       '2026-03-09',
     ])
   })
 
   it('returns nothing for no sets', () => {
-    expect(progressSeries([], workouts, 'weight', null)).toEqual([])
+    expect(progressSeries([], workouts, 'weight', [])).toEqual([])
   })
 })
 

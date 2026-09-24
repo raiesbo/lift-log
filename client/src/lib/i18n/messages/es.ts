@@ -344,7 +344,35 @@ export const es: LocaleCatalog = {
     'settings.bodyweightUnset':
       'Indícalo para incluir flexiones, planchas y otros ejercicios de peso corporal en tu volumen. Hasta entonces cuentan como cero.',
     'settings.bodyweightSet':
-      'Se usa para calcular el volumen de los ejercicios de peso corporal. Se aplica a todo tu historial, no solo a los entrenamientos futuros.',
+      'Tu último pesaje, del {date}. Cambiarlo registra el de hoy: las series de cada día cuentan con el peso registrado más cercano antes de ellas. El registro completo está en Diario.',
+    'settings.restSection': 'Descanso',
+    'settings.restTimer': 'Descanso entre series',
+    'settings.restOff': 'No',
+    'settings.restHint':
+      'Empieza al registrar una serie en Hoy y mantiene la pantalla encendida mientras corre. Sigue contando pasado el objetivo, para que veas cuánto descansaste de verdad.',
+
+    'rest.label': 'Descanso',
+    'rest.over': 'Descanso hecho',
+    'rest.stop': 'Parar el temporizador de descanso',
+    'rest.announceOver': 'Descanso terminado.',
+
+    'bodyweightLog.title': 'Peso corporal',
+    'bodyweightLog.latest': 'Último',
+    'bodyweightLog.change': 'Cambio, {days} días',
+    'bodyweightLog.empty':
+      'Registra un pesaje para contar los ejercicios de peso corporal en tu volumen y seguir la tendencia. También sirve para días pasados.',
+    'bodyweightLog.date': 'Fecha',
+    'bodyweightLog.weight': 'Peso',
+    'bodyweightLog.submit': 'Registrar pesaje',
+    'bodyweightLog.badDate': 'Elige un día hasta hoy.',
+    'bodyweightLog.badWeight': 'Indica tu peso: un número mayor que cero.',
+    'bodyweightLog.logged': 'Registrado {weight} el {date}.',
+    'bodyweightLog.removed': 'Eliminado el pesaje del {date}.',
+    'bodyweightLog.caption': 'Peso corporal por día',
+    'bodyweightLog.edit': 'Corregir el pesaje del {date}, {weight}',
+    'bodyweightLog.remove': 'Eliminar el pesaje del {date}',
+    'bodyweightLog.showAll': { one: 'Ver {count} pesaje', other: 'Ver los {count} pesajes' },
+    'bodyweightLog.showRecent': 'Ver solo los recientes',
     'settings.appearance': 'Apariencia',
     'settings.theme': 'Tema',
     'theme.light': 'Claro',

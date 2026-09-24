@@ -1,0 +1,124 @@
+/* The latest figure and its drift, in the records summary's voice on the chart above. */
+.bodyweight-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.bodyweight-summary dt {
+  color: var(--ink-3);
+  font-size: var(--text-micro);
+}
+
+.bodyweight-summary dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+.bodyweight-summary-value {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bodyweight-summary-note {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.bodyweight-empty {
+  margin: 0 0 var(--space-4);
+}
+
+/* Ordinary controls, like the day page's backfill form: a weigh-in is typed sitting down. */
+.bodyweight-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bodyweight-form-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.bodyweight-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.bodyweight-submit {
+  width: 100%;
+  min-height: var(--space-10);
+}
+
+.bodyweight-chart {
+  margin-top: var(--space-5);
+}
+
+.bodyweight-entries {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.bodyweight-entries li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bodyweight-entries li + li {
+  border-top: 1px solid var(--rule-row);
+}
+
+/* The row doubling as the way to correct it, as a logged set's figure does. */
+.bodyweight-entry {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--space-10);
+  padding-inline: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bodyweight-entry:hover {
+  background: var(--placard-raised);
+}
+
+.bodyweight-entry:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.bodyweight-entry-date {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.bodyweight-entry-weight {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.bodyweight-more {
+  margin-top: var(--space-2);
+}

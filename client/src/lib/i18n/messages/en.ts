@@ -226,7 +226,35 @@ export const en = {
   'settings.bodyweightUnset':
     'Set this to include push-ups, planks and other bodyweight exercises in your volume. Until then they count as zero.',
   'settings.bodyweightSet':
-    'Used to calculate volume for bodyweight exercises. Applies to your whole history, not just future workouts.',
+    'Your latest weigh-in, from {date}. Changing it logs today’s — each day’s sets count at the weight you logged closest before them. The full log is on History.',
+  'settings.restSection': 'Rest timer',
+  'settings.restTimer': 'Rest between sets',
+  'settings.restOff': 'Off',
+  'settings.restHint':
+    'Starts when you log a set on the Log page and keeps the screen awake while it runs. It counts up past the target, so you can see how long you actually rested.',
+
+  'rest.label': 'Rest',
+  'rest.over': 'Rest over',
+  'rest.stop': 'Stop rest timer',
+  'rest.announceOver': 'Rest over.',
+
+  'bodyweightLog.title': 'Bodyweight',
+  'bodyweightLog.latest': 'Latest',
+  'bodyweightLog.change': 'Change, {days} days',
+  'bodyweightLog.empty':
+    'Log a weigh-in to count bodyweight exercises in your volume and follow the trend. It works for past days too.',
+  'bodyweightLog.date': 'Date',
+  'bodyweightLog.weight': 'Weight',
+  'bodyweightLog.submit': 'Log weigh-in',
+  'bodyweightLog.badDate': 'Pick a day up to today.',
+  'bodyweightLog.badWeight': 'Enter your weight — a number above zero.',
+  'bodyweightLog.logged': 'Logged {weight} for {date}.',
+  'bodyweightLog.removed': 'Removed the weigh-in for {date}.',
+  'bodyweightLog.caption': 'Bodyweight by day',
+  'bodyweightLog.edit': 'Correct the weigh-in for {date}, {weight}',
+  'bodyweightLog.remove': 'Remove the weigh-in for {date}',
+  'bodyweightLog.showAll': { one: 'Show all {count} weigh-in', other: 'Show all {count} weigh-ins' },
+  'bodyweightLog.showRecent': 'Show recent only',
   'settings.appearance': 'Appearance',
   'settings.theme': 'Theme',
   'theme.light': 'Light',

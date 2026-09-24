@@ -1,4 +1,5 @@
 import { db } from '../db'
+import { parseBodyweightLog, type BodyweightEntry } from './bodyweight'
 import type { Routine, Workout, WorkoutSet } from '../types/workout'
 import type { MessageKey } from './i18n'
 import { toISODate } from './date'
@@ -20,7 +21,14 @@ const VERSION = 2
  * A bump is for changes that would make an older build read the data *wrongly*.
  */
 export interface BackupSettings {
+  /** The latest weigh-in. Redundant beside `bodyweightLog`, and kept for the builds that predate it. */
   bodyweight: number | null
+  /**
+   * Every weigh-in. Optional for the same reason as the rest of this object, and **still no
+   * version bump**: an older build reads `bodyweight` alone, which is the single value it has
+   * always applied to all of history — less precise than the log, never wrong in kind.
+   */
+  bodyweightLog?: BodyweightEntry[]
   unit?: WeightUnit
 }
 
@@ -232,8 +240,10 @@ export function parseBackup(raw: string): Backup {
 function parseSettings(value: unknown): BackupSettings | undefined {
   if (!isRecord(value)) return undefined
   const { bodyweight, unit } = value
+  const bodyweightLog = parseBodyweightLog(value.bodyweightLog)
   return {
     bodyweight: typeof bodyweight === 'number' && Number.isFinite(bodyweight) && bodyweight > 0 ? bodyweight : null,
+    ...(bodyweightLog ? { bodyweightLog } : {}),
     // Absent rather than defaulted: a file with no unit must leave the device's own setting be.
     ...(isWeightUnit(unit) ? { unit } : {}),
   }

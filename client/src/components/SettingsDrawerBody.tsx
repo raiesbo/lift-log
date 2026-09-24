@@ -4,6 +4,7 @@ import { useSettingsStore } from '../store/settingsStore'
 import BodyweightSetting from './BodyweightSetting'
 import DataSettings from './DataSettings'
 import LanguageSetting from './LanguageSetting'
+import RestSetting from './RestSetting'
 import StorageSetting from './StorageSetting'
 import SyncSettings from './SyncSettings'
 import ThemeSetting from './ThemeSetting'
@@ -35,6 +36,11 @@ function SettingsDrawerBody() {
         {/* Keyed on the unit so a toggle re-seeds the field by remounting rather than by
             writing state from an effect. */}
         <BodyweightSetting key={unit} />
+      </section>
+
+      <section>
+        <h3>{t('settings.restSection')}</h3>
+        <RestSetting />
       </section>
 
       <section>

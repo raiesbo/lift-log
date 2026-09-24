@@ -24,6 +24,8 @@ interface SetLoggerOptions {
   initialExerciseId: string
   /** What the page's day has to beat per exercise, so a record can be spoken as well as shown. */
   priorBests: ReadonlyMap<string, PersonalBest | null>
+  /** After a new set is written — not a correction or a removal. The Log page starts the rest timer here. */
+  onLogged?: () => void
 }
 
 /**
@@ -43,6 +45,7 @@ export function useSetLogger({
   removeSet,
   initialExerciseId,
   priorBests,
+  onLogged,
 }: SetLoggerOptions) {
   const [exerciseTypeId, setExerciseTypeId] = useState(initialExerciseId)
   const [weight, setWeightValue] = useState('')
@@ -118,6 +121,7 @@ export function useSetLogger({
     }
 
     stamp(newSetId)
+    onLogged?.()
     ensurePersistentStorage()
     // The ordinal is what a lifter actually tracks mid-exercise, and it is the half of this
     // sentence that changes between otherwise identical sets.

@@ -1,4 +1,5 @@
 import type { MuscleGroup, Workout, WorkoutSet } from '../types/workout'
+import { bodyweightOn, type BodyweightEntry } from './bodyweight'
 import { getExercise } from './exerciseCatalog'
 import { effectiveLoad } from './load'
 
@@ -24,7 +25,7 @@ export interface DailyActivity {
 export function computeDailyActivity(
   workouts: Workout[],
   sets: WorkoutSet[],
-  bodyweight: number | null,
+  bodyweightLog: readonly BodyweightEntry[],
 ): DailyActivity[] {
   const setsByWorkout = new Map<string, WorkoutSet[]>()
   for (const workoutSet of sets) {
@@ -36,6 +37,8 @@ export function computeDailyActivity(
   return workouts
     .map((workout) => {
       const workoutSets = setsByWorkout.get(workout.id) ?? []
+      // Per day, not per set: a session was lifted at one bodyweight.
+      const bodyweight = bodyweightOn(bodyweightLog, workout.date)
       const volumeByMuscle: MuscleVolume = {}
       let volume = 0
 

@@ -67,8 +67,15 @@ Lift Log makes optional — the difference is not whether a server exists, but w
   deletable routines from then on; more can be authored. A routine assigned to a date drives that day's
   checklist; where it prescribes sets the checklist counts against them ("2 of 4 sets"), and tapping the row
   prefills the log form from the next unlogged set.
-- History: a calendar heatmap, per-workout detail, and trend charts of best set per day by weight or reps.
-- A bodyweight setting that folds into load math so bodyweight exercises contribute real volume.
+- History: a calendar heatmap, per-workout detail, and trend charts of best set per day by weight or reps, with
+  an estimated one-rep-max line and the exercise's all-time bests.
+- **Personal records.** A set that beats every earlier day's best for its exercise is tagged PR where it is
+  logged, and said so aloud. A first session establishes a baseline and marks nothing.
+- **A rest timer** that starts when a set is logged on the Log page, counts up past a chosen target, and keeps
+  the screen awake while it runs. Off is an option.
+- **A dated bodyweight log**, on History and in settings. Each day's bodyweight sets count at the weigh-in
+  closest before them, so bodyweight exercises contribute real volume without rewriting the past.
+- The app asks the browser to keep its storage rather than evict it, and shows the answer in the Data settings.
 - Kilograms or pounds, switchable at any time. Weights are stored once, in kilograms, and read in whichever
   unit is set — switching rewrites nothing and loses nothing.
 - Explicit light/dark theme, remembered per device.
