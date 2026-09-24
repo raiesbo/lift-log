@@ -4,7 +4,7 @@ import { addDays, addMonths, toISODate } from '../lib/date'
 import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { readPriorBests } from '../lib/priorBests'
-import { exerciseRecords, type ExerciseRecords, type PersonalBest } from '../lib/records'
+import { exerciseRecords, recordBoard, type BoardRecord, type ExerciseRecords, type PersonalBest } from '../lib/records'
 import type { SetValues } from '../lib/setInput'
 import { oneRepMaxSeries, progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
 import { findWorkoutByDate, pruneWorkoutDayIfEmpty, todayISO } from '../lib/workoutDay'
@@ -24,6 +24,7 @@ let loadMoreInFlight = false
 let activityRequestId = 0
 let progressRequestId = 0
 let dayRequestId = 0
+let boardRequestId = 0
 
 async function fetchActivityRange(start: string, end: string): Promise<DailyActivity[]> {
   const workouts = await db.workouts.where('date').between(start, end, true, true).toArray()
@@ -77,6 +78,14 @@ interface HistoryState {
   /** All-time bests for the exercise `progressTrend` is showing; `null` when it has no sets. */
   progressRecords: ExerciseRecords | null
   loadProgressTrend: (exerciseTypeId: string) => Promise<void>
+
+  /**
+   * Every trained exercise's bests, most recently improved first; `null` until the first read.
+   * All-time rather than the loaded activity range, because a record from a year ago is still the
+   * number to beat.
+   */
+  recordBoard: BoardRecord[] | null
+  loadRecordBoard: () => Promise<void>
 }
 
 export const useHistoryStore = create<HistoryState>((set, get) => ({
@@ -228,6 +237,20 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 
     if (requestId === progressRequestId) set({ ...progress, progressMetric: metric })
   },
+
+  recordBoard: null,
+
+  loadRecordBoard: async () => {
+    const requestId = ++boardRequestId
+    try {
+      const [sets, workouts] = await Promise.all([db.sets.toArray(), db.workouts.toArray()])
+      const board = recordBoard(sets, new Map(workouts.map((workout) => [workout.id, workout])))
+      if (requestId === boardRequestId) set({ recordBoard: board })
+    } catch {
+      // No board rather than a broken one: History already says when the log can't be read.
+      if (requestId === boardRequestId) set({ recordBoard: [] })
+    }
+  },
 }))
 
 async function readProgressTrend(
@@ -256,6 +279,6 @@ async function readProgressTrend(
  * enough that recomputing the loaded range beats tracking which of them a single set touched.
  */
 async function refreshDerived(date: string | null): Promise<void> {
-  await useHistoryStore.getState().loadRecentActivity()
+  await Promise.all([useHistoryStore.getState().loadRecentActivity(), useHistoryStore.getState().loadRecordBoard()])
   if (date === todayISO()) await useWorkoutStore.getState().loadToday()
 }

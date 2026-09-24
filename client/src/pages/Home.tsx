@@ -17,7 +17,8 @@ import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
 import { READ_FAILED } from '../lib/storageError'
 import { weightInputValue } from '../lib/setInput'
-import { weightStep } from '../lib/units'
+import { bestOf } from '../lib/records'
+import { formatWeight, weightStep } from '../lib/units'
 import { useFavorites, useFavoritesStore } from '../store/favoritesStore'
 import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -128,6 +129,18 @@ function Home() {
     // Only here, not on the day page: a set typed in from memory afterwards starts no rest.
     onLogged: restEnabled ? startRest : undefined,
   })
+
+  /*
+   * What the next set has to beat to be tagged, so it is measured exactly as `markRecords` will
+   * measure it — including a record set earlier today. Absent until a day before today has sets:
+   * the baseline session has nothing to beat, and says nothing.
+   */
+  const priorBest = todayPriorBests.get(exerciseTypeId)
+  const toBeat = useMemo(
+    () =>
+      priorBest ? bestOf(todaySets.filter((entry) => entry.exerciseTypeId === exerciseTypeId), priorBest) : null,
+    [priorBest, todaySets, exerciseTypeId],
+  )
 
   /*
    * `done` alone is not enough: it is also true for a prescription-less entry after one set, which
@@ -271,19 +284,45 @@ function Home() {
                   </select>
                 </div>
 
-                {lastSessionSets.length > 0 && lastSessionDate && (
-                  <div className="last-session">
-                    <span className="last-session-label">
-                      {t('log.lastTime', { date: formatShortDate(lastSessionDate, locale) })}
-                    </span>
-                    <ul className="last-session-sets">
-                      {lastSessionSets.map((workoutSet) => (
-                        <li key={workoutSet.id}>
-                          {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit, bodyweightTerm)} ×{' '}
-                          {workoutSet.reps}
-                        </li>
-                      ))}
-                    </ul>
+                {/* Two readings on one grid, so the figures of last time and of the best start at the
+                    same x and can be compared without reading the labels twice. */}
+                {((lastSessionSets.length > 0 && lastSessionDate) || toBeat) && (
+                  <div className="log-readings">
+                    {lastSessionSets.length > 0 && lastSessionDate && (
+                      <div className="last-session">
+                        <span className="last-session-label">
+                          {t('log.lastTime', { date: formatShortDate(lastSessionDate, locale) })}
+                        </span>
+                        <ul className="last-session-sets">
+                          {lastSessionSets.map((workoutSet) => (
+                            <li key={workoutSet.id}>
+                              {formatLoad(workoutSet.exerciseTypeId, workoutSet.weight, unit, bodyweightTerm)} ×{' '}
+                              {workoutSet.reps}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {toBeat && (
+                      <div className="last-session">
+                        <span className="last-session-label">{t('log.best')}</span>
+                        <ul className="last-session-sets">
+                          {isBodyweight ? (
+                            <li>{t('session.repCount', { count: toBeat.reps })}</li>
+                          ) : (
+                            <>
+                              <li>{formatWeight(toBeat.weight, unit)}</li>
+                              {toBeat.e1rm > 0 && (
+                                <li>
+                                  {t('records.e1rmShort')} {formatWeight(toBeat.e1rm, unit)}
+                                </li>
+                              )}
+                            </>
+                          )}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

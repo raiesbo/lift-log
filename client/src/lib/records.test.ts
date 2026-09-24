@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Workout, WorkoutSet } from '../types/workout'
-import { bestOf, estimatedOneRepMax, exerciseRecords, markRecords, recordKinds, type PersonalBest } from './records'
+import {
+  bestOf,
+  estimatedOneRepMax,
+  exerciseRecords,
+  isEstimateOnly,
+  markRecords,
+  recordBoard,
+  recordKinds,
+  type PersonalBest,
+} from './records'
 
 let clock = 0
 
@@ -91,5 +100,53 @@ describe('exerciseRecords', () => {
   it('keeps the earlier day on a tie', () => {
     const records = exerciseRecords([set('a', 100, 5, 'squat', 'w2'), set('b', 100, 5, 'squat', 'w1')], workouts)
     expect(records.heaviest?.date).toBe('2026-03-02')
+  })
+})
+
+describe('isEstimateOnly', () => {
+  it('is true only when the estimate is the whole of the record', () => {
+    expect(isEstimateOnly(['e1rm'])).toBe(true)
+    expect(isEstimateOnly(['weight', 'e1rm'])).toBe(false)
+    expect(isEstimateOnly(['reps'])).toBe(false)
+    expect(isEstimateOnly([])).toBe(false)
+  })
+})
+
+describe('recordBoard', () => {
+  const workouts = new Map<string, Workout>([
+    ['w1', { id: 'w1', date: '2026-03-02' }],
+    ['w2', { id: 'w2', date: '2026-03-09' }],
+    ['w3', { id: 'w3', date: '2026-03-16' }],
+  ])
+
+  it('ranks a weighted exercise by its heaviest set and a bodyweight one by its reps', () => {
+    const board = recordBoard(
+      [set('a', 120, 1, 'squat', 'w1'), set('b', 0, 12, 'push-up', 'w1'), set('c', 0, 15, 'push-up', 'w2')],
+      workouts,
+    )
+    const byId = new Map(board.map((entry) => [entry.exerciseTypeId, entry]))
+
+    expect(byId.get('squat')?.best).toEqual({ date: '2026-03-02', weight: 120, reps: 1 })
+    expect(byId.get('push-up')?.best).toEqual({ date: '2026-03-09', weight: 0, reps: 15 })
+    expect(byId.get('push-up')?.e1rm).toBeNull()
+  })
+
+  it('orders by the latest day either figure moved, the estimate included', () => {
+    const board = recordBoard(
+      [
+        set('a', 140, 1, 'deadlift', 'w2'),
+        set('b', 120, 1, 'squat', 'w1'),
+        set('c', 110, 5, 'squat', 'w3'),
+      ],
+      workouts,
+    )
+
+    expect(board.map((entry) => entry.exerciseTypeId)).toEqual(['squat', 'deadlift'])
+    expect(board[0].best.date).toBe('2026-03-02')
+    expect(board[0].latest).toBe('2026-03-16')
+  })
+
+  it('leaves out sets whose day no longer exists', () => {
+    expect(recordBoard([set('a', 100, 5, 'squat', 'gone')], workouts)).toEqual([])
   })
 })

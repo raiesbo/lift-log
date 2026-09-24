@@ -1,12 +1,15 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import CalendarHeatmap from '../components/CalendarHeatmap'
 import MuscleSplit from '../components/MuscleSplit'
+import RecordBoard from '../components/RecordBoard'
 import { CalendarIcon } from '../components/icons'
 import { parseISODate, toISODate } from '../lib/date'
+import { defaultExerciseId } from '../lib/exerciseCatalog'
 import { READ_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
+import { useFavorites } from '../store/favoritesStore'
 import { useHistoryStore } from '../store/historyStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -25,6 +28,11 @@ import './History.css'
 const TrendCharts = lazy(() => import('../components/TrendCharts'))
 // Split for the same reason: it draws with the same library.
 const BodyweightLog = lazy(() => import('../components/BodyweightLog'))
+
+// Read once at module load, like `useSetStamp`: this scroll is JS and knows nothing about the CSS
+// media query the rest of the app's motion honours.
+const REDUCED_MOTION =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function currentMonth() {
   const now = new Date()
@@ -54,6 +62,16 @@ function History() {
     )
   const bodyweightLog = useSettingsStore((state) => state.bodyweightLog)
   const [viewed, setViewed] = useState(currentMonth)
+  const favorites = useFavorites()
+  const [progressExerciseId, setProgressExerciseId] = useState(() => defaultExerciseId(favorites))
+  const progressHeading = useRef<HTMLHeadingElement>(null)
+
+  function showProgress(exerciseTypeId: string) {
+    setProgressExerciseId(exerciseTypeId)
+    const heading = progressHeading.current
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth' })
+  }
 
   // Volume is derived from the bodyweight log, which the settings drawer and this page's own
   // weigh-in form both write *over* a live page — so this has to refetch reactively, not on remount.
@@ -124,9 +142,19 @@ function History() {
         <div className="page-column">
           <div className="page-group section-break">
             {hasActivity ? (
-              <Suspense fallback={null}>
-                <TrendCharts activityByDate={activityByDate} />
-              </Suspense>
+              <>
+                {/* First in the column: "what's my best?" is the question this page is opened with
+                    most, and each row opens the chart directly under it. */}
+                <RecordBoard onSelectExercise={showProgress} />
+                <Suspense fallback={null}>
+                  <TrendCharts
+                    activityByDate={activityByDate}
+                    exerciseTypeId={progressExerciseId}
+                    onExerciseChange={setProgressExerciseId}
+                    progressHeadingRef={progressHeading}
+                  />
+                </Suspense>
+              </>
             ) : (
               <div className="placard">
                 {/* An unread log and an empty one are opposite answers. Offering "log your first

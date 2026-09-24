@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, type Ref } from 'react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseOptions from './ExerciseOptions'
 import type { DailyActivity } from '../lib/dailyActivity'
-import { defaultExerciseId } from '../lib/exerciseCatalog'
 import { formatShortDate } from '../lib/formatDate'
 import { formatLoad } from '../lib/load'
 import type { ExerciseRecords } from '../lib/records'
 import { bucketActivityByPeriod } from '../lib/trends'
 import { formatNumber, formatWeight, toDisplayWeight, type WeightUnit } from '../lib/units'
-import { useFavorites } from '../store/favoritesStore'
 import { useHistoryStore } from '../store/historyStore'
 import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -129,9 +127,13 @@ function RecordsSummary({
 
 interface TrendChartsProps {
   activityByDate: Map<string, DailyActivity>
+  /** Held by the page, so the record board can open the chart on the exercise it names. */
+  exerciseTypeId: string
+  onExerciseChange: (exerciseTypeId: string) => void
+  progressHeadingRef?: Ref<HTMLHeadingElement>
 }
 
-function TrendCharts({ activityByDate }: TrendChartsProps) {
+function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progressHeadingRef }: TrendChartsProps) {
   const unit = useSettingsStore((state) => state.unit)
   const t = useT()
   const locale = useLocale()
@@ -165,8 +167,6 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
     [weeklyTrend, t, locale],
   )
 
-  const favorites = useFavorites()
-  const [exerciseTypeId, setExerciseTypeId] = useState(defaultExerciseId(favorites))
   const { progressTrend, progressMetric, progressRecords, loadProgressTrend } = useHistoryStore(
     useShallow((state) => ({
       progressTrend: state.progressTrend,
@@ -218,61 +218,18 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
 
   return (
     <>
-      <section className="placard trend-placard">
-        <h2>{t('trends.volume')}</h2>
-        <SeriesTable caption={t('trends.volumeCaption')} valueHeading={t('trends.volume')} rows={volumeRows} />
-        {/* The picture, restating the table above it — see `SeriesTable`. */}
-        <div aria-hidden="true">
-          <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={weeklyTrend}>
-              <CartesianGrid stroke="var(--rule)" vertical={false} />
-              <XAxis dataKey="periodStart" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-              <YAxis width={40} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={TOOLTIP_STYLE}
-                labelStyle={TOOLTIP_LABEL_STYLE}
-                itemStyle={{ color: 'var(--ink-2)' }}
-                labelFormatter={shortDate}
-                // Already converted by `weeklyTrend`; this only rounds and names the unit.
-                formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, t('trends.volume')]}
-              />
-              <Line type="monotone" dataKey="volume" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="placard trend-placard">
-        <h2>{t('trends.frequency')}</h2>
-        <SeriesTable caption={t('trends.frequencyCaption')} valueHeading={t('trends.sessions')} rows={frequencyRows} />
-        {/* The picture, restating the table above it — see `SeriesTable`. */}
-        <div aria-hidden="true">
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={weeklyTrend}>
-              <CartesianGrid stroke="var(--rule)" vertical={false} />
-              <XAxis dataKey="periodStart" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-              <YAxis width={28} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={TOOLTIP_STYLE}
-                labelStyle={TOOLTIP_LABEL_STYLE}
-                itemStyle={{ color: 'var(--ink-2)' }}
-                labelFormatter={shortDate}
-                formatter={(value) => [t('trends.workoutCount', { count: Number(value) }), t('trends.sessions')]}
-              />
-              <Bar dataKey="workoutCount" fill="var(--ink-2)" radius={[1, 1, 0, 0]} isAnimationActive={ANIMATE} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="placard trend-placard">
-        <h2>{progressTitle}</h2>
+      <section className="placard trend-placard trend-progress">
+        {/* Focused, not just scrolled to, when the record board opens it: a screen reader should
+            land on the chart the row named rather than stay on the board. */}
+        <h2 ref={progressHeadingRef} tabIndex={-1}>
+          {progressTitle}
+        </h2>
         <label className="trend-exercise-select">
           {t('trends.exercise')}
           <select
             className="control exercise-select"
             value={exerciseTypeId}
-            onChange={(event) => setExerciseTypeId(event.target.value)}
+            onChange={(event) => onExerciseChange(event.target.value)}
           >
             <ExerciseOptions />
           </select>
@@ -353,6 +310,54 @@ function TrendCharts({ activityByDate }: TrendChartsProps) {
           </>
         )}
       </section>
+
+      <section className="placard trend-placard">
+        <h2>{t('trends.volume')}</h2>
+        <SeriesTable caption={t('trends.volumeCaption')} valueHeading={t('trends.volume')} rows={volumeRows} />
+        {/* The picture, restating the table above it — see `SeriesTable`. */}
+        <div aria-hidden="true">
+          <ResponsiveContainer width="100%" height={180}>
+            <LineChart data={weeklyTrend}>
+              <CartesianGrid stroke="var(--rule)" vertical={false} />
+              <XAxis dataKey="periodStart" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
+              <YAxis width={40} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                itemStyle={{ color: 'var(--ink-2)' }}
+                labelFormatter={shortDate}
+                // Already converted by `weeklyTrend`; this only rounds and names the unit.
+                formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, t('trends.volume')]}
+              />
+              <Line type="monotone" dataKey="volume" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <section className="placard trend-placard">
+        <h2>{t('trends.frequency')}</h2>
+        <SeriesTable caption={t('trends.frequencyCaption')} valueHeading={t('trends.sessions')} rows={frequencyRows} />
+        {/* The picture, restating the table above it — see `SeriesTable`. */}
+        <div aria-hidden="true">
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={weeklyTrend}>
+              <CartesianGrid stroke="var(--rule)" vertical={false} />
+              <XAxis dataKey="periodStart" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
+              <YAxis width={28} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={TOOLTIP_LABEL_STYLE}
+                itemStyle={{ color: 'var(--ink-2)' }}
+                labelFormatter={shortDate}
+                formatter={(value) => [t('trends.workoutCount', { count: Number(value) }), t('trends.sessions')]}
+              />
+              <Bar dataKey="workoutCount" fill="var(--ink-2)" radius={[1, 1, 0, 0]} isAnimationActive={ANIMATE} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
     </>
   )
 }

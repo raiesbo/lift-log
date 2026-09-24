@@ -70,7 +70,9 @@ Lift Log makes optional — the difference is not whether a server exists, but w
 - History: a calendar heatmap, per-workout detail, and trend charts of best set per day by weight or reps, with
   an estimated one-rep-max line and the exercise's all-time bests.
 - **Personal records.** A set that beats every earlier day's best for its exercise is tagged PR where it is
-  logged, and said so aloud. A first session establishes a baseline and marks nothing.
+  logged, and said so aloud; a record earned only through the estimated 1RM says so. A first session establishes
+  a baseline and marks nothing. The Log page shows the best to beat before the set, and History keeps a record
+  board of every trained exercise's bests that opens each one's progress chart.
 - **A rest timer** that starts when a set is logged on the Log page, counts up past a chosen target, and keeps
   the screen awake while it runs. Off is an option.
 - **A dated bodyweight log**, on History and in settings. Each day's bodyweight sets count at the weigh-in

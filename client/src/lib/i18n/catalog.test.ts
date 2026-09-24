@@ -40,6 +40,8 @@ const SAME_IN_BOTH = new Set<MessageKey>([
   'editor.backToPlan',
   // "PR" is what Spanish-speaking gyms say too; the spoken label beside it is translated.
   'records.tag',
+  // The same loanword, for the same reason, as the qualifier on an estimate-only record.
+  'records.e1rmShort',
 ])
 
 /**

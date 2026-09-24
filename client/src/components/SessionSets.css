@@ -136,7 +136,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* At 320px an estimate-only tag has no room beside its figure, so the tag wraps under it rather
+   than the figure breaking between its load and its reps. */
 .set-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
   flex-grow: 1;
   color: var(--ink);
   font-weight: 500;
@@ -363,8 +369,7 @@ button.set-value-edit:focus-visible {
 /*
  * The record mark. A filled signal chip in the equipment badge's voice: yellow here is state — the
  * row beat everything before it — which is the palette law's own assignment for the colour, and
- * the same fill the stamp gives the index while a set is new. It sits before the remove button
- * so the row's control column stays aligned down the group.
+ * the same fill the stamp gives the index while a set is new.
  */
 .record-tag {
   flex: none;
@@ -382,4 +387,13 @@ button.set-value-edit:focus-visible {
 
 .exercise-group-fold .record-tag {
   align-self: center;
+}
+
+.set-figure {
+  white-space: nowrap;
+}
+
+/* The qualifier drops a weight so "PR" still reads first at arm's length. */
+.record-tag-kind {
+  font-weight: 600;
 }

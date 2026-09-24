@@ -80,3 +80,16 @@
   margin-left: var(--space-2);
   border-top: 1.5px dashed var(--ink-3);
 }
+
+/*
+ * The record board scrolls here and focuses the heading. The margin clears the sticky header —
+ * its two gutters and a nav tab's target — plus one more gutter so the strip is not flush under
+ * it. The heading is a landing point, not a control, so it takes no ring.
+ */
+.trend-progress h2 {
+  scroll-margin-top: calc(var(--inset-top) + var(--space-10) + 3 * var(--space-4));
+}
+
+.trend-progress h2:focus {
+  outline: none;
+}

@@ -3,7 +3,7 @@ import { equipmentKeyFor, isBodyweightExercise } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { weightFieldLabel } from '../lib/fieldLabels'
-import { markRecords, type PersonalBest } from '../lib/records'
+import { isEstimateOnly, markRecords, type PersonalBest, type RecordKind } from '../lib/records'
 import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
 import { useExerciseName, useT } from '../store/localeStore'
@@ -122,17 +122,30 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
   )
 }
 
+function useRecordLabel() {
+  const t = useT()
+  return (kinds: readonly RecordKind[]) =>
+    isEstimateOnly(kinds) ? t('records.tagLabelEstimate') : t('records.tagLabel')
+}
+
 /**
  * A set that beat everything before it. Filled signal, because a record is state — the one fact
  * about this row the lifter did not already know when they typed it. The abbreviation is hidden
  * from a screen reader, which would spell it out letter by letter, in favour of the phrase.
+ *
+ * A record the estimate alone earned says so. 100×5 under a 110×3 best is a real record, but a bare
+ * "PR" on the lighter set reads as a bug to anyone who doesn't know the Epley rule is behind it.
  */
-function RecordTag() {
+function RecordTag({ kinds }: { kinds: readonly RecordKind[] }) {
   const t = useT()
+  const recordLabel = useRecordLabel()
   return (
     <span className="record-tag">
-      <span aria-hidden="true">{t('records.tag')}</span>
-      <span className="sr-only">{t('records.tagLabel')}</span>
+      <span aria-hidden="true">
+        {t('records.tag')}
+        {isEstimateOnly(kinds) && <span className="record-tag-kind"> · {t('records.e1rmShort')}</span>}
+      </span>
+      <span className="sr-only">{recordLabel(kinds)}</span>
     </span>
   )
 }
@@ -183,6 +196,7 @@ function SessionSets({
 }: SessionSetsProps) {
   const t = useT()
   const exerciseName = useExerciseName()
+  const recordLabel = useRecordLabel()
   const bodyweightTerm = t('load.bodyweightTerm')
   const completed = useMemo(() => new Set(completedExerciseIds ?? []), [completedExerciseIds])
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set())
@@ -231,6 +245,7 @@ function SessionSets({
           const open = !foldable || expandedIds.has(group.exerciseTypeId) || holdsHighlight
           const best = foldable ? topSet(group.sets) : null
           const records = markRecords(group.sets, priorBests?.get(group.exerciseTypeId) ?? null)
+          const groupKinds = [...new Set([...records.values()].flat())]
 
           return (
           <article key={group.exerciseTypeId} className="exercise-group">
@@ -270,12 +285,13 @@ function SessionSets({
                 onClick={() => toggleGroup(group.exerciseTypeId)}
               >
                 <span className="tabular">{t('session.setCount', { count: group.sets.length })}</span>
+                {/* A folded group must not hide that it holds a record. Beside the count, not the top
+                    set: the record is often a lighter set the estimate credited. */}
+                {records.size > 0 && <RecordTag kinds={groupKinds} />}
                 <span className="exercise-group-best">
                   · {t('session.topSet', { load: formatLoad(group.exerciseTypeId, best.weight, unit, bodyweightTerm) })}{' '}
                   × {best.reps}
                 </span>
-                {/* A folded group must not hide that it holds a record. */}
-                {records.size > 0 && <RecordTag />}
                 <ChevronRightIcon />
               </button>
             )}
@@ -287,6 +303,7 @@ function SessionSets({
                 // Derived rather than trusted: the row being edited can be deleted from another
                 // tab, and a stale id would leave the editor mounted over a set that is gone.
                 const isEditing = editingId === workoutSet.id && !!onEditSet
+                const recordKinds = records.get(workoutSet.id)
 
                 return (
                   <li
@@ -319,22 +336,33 @@ function SessionSets({
                               else triggers.current.delete(workoutSet.id)
                             }}
                             onClick={() => setEditingId(workoutSet.id)}
-                            aria-label={t('session.editSet', {
-                              index: index + 1,
-                              exercise: exerciseName(group.exerciseTypeId),
-                              load: label,
-                              reps: t('session.repCount', { count: workoutSet.reps }),
-                            })}
+                            aria-label={[
+                              t('session.editSet', {
+                                index: index + 1,
+                                exercise: exerciseName(group.exerciseTypeId),
+                                load: label,
+                                reps: t('session.repCount', { count: workoutSet.reps }),
+                              }),
+                              recordKinds && recordLabel(recordKinds),
+                            ]
+                              .filter(Boolean)
+                              .join(', ')}
                           >
-                            {label} × {workoutSet.reps}
+                            <span className="set-figure">
+                              {label} × {workoutSet.reps}
+                            </span>
+                            {/* Inside the edit target, beside the figure it qualifies: at the row's far
+                                end it sat ~200px from its set and against the remove ✕. */}
+                            {recordKinds && <RecordTag kinds={recordKinds} />}
                           </button>
                         ) : (
                           <span className="set-value">
-                            {label} × {workoutSet.reps}
+                            <span className="set-figure">
+                              {label} × {workoutSet.reps}
+                            </span>
+                            {recordKinds && <RecordTag kinds={recordKinds} />}
                           </span>
                         )}
-
-                        {records.has(workoutSet.id) && <RecordTag />}
 
                         {onRemoveSet && (
                           <button

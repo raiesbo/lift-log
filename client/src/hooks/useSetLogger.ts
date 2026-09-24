@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatLoad } from '../lib/load'
 import { ensurePersistentStorage } from '../lib/persistentStorage'
-import { bestOf, recordKinds, type PersonalBest } from '../lib/records'
+import { bestOf, isEstimateOnly, recordKinds, type PersonalBest } from '../lib/records'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
 import { WRITE_FAILED } from '../lib/storageError'
 import type { MessageKey } from '../lib/i18n'
@@ -134,9 +134,10 @@ export function useSetLogger({
     })
     // Measured the way `markRecords` marks the row, so the sentence and the tag cannot disagree.
     const prior = priorBests.get(exerciseTypeId) ?? null
-    const isRecord =
-      prior !== null && recordKinds({ exerciseTypeId, ...result.values }, bestOf(earlierSets, prior)).length > 0
-    announce(isRecord ? `${logged} ${t('records.announce')}` : logged)
+    const kinds = prior === null ? [] : recordKinds({ exerciseTypeId, ...result.values }, bestOf(earlierSets, prior))
+    if (kinds.length === 0) announce(logged)
+    else if (isEstimateOnly(kinds)) announce(`${logged} ${t('records.announceEstimate')}`)
+    else announce(`${logged} ${t('records.announce')}`)
     setWeight('')
     setReps('')
   }

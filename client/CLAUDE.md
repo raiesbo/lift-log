@@ -777,6 +777,16 @@ bodyweight one. Strictly beating, with a tolerance on the estimate so float nois
   touches logging.
 - The row tag, the folded-group tag and the spoken "Personal record." all derive from `recordKinds`, so they
   cannot disagree. The estimate is left out above 12 reps (`E1RM_MAX_REPS`).
+- **The tag names an estimate-only record** (`PR · e1RM`, `isEstimateOnly`): 100×5 under a 110×3 best is a real
+  record, and a bare PR on the lighter set reads as a bug. It sits inside the edit button beside its figure, and
+  its label is appended to the button's `aria-label`, since an `aria-label` hides the button's own text. On a
+  folded group it follows the set count, not the top set, because the record is often not the top set.
+- **The Log page shows the number to beat** under "Last time": `bestOf(today's sets, todayPriorBests)`, which is
+  what `markRecords` measures the next set against. It is absent on a baseline day, which has nothing to beat.
+- **History's record board** (`RecordBoard`, `recordBoard()` in `records.ts`) lists every trained exercise's best
+  over all time (not the loaded activity range), most recently improved first. It is the index into the progress
+  chart: a row selects the chart's exercise (the selection lives in `History`), then scrolls to and focuses its
+  heading. It is drawn in ink, because on the board a record is a value, not a state.
 
 ## Rest timer
 

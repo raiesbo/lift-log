@@ -130,3 +130,42 @@ export function exerciseRecords(sets: WorkoutSet[], workoutsById: Map<string, Wo
 
   return records
 }
+
+/** A mark that exists only because of the estimate — 100×5 after 100×3 — rather than a heavier bar or more reps. */
+export function isEstimateOnly(kinds: readonly RecordKind[]): boolean {
+  return kinds.length > 0 && kinds.every((kind) => kind === 'e1rm')
+}
+
+/** One exercise's line on the record board. */
+export interface BoardRecord {
+  exerciseTypeId: string
+  /** What the exercise is ranked by: its heaviest set, or its most reps for a bodyweight exercise — what its chart plots. */
+  best: DatedRecord
+  e1rm: (DatedRecord & { value: number }) | null
+  /** The latest day either figure was set, which is what the board is ordered by. */
+  latest: string
+}
+
+/** Every exercise that has sets, most recently improved first. */
+export function recordBoard(sets: WorkoutSet[], workoutsById: Map<string, Workout>): BoardRecord[] {
+  const byExercise = new Map<string, WorkoutSet[]>()
+  for (const workoutSet of sets) {
+    const group = byExercise.get(workoutSet.exerciseTypeId)
+    if (group) group.push(workoutSet)
+    else byExercise.set(workoutSet.exerciseTypeId, [workoutSet])
+  }
+
+  const board: BoardRecord[] = []
+  for (const [exerciseTypeId, exerciseSets] of byExercise) {
+    const records = exerciseRecords(exerciseSets, workoutsById)
+    const isBodyweight = isBodyweightExercise(exerciseTypeId)
+    const best = isBodyweight ? records.mostReps : records.heaviest
+    if (!best) continue
+
+    const e1rm = isBodyweight ? null : records.e1rm
+    const latest = e1rm && e1rm.date > best.date ? e1rm.date : best.date
+    board.push({ exerciseTypeId, best, e1rm, latest })
+  }
+
+  return board.sort((a, b) => b.latest.localeCompare(a.latest) || a.exerciseTypeId.localeCompare(b.exerciseTypeId))
+}

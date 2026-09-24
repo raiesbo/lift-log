@@ -201,7 +201,13 @@ export const es: LocaleCatalog = {
 
     'records.tag': 'PR',
     'records.tagLabel': 'Récord personal',
+    'records.tagLabelEstimate': 'Récord personal, 1RM estimado',
     'records.announce': 'Récord personal.',
+    'records.announceEstimate': 'Récord personal, 1RM estimado.',
+    'records.e1rmShort': 'e1RM',
+    'records.board': 'Récords',
+    'records.showAll': 'Ver los {count}',
+    'records.showFewer': 'Ver menos',
     'records.heaviest': 'Serie más pesada',
     'records.e1rm': '1RM estimado',
     'records.mostReps': 'Más reps',
@@ -238,6 +244,7 @@ export const es: LocaleCatalog = {
     'log.exercise': 'Ejercicio',
     'log.browseAll': 'Ver todos',
     'log.lastTime': 'La última vez ({date})',
+    'log.best': 'Mejor',
     // 45px against ADD SET's 51px; a literal "Añadir serie" is 83px on the primary action.
     'log.addSet': 'Añadir',
     'log.todaysWorkout': 'Entrenamiento de hoy',
