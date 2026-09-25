@@ -67,8 +67,9 @@ Lift Log makes optional — the difference is not whether a server exists, but w
   deletable routines from then on; more can be authored. A routine assigned to a date drives that day's
   checklist; where it prescribes sets the checklist counts against them ("2 of 4 sets"), and tapping the row
   prefills the log form from the next unlogged set.
-- History: a calendar heatmap, per-workout detail, and trend charts of best set per day by weight or reps, with
-  an estimated one-rep-max line and the exercise's all-time bests.
+- History: a calendar heatmap shaded against the last six months of training, per-workout detail, a chart of
+  best set per day by weight or reps with an estimated one-rep-max line and how far it has moved, and twelve
+  weeks of weekly volume with the workouts each week — the weeks not trained included.
 - **Personal records.** A set that beats every earlier day's best for its exercise is tagged PR where it is
   logged, and said so aloud; a record earned only through the estimated 1RM says so. A first session establishes
   a baseline and marks nothing. The Log page shows the best to beat before the set, and History keeps a record

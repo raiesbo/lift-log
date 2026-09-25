@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Workout, WorkoutSet } from '../types/workout'
 import type { DailyActivity } from './dailyActivity'
-import { bucketActivityByPeriod, oneRepMaxSeries, progressSeries } from './trends'
+import { oneRepMaxSeries, progressSeries, weekStartFor, weeklyTrend, weeklyTrendWeeks } from './trends'
 
 function workout(id: string, date: string): Workout {
   return { id, date }
@@ -76,36 +76,50 @@ describe('progressSeries', () => {
   })
 })
 
-describe('bucketActivityByPeriod', () => {
-  it('buckets by the Sunday that starts the week', () => {
-    // 2026-03-02 is a Monday, 2026-03-07 a Saturday: same week, starting Sunday 2026-03-01.
-    const points = bucketActivityByPeriod([activity('2026-03-02', 100), activity('2026-03-07', 50)], 'week')
+describe('weekStartFor', () => {
+  it('starts the week on Monday, like the calendar', () => {
+    // 2026-03-02 is a Monday, 2026-03-08 a Sunday.
+    expect(weekStartFor('2026-03-02')).toBe('2026-03-02')
+    expect(weekStartFor('2026-03-08')).toBe('2026-03-02')
+    expect(weekStartFor('2026-03-09')).toBe('2026-03-09')
+  })
+})
 
-    expect(points).toEqual([{ periodStart: '2026-03-01', volume: 150, workoutCount: 2 }])
+describe('weeklyTrendWeeks', () => {
+  it('starts at the week of the first logged day', () => {
+    // 2026-09-25 is a Friday; 2026-08-03 is a Monday eight weeks before its week.
+    expect(weeklyTrendWeeks('2026-08-05', '2026-09-25')).toBe(8)
   })
 
-  it('splits days that fall in different weeks', () => {
-    const points = bucketActivityByPeriod([activity('2026-03-07', 50), activity('2026-03-08', 70)], 'week')
-
-    expect(points.map((point) => point.periodStart)).toEqual(['2026-03-01', '2026-03-08'])
+  it('shows at least four weeks in a first week', () => {
+    expect(weeklyTrendWeeks('2026-09-24', '2026-09-25')).toBe(4)
   })
 
-  it('buckets by the first of the month', () => {
-    const points = bucketActivityByPeriod(
-      [activity('2026-03-02', 100), activity('2026-03-30', 50), activity('2026-04-01', 25)],
-      'month',
-    )
+  it('caps at the full window, and uses it when older history exists', () => {
+    expect(weeklyTrendWeeks('2025-01-01', '2026-09-25')).toBe(12)
+    expect(weeklyTrendWeeks(null, '2026-09-25')).toBe(12)
+  })
+})
+
+describe('weeklyTrend', () => {
+  it('covers every week up to today, the untrained ones as zeros', () => {
+    const points = weeklyTrend([activity('2026-03-03', 100), activity('2026-03-19', 40)], '2026-03-19', 3)
 
     expect(points).toEqual([
-      { periodStart: '2026-03-01', volume: 150, workoutCount: 2 },
-      { periodStart: '2026-04-01', volume: 25, workoutCount: 1 },
+      { periodStart: '2026-03-02', volume: 100, workoutCount: 1, current: false },
+      { periodStart: '2026-03-09', volume: 0, workoutCount: 0, current: false },
+      { periodStart: '2026-03-16', volume: 40, workoutCount: 1, current: true },
     ])
   })
 
-  it('sorts periods chronologically regardless of input order', () => {
-    const points = bucketActivityByPeriod([activity('2026-04-01', 25), activity('2026-03-02', 100)], 'month')
+  it('sums the days of a week and ignores days outside the window', () => {
+    const points = weeklyTrend(
+      [activity('2026-02-20', 999), activity('2026-03-16', 50), activity('2026-03-22', 70), activity('2026-03-23', 5)],
+      '2026-03-22',
+      1,
+    )
 
-    expect(points.map((point) => point.periodStart)).toEqual(['2026-03-01', '2026-04-01'])
+    expect(points).toEqual([{ periodStart: '2026-03-16', volume: 120, workoutCount: 2, current: true }])
   })
 })
 

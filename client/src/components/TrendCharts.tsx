@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, type Ref } from 'react'
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useCallback, useEffect, useMemo, useState, type Ref } from 'react'
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseOptions from './ExerciseOptions'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatShortDate } from '../lib/formatDate'
-import { formatLoad } from '../lib/load'
-import type { ExerciseRecords } from '../lib/records'
-import { bucketActivityByPeriod } from '../lib/trends'
-import { formatNumber, formatWeight, toDisplayWeight, type WeightUnit } from '../lib/units'
+import { weekStartFor, weeklyTrend as weeklyTrendOf, weeklyTrendWeeks, weeklyWindowStart, type ProgressPoint } from '../lib/trends'
+import { dateTicks, roundTicks } from '../lib/axisTicks'
+import { E1RM_MAX_REPS } from '../lib/records'
+import { addDays, parseISODate, toISODate } from '../lib/date'
+import { formatNumber, toDisplayWeight, type WeightUnit } from '../lib/units'
+import { todayISO } from '../lib/workoutDay'
 import { useHistoryStore } from '../store/historyStore'
 import { useExerciseName, useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
@@ -45,79 +47,64 @@ interface SeriesRow {
  * Two representations of one series, and a reader is never read the same number twice.
  */
 function SeriesTable({ caption, valueHeading, rows }: { caption: string; valueHeading: string; rows: SeriesRow[] }) {
+  const t = useT()
+  // Hidden on a wrapper, never on the <table>: a table sizes to its content whatever its width
+  // says, so `.sr-only` on it left a full-width table out past the viewport and the whole page
+  // scrolled sideways at 320px — by 67px in Spanish.
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Date</th>
-          <th scope="col">{valueHeading}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.label}>
-            <th scope="row">{row.label}</th>
-            <td>{row.value}</td>
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('trends.date')}</th>
+            <th scope="col">{valueHeading}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              <td>{row.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
+function signed(value: number, format: (magnitude: number) => string): string {
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(Math.abs(value))}`
+}
+
 /**
- * The exercise's all-time bests, above the chart that shows how they were reached. A weighted
- * exercise is summarised by the heaviest set and the best estimate; a bodyweight one by its most
- * reps, since that is the figure its chart plots. Each names its day, because "when" is the half of
- * a record a chart makes you hover for.
+ * Where the exercise is now and how far it moved to get there. Not its all-time bests: those are
+ * the record board's, directly above, and repeating them here printed the same two figures twice.
+ * A signed figure, not a verdict — the same reading the bodyweight summary gives.
  */
-function RecordsSummary({
-  exerciseTypeId,
-  records,
-  isReps,
-  unit,
-}: {
-  exerciseTypeId: string
-  records: ExerciseRecords
-  isReps: boolean
-  unit: WeightUnit
-}) {
+function ProgressSummary({ points, isReps, unit }: { points: ProgressPoint[]; isReps: boolean; unit: WeightUnit }) {
   const t = useT()
   const locale = useLocale()
-  const bodyweightTerm = t('load.bodyweightTerm')
-  const setFigure = (weight: number, reps: number) =>
-    `${formatLoad(exerciseTypeId, weight, unit, bodyweightTerm)} × ${reps}`
+  const first = points[0]
+  const latest = points[points.length - 1]
+  const figure = (value: number) =>
+    isReps ? t('session.repCount', { count: value }) : `${formatNumber(value)}${unit}`
 
   return (
-    <dl className="trend-records">
-      {isReps
-        ? records.mostReps && (
-            <div>
-              <dt className="stencil">{t('records.mostReps')}</dt>
-              <dd>
-                <span className="trend-record-value">{setFigure(records.mostReps.weight, records.mostReps.reps)}</span>
-                <span className="trend-record-date">{formatShortDate(records.mostReps.date, locale)}</span>
-              </dd>
-            </div>
-          )
-        : records.heaviest && (
-            <div>
-              <dt className="stencil">{t('records.heaviest')}</dt>
-              <dd>
-                <span className="trend-record-value">{setFigure(records.heaviest.weight, records.heaviest.reps)}</span>
-                <span className="trend-record-date">{formatShortDate(records.heaviest.date, locale)}</span>
-              </dd>
-            </div>
-          )}
-      {!isReps && records.e1rm && (
+    <dl className="trend-summary">
+      <div>
+        <dt className="stencil">{t('trends.latest')}</dt>
+        <dd>
+          <span className="trend-summary-value">{figure(latest.value)}</span>
+          <span className="trend-summary-note">{formatShortDate(latest.date, locale)}</span>
+        </dd>
+      </div>
+      {points.length > 1 && (
         <div>
-          <dt className="stencil">{t('records.e1rm')}</dt>
+          <dt className="stencil">{t('trends.since', { date: formatShortDate(first.date, locale) })}</dt>
           <dd>
-            <span className="trend-record-value">{formatWeight(records.e1rm.value, unit)}</span>
-            <span className="trend-record-date">
-              {setFigure(records.e1rm.weight, records.e1rm.reps)} · {formatShortDate(records.e1rm.date, locale)}
-            </span>
+            <span className="trend-summary-value">{signed(latest.value - first.value, figure)}</span>
           </dd>
         </div>
       )}
@@ -143,35 +130,43 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
   const shortDate = useCallback((value: unknown) => formatShortDate(String(value), locale), [locale])
 
   const activities = useMemo(() => [...activityByDate.values()], [activityByDate])
-  // Series stay in the stored unit and convert at the axis, so switching units re-reads the same
-  // numbers rather than recomputing anything.
-  const weeklyTrend = useMemo(
-    () => bucketActivityByPeriod(activities, 'week').map((p) => ({ ...p, volume: toDisplayWeight(p.volume, unit) })),
-    [activities, unit],
+  const today = todayISO()
+  const hasMoreActivity = useHistoryStore((state) => state.hasMoreActivity)
+  // Older history than the loaded range means the log did not start inside it.
+  const firstLogged = useMemo(
+    () => (hasMoreActivity ? null : activities.reduce<string | null>((first, a) => (!first || a.date < first ? a.date : first), null)),
+    [activities, hasMoreActivity],
   )
+  const weeks = weeklyTrendWeeks(firstLogged, today)
+  // Converted here: the store holds kilograms whatever the reader has chosen.
+  const weeklyTrend = useMemo(() => {
+    const firstWeek = firstLogged ? weekStartFor(firstLogged) : null
+    return weeklyTrendOf(activities, today, weeks).map((p) => ({
+      ...p,
+      volume: toDisplayWeight(p.volume, unit),
+      logged: !firstWeek || p.periodStart >= firstWeek,
+    }))
+  }, [activities, today, weeks, firstLogged, unit])
 
-  const volumeRows = useMemo(
+  const weeklyRows = useMemo(
     () =>
-      weeklyTrend.map((point) => ({
-        label: t('trends.weekOf', { date: formatShortDate(point.periodStart, locale) }),
-        value: `${formatNumber(point.volume, 0)}${unit}`,
-      })),
+      weeklyTrend.map((point) => {
+        const volume = `${formatNumber(point.volume, 0)}${unit}`
+        const workouts = t('trends.workoutCount', { count: point.workoutCount })
+        return {
+          label: t('trends.weekOf', { date: formatShortDate(point.periodStart, locale) }),
+          value: point.current
+            ? t('trends.weekValueSoFar', { volume, workouts })
+            : t('trends.weekValue', { volume, workouts }),
+        }
+      }),
     [weeklyTrend, unit, t, locale],
   )
-  const frequencyRows = useMemo(
-    () =>
-      weeklyTrend.map((point) => ({
-        label: t('trends.weekOf', { date: formatShortDate(point.periodStart, locale) }),
-        value: t('trends.workoutCount', { count: point.workoutCount }),
-      })),
-    [weeklyTrend, t, locale],
-  )
 
-  const { progressTrend, progressMetric, progressRecords, loadProgressTrend } = useHistoryStore(
+  const { progressTrend, progressMetric, loadProgressTrend } = useHistoryStore(
     useShallow((state) => ({
       progressTrend: state.progressTrend,
       progressMetric: state.progressMetric,
-      progressRecords: state.progressRecords,
       loadProgressTrend: state.loadProgressTrend,
     })),
   )
@@ -183,21 +178,55 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
     loadProgressTrend(exerciseTypeId)
   }, [exerciseTypeId, loadProgressTrend])
 
+  /*
+   * Twelve weeks by default, the same days as the volume bars under it — so the two charts stacked
+   * on this page describe one stretch of time, and a break shows in both. "All" is a choice, not a
+   * default: a year of sessions on 300px is a texture, not a trend.
+   */
+  const [progressWindow, setProgressWindow] = useState<'12w' | 'all'>('12w')
+  const windowFrom = weeklyWindowStart(today, weeks)
+
   const isReps = progressMetric === 'reps'
   const progressTitle = isReps ? t('trends.maxReps') : t('trends.maxWeight')
   // Converted here, like `weeklyTrend`: the store holds kilograms whatever the reader has chosen.
   const progressData = useMemo(
     () =>
-      isReps
-        ? progressTrend
-        : progressTrend.map((point) => ({
-            ...point,
-            value: toDisplayWeight(point.value, unit),
-            e1rm: point.e1rm === undefined ? undefined : toDisplayWeight(point.e1rm, unit),
-          })),
-    [progressTrend, isReps, unit],
+      progressTrend
+        .filter((point) => progressWindow === 'all' || point.date >= windowFrom)
+        .map((point) => ({
+          ...point,
+          time: parseISODate(point.date).getTime(),
+          value: isReps ? point.value : toDisplayWeight(point.value, unit),
+          e1rm: isReps || point.e1rm === undefined ? undefined : toDisplayWeight(point.e1rm, unit),
+        })),
+    [progressTrend, progressWindow, windowFrom, isReps, unit],
   )
+  /*
+   * Scaled by date, not spaced by session. A category axis put every session one step apart, so a
+   * two-week break drew as one ordinary step and the slope read steadier than the training was —
+   * while the volume bars directly below showed the gap. The axis runs to today in both windows:
+   * the flat run since the last session is part of the answer.
+   */
+  const timeFrom =
+    progressWindow === 'all' && progressData.length > 0 ? progressData[0].date : windowFrom
+  const timeDomain = useMemo(() => {
+    const from = timeFrom < today ? timeFrom : addDays(today, -7)
+    return [parseISODate(from).getTime(), parseISODate(today).getTime()]
+  }, [timeFrom, today])
+  const timeTicks = useMemo(
+    () => dateTicks(toISODate(new Date(timeDomain[0])), today).map((date) => parseISODate(date).getTime()),
+    [timeDomain, today],
+  )
+  const timeLabel = useCallback((value: unknown) => shortDate(toISODate(new Date(Number(value)))), [shortDate])
   const hasEstimate = !isReps && progressData.some((point) => point.e1rm !== undefined)
+  /*
+   * Fitted to the data rather than from zero: a lift that moves 15% over a block is the slope this
+   * chart exists to show, and on a zero baseline it is a flat line along the top.
+   */
+  const progressTicks = useMemo(() => {
+    const values = progressData.flatMap((point) => (point.e1rm === undefined ? [point.value] : [point.value, point.e1rm]))
+    return values.length === 0 ? [] : roundTicks(Math.min(...values) * 0.9, Math.max(...values) * 1.05, isReps ? 1 : 0)
+  }, [progressData, isReps])
   const progressRows = useMemo(
     () =>
       progressData.map((point) => ({
@@ -224,8 +253,10 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
         <h2 ref={progressHeadingRef} tabIndex={-1}>
           {progressTitle}
         </h2>
+        {/* The label's signage voice sits on its own span: set on the <label>, it was inherited by
+            the select and every option, and History's picker listed 83 exercises in caps. */}
         <label className="trend-exercise-select">
-          {t('trends.exercise')}
+          <span className="stencil field-label">{t('trends.exercise')}</span>
           <select
             className="control exercise-select"
             value={exerciseTypeId}
@@ -235,13 +266,46 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
           </select>
         </label>
 
+        {progressTrend.length > 0 && (
+          <div className="window-switch">
+            <span className="field-label stencil" id="progress-window-label">
+              {t('muscleSplit.window')}
+            </span>
+            <div className="segmented" role="group" aria-labelledby="progress-window-label">
+              <button
+                type="button"
+                className={progressWindow === '12w' ? 'is-active' : ''}
+                aria-pressed={progressWindow === '12w'}
+                onClick={() => setProgressWindow('12w')}
+              >
+                {t('history.window.12w')}
+              </button>
+              <button
+                type="button"
+                className={progressWindow === 'all' ? 'is-active' : ''}
+                aria-pressed={progressWindow === 'all'}
+                onClick={() => setProgressWindow('all')}
+              >
+                {t('history.window.all')}
+              </button>
+            </div>
+          </div>
+        )}
+
         {progressTrend.length === 0 ? (
           <p className="trend-empty">{t('trends.noSets')}</p>
+        ) : progressData.length === 0 ? (
+          /* Trained, just not lately: say so, and offer the window that has the sets, rather than
+             an empty chart that reads like a log that lost them. */
+          <div className="trend-empty">
+            <p>{t('trends.noSetsInWindow', { weeks })}</p>
+            <button type="button" className="btn" onClick={() => setProgressWindow('all')}>
+              {t('trends.showAllTime')}
+            </button>
+          </div>
         ) : (
           <>
-            {progressRecords && (
-              <RecordsSummary exerciseTypeId={exerciseTypeId} records={progressRecords} isReps={isReps} unit={unit} />
-            )}
+            <ProgressSummary points={progressData} isReps={isReps} unit={unit} />
             <SeriesTable
               caption={t('trends.perDayCaption', { metric: progressTitle, exercise: exerciseName(exerciseTypeId) })}
               valueHeading={progressTitle}
@@ -259,23 +323,41 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={progressData}>
                   <CartesianGrid stroke="var(--rule)" vertical={false} />
-                  <XAxis dataKey="date" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-                  <YAxis width={40} allowDecimals={!isReps} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                  <XAxis
+                    dataKey="time"
+                    type="number"
+                    scale="time"
+                    domain={timeDomain}
+                    ticks={timeTicks}
+                    tickFormatter={timeLabel}
+                    tick={AXIS_TICK}
+                    axisLine={{ stroke: 'var(--rule)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    width={40}
+                    domain={[progressTicks[0], progressTicks[progressTicks.length - 1]]}
+                    ticks={progressTicks}
+                    tick={AXIS_TICK}
+                    axisLine={false}
+                    tickLine={false}
+                  />
                   <Tooltip
                     contentStyle={TOOLTIP_STYLE}
                     labelStyle={TOOLTIP_LABEL_STYLE}
                     itemStyle={{ color: 'var(--ink-2)' }}
-                    labelFormatter={shortDate}
+                    labelFormatter={timeLabel}
                     formatter={(value, name) => [
                       isReps ? t('session.repCount', { count: Number(value) }) : `${formatNumber(Number(value))}${unit}`,
-                      name === 'e1rm' ? t('records.e1rm') : progressTitle,
+                      name === 'e1rm' ? t('records.e1rmShort') : progressTitle,
                     ]}
                   />
-                  {/* Under the best-set line, quieter and broken, because it is an estimate drawn
-                      from the sets rather than a weight anyone lifted. */}
+                  {/* Straight segments, not a spline: across a break a smoothed curve drew progress
+                      in weeks nobody trained. Under the best-set line, quieter and broken, because
+                      it is an estimate drawn from the sets rather than a weight anyone lifted. */}
                   {hasEstimate && (
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="e1rm"
                       stroke="var(--ink-3)"
                       strokeWidth={1.5}
@@ -287,7 +369,7 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
                     />
                   )}
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey="value"
                     stroke="var(--ink)"
                     strokeWidth={2}
@@ -303,61 +385,66 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
                   <span className="trend-legend-key is-best" />
                   {t('records.legendBest')}
                   <span className="trend-legend-key is-estimate" />
-                  {t('records.e1rm')}
+                  {t('records.e1rmShort')}
                 </p>
               )}
             </div>
+            {/* The one place the term is defined, under the line that draws it. Outside the hidden
+                picture, because a screen reader meets "e1RM" in the tables and on the board too. */}
+            {hasEstimate && <p className="trend-note">{t('records.e1rmDefinition', { reps: E1RM_MAX_REPS })}</p>}
           </>
         )}
       </section>
 
+      {/*
+        One chart for the week, not two: the frequency bars restated what the calendar's squares
+        already show, so the count of workouts rides above each volume bar instead.
+      */}
       <section className="placard trend-placard">
-        <h2>{t('trends.volume')}</h2>
-        <SeriesTable caption={t('trends.volumeCaption')} valueHeading={t('trends.volume')} rows={volumeRows} />
+        <h2>
+          {t('trends.volume')}{' '}
+          <span className="title-qualifier">· {t('trends.volumeQualifier', { weeks, unit })}</span>
+        </h2>
+        <SeriesTable caption={t('trends.volumeCaption')} valueHeading={t('trends.volume')} rows={weeklyRows} />
         {/* The picture, restating the table above it — see `SeriesTable`. */}
         <div aria-hidden="true">
           <ResponsiveContainer width="100%" height={180}>
-            <LineChart data={weeklyTrend}>
+            <BarChart data={weeklyTrend} margin={{ top: 18, right: 4, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="var(--rule)" vertical={false} />
               <XAxis dataKey="periodStart" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-              <YAxis width={40} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <YAxis width={40} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
               <Tooltip
+                cursor={{ fill: 'var(--placard-raised)' }}
                 contentStyle={TOOLTIP_STYLE}
                 labelStyle={TOOLTIP_LABEL_STYLE}
                 itemStyle={{ color: 'var(--ink-2)' }}
-                labelFormatter={shortDate}
+                labelFormatter={(value) => t('trends.weekOf', { date: shortDate(value) })}
                 // Already converted by `weeklyTrend`; this only rounds and names the unit.
                 formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, t('trends.volume')]}
               />
-              <Line type="monotone" dataKey="volume" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={ANIMATE} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
-
-      <section className="placard trend-placard">
-        <h2>{t('trends.frequency')}</h2>
-        <SeriesTable caption={t('trends.frequencyCaption')} valueHeading={t('trends.sessions')} rows={frequencyRows} />
-        {/* The picture, restating the table above it — see `SeriesTable`. */}
-        <div aria-hidden="true">
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={weeklyTrend}>
-              <CartesianGrid stroke="var(--rule)" vertical={false} />
-              <XAxis dataKey="periodStart" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={{ stroke: 'var(--rule)' }} tickLine={false} />
-              <YAxis width={28} allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={TOOLTIP_STYLE}
-                labelStyle={TOOLTIP_LABEL_STYLE}
-                itemStyle={{ color: 'var(--ink-2)' }}
-                labelFormatter={shortDate}
-                formatter={(value) => [t('trends.workoutCount', { count: Number(value) }), t('trends.sessions')]}
-              />
-              <Bar dataKey="workoutCount" fill="var(--ink-2)" radius={[1, 1, 0, 0]} isAnimationActive={ANIMATE} />
+              {/*
+                A week with nothing in it still gets a bar — a hairline — because a bar is what
+                carries the "0" above it, and a gap without a figure reads as missing data rather
+                than as a week off. Weeks before the log began get neither: they were not skipped.
+              */}
+              <Bar
+                dataKey="volume"
+                radius={[1, 1, 0, 0]}
+                minPointSize={(value, index) => (weeklyTrend[index]?.logged && !value ? 1 : 0)}
+                isAnimationActive={ANIMATE}
+              >
+                {/* The week still being trained is a floor, not a result, so it is drawn quieter
+                    than the finished weeks it would otherwise be compared against. */}
+                {weeklyTrend.map((point) => (
+                  <Cell key={point.periodStart} fill={point.current ? 'var(--ink-3)' : 'var(--ink)'} />
+                ))}
+                <LabelList dataKey="workoutCount" position="top" fill="var(--ink-2)" fontSize={12} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
+          <p className="trend-legend">{t('trends.volumeLegend')}</p>
         </div>
       </section>
-
     </>
   )
 }

@@ -396,4 +396,7 @@ button.set-value-edit:focus-visible {
 /* The qualifier drops a weight so "PR" still reads first at arm's length. */
 .record-tag-kind {
   font-weight: 600;
+  /* "e1RM" is a term with its own casing, spelled the same on the board, the Log page and the chart
+     that defines it; the tag's caps would make it a fourth spelling. */
+  text-transform: none;
 }

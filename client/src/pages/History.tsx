@@ -136,25 +136,29 @@ function History() {
           </section>
 
           {hasActivity && <MuscleSplit activityByDate={activityByDate} />}
+
+          {/* Where the page turns from what you trained to whether it moved. It closes the first
+              track rather than opening the second, which is what balances the two on a desktop,
+              and on a phone it lands in the same place either way: straight after the split. */}
+          {hasActivity && (
+            <div className="section-break">
+              <RecordBoard onSelectExercise={showProgress} />
+            </div>
+          )}
         </div>
 
         {/* Whether the numbers are moving. */}
         <div className="page-column">
-          <div className="page-group section-break">
+          <div className="page-group">
             {hasActivity ? (
-              <>
-                {/* First in the column: "what's my best?" is the question this page is opened with
-                    most, and each row opens the chart directly under it. */}
-                <RecordBoard onSelectExercise={showProgress} />
-                <Suspense fallback={null}>
-                  <TrendCharts
-                    activityByDate={activityByDate}
-                    exerciseTypeId={progressExerciseId}
-                    onExerciseChange={setProgressExerciseId}
-                    progressHeadingRef={progressHeading}
-                  />
-                </Suspense>
-              </>
+              <Suspense fallback={null}>
+                <TrendCharts
+                  activityByDate={activityByDate}
+                  exerciseTypeId={progressExerciseId}
+                  onExerciseChange={setProgressExerciseId}
+                  progressHeadingRef={progressHeading}
+                />
+              </Suspense>
             ) : (
               <div className="placard">
                 {/* An unread log and an empty one are opposite answers. Offering "log your first

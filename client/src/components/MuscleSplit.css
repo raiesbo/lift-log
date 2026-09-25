@@ -4,14 +4,6 @@
  * heaviest or the lightest channel would be the app grading a number it only means to report —
  * so the one yellow here is the active window in the segmented control, where it encodes state.
  */
-.muscle-split-window {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
 /* No gap: the rows are a taped run, like the plan checklist. */
 .muscle-split-list {
   display: flex;
@@ -79,19 +71,14 @@
   color: var(--ink-3);
 }
 
-.muscle-split-absent {
-  font-size: var(--text-xs);
-  color: var(--ink-3);
-}
-
 /*
  * A channel machined into the placard, not a bar laid on top of it — the same recessed field
  * `.control` is cut from, `--mat` behind a `--rule-strong` edge, which is how a measure belongs
  * to this world.
  *
  * The edge is load-bearing, not trim. `--mat` alone reads 1.12:1 against the placard in dark and
- * 1.32:1 in light, so an unfilled channel would be invisible — and an unfilled channel is the
- * entire reading for a group that got nothing, which is the row this placard exists to show.
+ * 1.32:1 in light, so the unfilled length of a light group's channel — most of it, for a group at
+ * 5% — would be invisible, and the channel would read as a stub rather than as a share of the whole.
  */
 .muscle-split-trough {
   grid-area: trough;
@@ -119,9 +106,22 @@
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* A group that was never trained is quieted, never marked. Its empty channel is the reading. */
-.muscle-split-row[data-untrained] .muscle-split-name {
-  color: var(--ink-3);
+/*
+ * The groups the window has nothing for, closing the run as one more taped row. The names take the
+ * ink: what was skipped is the balance reading, stated plainly rather than quieted or marked.
+ */
+.muscle-split-untrained {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  width: calc(100% + 2 * var(--space-5));
+  margin: 0 calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5);
+  box-sizing: border-box;
+  border-top: 1px solid var(--rule-row);
+  font-size: var(--text-sm);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

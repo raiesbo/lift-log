@@ -135,6 +135,32 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/lib/trends.ts` — `progressSeries` charts the best set per day by `ProgressMetric` (`'weight'` or
   `'reps'`). The store picks `'reps'` for bodyweight exercises, since their load is a constant and
   charting it draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
+  `weeklyTrend` is History's weekly bars: **every week of the last twelve is present, the untrained ones
+  as zeros** — it used to return only weeks with activity on a category axis, so a two-week break drew
+  as an unbroken run and the old Frequency chart could never show a zero. Weeks start on Monday, like
+  the calendar's rows, and the fixed window sits inside History's initial six-month read, so paging the
+  calendar back can't silently widen the chart. The workout count rides above each bar; the separate
+  Frequency chart restated the calendar and was removed. **The window starts at the first logged week**
+  (`weeklyTrendWeeks`, never under four weeks): weeks before a log began are not weeks skipped, and drawn as
+  zeros they told a lifter in their first week they had missed eleven. Max weight's axis starts at the same
+  week, so the two stacked charts stay aligned. A week inside the log with no training gets a 1px bar
+  (`minPointSize`) so it can carry its "0"; a bare gap read as missing data. Weeks before the log get neither.
+- `src/lib/heatmap.ts` — a day's heat is its **rank** among the trained days of the last six months
+  (`heatReference`), not its share of the month's heaviest day. Scaled per month, a steady block put
+  nearly every square on the top step and a light month read as hot as a heavy one. Ties count half below
+  and half above, so a run of identical days sits mid-scale. The calendar carries a lighter→heavier key.
+  **Below `HEAT_MIN_DAYS` (8) trained days there is no usual day**, so every trained day takes the middle level
+  and the key is replaced by a line saying when shading starts — with two days, one was "heavier than your usual
+  day" by definition.
+- `src/lib/axisTicks.ts` — `roundTicks` for any chart fitted to its data rather than drawn from zero (Max
+  weight, bodyweight). Recharts divides a fitted domain evenly, which labelled a bench chart 72/87/102/114
+  and printed the same rounded bodyweight label twice. `dateTicks` is its time-axis twin.
+- **Every History line chart is scaled by date, not spaced by entry, and drawn in straight segments.** Max
+  weight and bodyweight both used a category axis, so a two-week break or a month between weigh-ins drew as one
+  ordinary step while the volume bars beside them showed the gap — and a spline across that gap drew progress in
+  weeks nobody trained. Both axes run to today. Max weight defaults to the volume chart's 12 weeks
+  (`weeklyWindowStart`, so the two stacked charts cover the same days) with an All switch; an exercise trained,
+  but not in that window, says so and offers All rather than drawing an empty chart.
 - `src/lib/backup.ts` — export/validate/restore/clear over the Dexie tables, behind the Settings page's
   Data section. The backup also carries the bodyweight setting and the weight unit (both optional, so
   pre-existing backups still parse) — without bodyweight a restored bodyweight set silently reads as zero
@@ -777,6 +803,10 @@ bodyweight one. Strictly beating, with a tolerance on the estimate so float nois
   touches logging.
 - The row tag, the folded-group tag and the spoken "Personal record." all derive from `recordKinds`, so they
   cannot disagree. The estimate is left out above 12 reps (`E1RM_MAX_REPS`).
+- **"e1RM" is the one visible name for the estimate** — on the board, the Log page's best line, the chart legend
+  and tooltip, and the tag (which exempts it from its own caps). It is defined once, under the Max weight legend,
+  outside the chart's `aria-hidden` picture. `records.e1rm` ("Estimated 1-rep max") survives only for the
+  screen-reader table captions. The board prints an estimate's own date when it is not the best set's day.
 - **The tag names an estimate-only record** (`PR · e1RM`, `isEstimateOnly`): 100×5 under a 110×3 best is a real
   record, and a bare PR on the lighter set reads as a bug. It sits inside the edit button beside its figure, and
   its label is appended to the button's `aria-label`, since an `aria-label` hides the button's own text. On a
@@ -786,7 +816,10 @@ bodyweight one. Strictly beating, with a tolerance on the estimate so float nois
 - **History's record board** (`RecordBoard`, `recordBoard()` in `records.ts`) lists every trained exercise's best
   over all time (not the loaded activity range), most recently improved first. It is the index into the progress
   chart: a row selects the chart's exercise (the selection lives in `History`), then scrolls to and focuses its
-  heading. It is drawn in ink, because on the board a record is a value, not a state.
+  heading. It is drawn in ink, because on the board a record is a value, not a state. The chart's own summary
+  is therefore *latest and change since the first session*, not the bests again — it printed the board's two
+  figures twice in a row. The board closes History's first track, which is what balances the two on a desktop
+  and leaves the phone order (calendar, split, board, charts, bodyweight) as it was.
 
 ## Rest timer
 
@@ -827,6 +860,9 @@ Five properties that are invisible until they are gone, and each one shipped bro
   ours, with the message in `.field-error`. The browser's validation bubble is unstyled chrome from
   no world at all, in an app that themes the caret and the scrollbar. `min` on a date input and
   `maxLength` on a password stay — those are affordances and truncation guards, not the check.
+- **`.sr-only` goes on a wrapper, never on a `<table>`.** A table sizes to its content whatever its width
+  says, so the chart tables hidden that way hung out past the viewport and History scrolled sideways at 320px
+  — 17px in English, 67px in Spanish, and long mistaken for the test browser's scrollbar.
 - **`aria-label` needs a role that can carry it.** A bare `div` is `role=generic`, where the
   attribute is prohibited and no browser exposes it — the heatmap's future cells read as a bare
   numeral for exactly that reason. `role="img"` is what made the label reachable.

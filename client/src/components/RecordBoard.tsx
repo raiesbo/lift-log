@@ -50,9 +50,12 @@ function RecordBoard({ onSelectExercise }: { onSelectExercise: (exerciseTypeId: 
                 {formatLoad(exerciseTypeId, best.weight, unit, bodyweightTerm)} × {best.reps}
               </span>
               <span className="record-board-date">{formatShortDate(best.date, locale)}</span>
+              {/* The date on the left is the best set's. An estimate set on another day says so, or
+                  it reads as the same session's. */}
               {e1rm && (
                 <span className="record-board-estimate">
                   {t('records.e1rmShort')} {formatWeight(e1rm.value, unit)}
+                  {e1rm.date !== best.date && ` · ${formatShortDate(e1rm.date, locale)}`}
                 </span>
               )}
               <ChevronRightIcon />

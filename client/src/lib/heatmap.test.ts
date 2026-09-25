@@ -1,26 +1,38 @@
 import { describe, expect, it } from 'vitest'
 import type { DailyActivity } from './dailyActivity'
-import { buildMonthGrid, levelForVolume } from './heatmap'
+import { buildMonthGrid, heatReference, levelForVolume } from './heatmap'
 
 function activity(date: string, volume: number): DailyActivity {
   return { date, workoutId: `w-${date}`, volume, setCount: 1, volumeByMuscle: { chest: volume } }
 }
 
+describe('heatReference', () => {
+  it('keeps trained days from the last six months, sorted', () => {
+    const activities = [activity('2026-09-20', 300), activity('2026-09-01', 100), activity('2026-01-01', 999), activity('2026-09-10', 0)]
+    expect(heatReference(activities, '2026-09-24')).toEqual([100, 300])
+  })
+})
+
 describe('levelForVolume', () => {
   it('never returns 0 for a logged day, so a workout is not rendered as rest', () => {
-    expect(levelForVolume(0, 1000)).toBe(1)
-    expect(levelForVolume(0, 0)).toBe(1)
+    expect(levelForVolume(0, [100, 200])).toBe(1)
   })
 
-  it('scales into the 1-4 band', () => {
-    expect(levelForVolume(1000, 1000)).toBe(4)
-    expect(levelForVolume(750, 1000)).toBe(3)
-    expect(levelForVolume(500, 1000)).toBe(2)
-    expect(levelForVolume(1, 1000)).toBe(1)
+  it('holds every trained day at the middle level until there are enough to rank', () => {
+    expect(levelForVolume(500, [])).toBe(2)
+    expect(levelForVolume(900, [100, 200, 300, 400, 500, 600, 700])).toBe(2)
   })
 
-  it('clamps a volume above the range maximum', () => {
-    expect(levelForVolume(5000, 1000)).toBe(4)
+  it('places a day in its quarter of the reference', () => {
+    const reference = [100, 200, 300, 400, 500, 600, 700, 800]
+    expect(levelForVolume(50, reference)).toBe(1)
+    expect(levelForVolume(350, reference)).toBe(2)
+    expect(levelForVolume(650, reference)).toBe(3)
+    expect(levelForVolume(900, reference)).toBe(4)
+  })
+
+  it('puts a run of identical days in the middle, not at the top', () => {
+    expect(levelForVolume(500, Array(8).fill(500))).toBe(2)
   })
 })
 

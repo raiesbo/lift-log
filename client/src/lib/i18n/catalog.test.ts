@@ -42,6 +42,8 @@ const SAME_IN_BOTH = new Set<MessageKey>([
   'records.tag',
   // The same loanword, for the same reason, as the qualifier on an estimate-only record.
   'records.e1rmShort',
+  // Pure structure, no words: a week's volume, then its workouts.
+  'trends.weekValue',
 ])
 
 /**

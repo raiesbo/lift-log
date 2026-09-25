@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { DailyActivity } from '../lib/dailyActivity'
 import { formatMonthLabel, formatShortDate, weekdayInitials } from '../lib/formatDate'
-import { buildMonthGrid, levelForVolume } from '../lib/heatmap'
+import { buildMonthGrid, HEAT_MIN_DAYS, heatReference, isHeatRanked, levelForVolume } from '../lib/heatmap'
 import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
 import { useLocale, useT } from '../store/localeStore'
@@ -34,11 +34,8 @@ function CalendarHeatmap({
 }: CalendarHeatmapProps) {
   const activities = useMemo(() => [...activityByDate.values()], [activityByDate])
   const grid = useMemo(() => buildMonthGrid(activities, year, month), [activities, year, month])
-  const maxVolume = useMemo(
-    () => grid.weeks.flat().reduce((max, cell) => Math.max(max, cell?.activity?.volume ?? 0), 0),
-    [grid],
-  )
   const today = todayISO()
+  const reference = useMemo(() => heatReference(activities, today), [activities, today])
   const unit = useSettingsStore((state) => state.unit)
   const t = useT()
   const locale = useLocale()
@@ -81,7 +78,7 @@ function CalendarHeatmap({
             if (!cell) return <div key={key} className="heat-cell" data-empty="true" />
 
             const activity = cell.activity
-            const level = activity ? levelForVolume(activity.volume, maxVolume) : 0
+            const level = activity ? levelForVolume(activity.volume, reference) : 0
             // The day number is the only thing that tells one square from another, and `title`
             // is hover-only — so it can't be what carries the date on a phone.
             const dayNumber = Number(cell.date.slice(8))
@@ -140,6 +137,24 @@ function CalendarHeatmap({
           }),
         )}
       </div>
+
+      {isHeatRanked(reference) ? (
+        /* Hidden from a screen reader: each square already names its volume, and the key only
+           explains the colour that restates it. */
+        <p className="heat-key" aria-hidden="true">
+          <span>{t('heatmap.keyLighter')}</span>
+          <span className="heat-key-scale">
+            {[1, 2, 3, 4].map((level) => (
+              <span key={level} className="heat-key-swatch" data-level={level} />
+            ))}
+          </span>
+          <span>{t('heatmap.keyHeavier')}</span>
+        </p>
+      ) : (
+        /* Until there is a usual day, say when shading starts rather than show a key for a
+           comparison the squares are not making yet. */
+        <p className="heat-key">{t('heatmap.keyPending', { count: HEAT_MIN_DAYS })}</p>
+      )}
     </div>
   )
 }

@@ -163,3 +163,44 @@ button.heat-cell:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
+
+/*
+ * What the four fills mean. A day is ranked against the last six months of training, so the key
+ * reads lighter-to-heavier rather than naming volumes: the numbers live on the squares' labels.
+ */
+.heat-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.heat-key-scale {
+  display: flex;
+  gap: 2px;
+}
+
+.heat-key-swatch {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.heat-key-swatch[data-level='1'] {
+  background: var(--heat-1);
+}
+
+.heat-key-swatch[data-level='2'] {
+  background: var(--heat-2);
+}
+
+.heat-key-swatch[data-level='3'] {
+  background: var(--heat-3);
+}
+
+.heat-key-swatch[data-level='4'] {
+  background: var(--heat-4);
+}

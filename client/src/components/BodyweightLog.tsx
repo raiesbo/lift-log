@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { dateTicks, roundTicks } from '../lib/axisTicks'
 import { bodyweightOn } from '../lib/bodyweight'
-import { addDays, isValidISODate } from '../lib/date'
+import { addDays, isValidISODate, parseISODate, toISODate } from '../lib/date'
 import { formatShortDate } from '../lib/formatDate'
 import type { MessageKey } from '../lib/i18n'
 import { formatNumber, formatWeight, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
@@ -56,9 +57,29 @@ function BodyweightLog() {
   const change = latest && log[0].date <= windowStart ? latest.weight - (bodyweightOn(log, windowStart) ?? latest.weight) : null
 
   const chartData = useMemo(
-    () => log.map((entry) => ({ date: entry.date, weight: toDisplayWeight(entry.weight, unit) })),
+    () =>
+      log.map((entry) => ({
+        date: entry.date,
+        time: parseISODate(entry.date).getTime(),
+        weight: toDisplayWeight(entry.weight, unit),
+      })),
     [log, unit],
   )
+  // Scaled by date like the progress chart: weigh-ins are irregular, and spaced one step apart a
+  // fortnight's gap read the same as a day's. It runs to today, so a stale reading looks stale.
+  const timeDomain = useMemo(
+    () => [chartData[0]?.time ?? 0, parseISODate(today).getTime()],
+    [chartData, today],
+  )
+  const timeTicks = useMemo(
+    () => (chartData.length === 0 ? [] : dateTicks(chartData[0].date, today).map((date) => parseISODate(date).getTime())),
+    [chartData, today],
+  )
+  const timeLabel = (value: unknown) => formatShortDate(toISODate(new Date(Number(value))), locale)
+  const weightTicks = useMemo(() => {
+    const weights = chartData.map((point) => point.weight)
+    return weights.length === 0 ? [] : roundTicks(Math.min(...weights) - 0.5, Math.max(...weights) + 0.5)
+  }, [chartData])
   const newestFirst = useMemo(() => [...log].reverse(), [log])
   const rows = showAll ? newestFirst : newestFirst.slice(0, RECENT_ROWS)
 
@@ -98,8 +119,10 @@ function BodyweightLog() {
 
   return (
     <section className="placard trend-placard bodyweight-log">
-      <LiveAnnouncer message={message} />
+      {/* The heading first: `.placard > h2:first-child` is what makes it a head strip, and with the
+          announcer ahead of it this was the one panel on History drawn without one. */}
       <h2>{t('bodyweightLog.title')}</h2>
+      <LiveAnnouncer message={message} />
 
       {latest ? (
         <dl className="bodyweight-summary">
@@ -125,6 +148,78 @@ function BodyweightLog() {
         </dl>
       ) : (
         <p className="setting-hint bodyweight-empty">{t('bodyweightLog.empty')}</p>
+      )}
+
+      {/* Beside the figures it draws, ahead of the form: the reading first, then the way to add to it. */}
+      {chartData.length >= 2 && (
+        <>
+          {/* Hidden on a wrapper, never on the table — see `TrendCharts`' `SeriesTable`. */}
+          <div className="sr-only">
+            <table>
+              <caption>{t('bodyweightLog.caption')}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('bodyweightLog.date')}</th>
+                  <th scope="col">{t('bodyweightLog.weight')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chartData.map((point) => (
+                  <tr key={point.date}>
+                    <th scope="row">{formatShortDate(point.date, locale)}</th>
+                    <td>{`${formatNumber(point.weight)}${unit}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* The picture, restating the table above it — see `TrendCharts`' `SeriesTable`. */}
+          <div aria-hidden="true" className="bodyweight-chart">
+            <ResponsiveContainer width="100%" height={160}>
+              <LineChart data={chartData}>
+                <CartesianGrid stroke="var(--rule)" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  type="number"
+                  scale="time"
+                  domain={timeDomain}
+                  ticks={timeTicks}
+                  tickFormatter={timeLabel}
+                  tick={AXIS_TICK}
+                  axisLine={{ stroke: 'var(--rule)' }}
+                  tickLine={false}
+                />
+                {/* Fitted to the data rather than from zero: a bodyweight moves a few percent, and
+                    against a zero baseline that is a flat line. */}
+                <YAxis
+                  width={40}
+                  domain={[weightTicks[0], weightTicks[weightTicks.length - 1]]}
+                  ticks={weightTicks}
+                  tickFormatter={(value) => formatNumber(Number(value), 0)}
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  labelStyle={{ color: 'var(--ink)', fontWeight: 600 }}
+                  itemStyle={{ color: 'var(--ink-2)' }}
+                  labelFormatter={timeLabel}
+                  formatter={(value) => [`${formatNumber(Number(value))}${unit}`, t('bodyweightLog.weight')]}
+                />
+                <Line
+                  type="linear"
+                  dataKey="weight"
+                  stroke="var(--ink)"
+                  strokeWidth={2}
+                  dot={{ r: 2.5, fill: 'var(--ink-2)' }}
+                  activeDot={{ r: 4, fill: 'var(--signal)', stroke: 'none' }}
+                  isAnimationActive={ANIMATE}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </>
       )}
 
       <form className="bodyweight-form" noValidate onSubmit={handleSubmit}>
@@ -175,69 +270,6 @@ function BodyweightLog() {
           {t('bodyweightLog.submit')}
         </button>
       </form>
-
-      {chartData.length >= 2 && (
-        <>
-          <table className="sr-only">
-            <caption>{t('bodyweightLog.caption')}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('bodyweightLog.date')}</th>
-                <th scope="col">{t('bodyweightLog.weight')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {chartData.map((point) => (
-                <tr key={point.date}>
-                  <th scope="row">{formatShortDate(point.date, locale)}</th>
-                  <td>{`${formatNumber(point.weight)}${unit}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {/* The picture, restating the table above it — see `TrendCharts`' `SeriesTable`. */}
-          <div aria-hidden="true" className="bodyweight-chart">
-            <ResponsiveContainer width="100%" height={160}>
-              <LineChart data={chartData}>
-                <CartesianGrid stroke="var(--rule)" vertical={false} />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={(value) => formatShortDate(String(value), locale)}
-                  tick={AXIS_TICK}
-                  axisLine={{ stroke: 'var(--rule)' }}
-                  tickLine={false}
-                />
-                {/* Fitted to the data rather than from zero: a bodyweight moves a few percent, and
-                    against a zero baseline that is a flat line. */}
-                <YAxis
-                  width={40}
-                  domain={['dataMin - 1', 'dataMax + 1']}
-                  tickFormatter={(value) => formatNumber(Number(value), 0)}
-                  tick={AXIS_TICK}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelStyle={{ color: 'var(--ink)', fontWeight: 600 }}
-                  itemStyle={{ color: 'var(--ink-2)' }}
-                  labelFormatter={(value) => formatShortDate(String(value), locale)}
-                  formatter={(value) => [`${formatNumber(Number(value))}${unit}`, t('bodyweightLog.weight')]}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="weight"
-                  stroke="var(--ink)"
-                  strokeWidth={2}
-                  dot={{ r: 2.5, fill: 'var(--ink-2)' }}
-                  activeDot={{ r: 4, fill: 'var(--signal)', stroke: 'none' }}
-                  isAnimationActive={ANIMATE}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </>
-      )}
 
       {rows.length > 0 && (
         <ul className="bodyweight-entries">

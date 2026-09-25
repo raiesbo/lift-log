@@ -1001,6 +1001,16 @@ input[aria-invalid='true'] {
   letter-spacing: 0.05em;
 }
 
+/* A labelled time window over a reading: the label at the left edge, the choice at the right. Shared by
+   the muscle split and the progress chart. */
+.window-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
 /*
  * A two-or-three way choice that is small enough to show all its options at once — the theme,
  * the weight unit. Shared because a second one arrived; the selected option takes the signal
@@ -1230,7 +1240,9 @@ input[aria-invalid='true'] {
     transform: rotate(180deg);
   }
 
+  /* Sized to its longest option by default, which ran the list past the edge of a 320px screen. */
   .exercise-select::picker(select) {
+    max-width: calc(100vw - 2 * var(--space-4));
     background: var(--placard);
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-md);
@@ -1248,7 +1260,9 @@ input[aria-invalid='true'] {
     letter-spacing: var(--tracking-label);
   }
 
-  /* var(--space-3) top/bottom keeps the row at a ~44px thumb target. */
+  /* var(--space-3) top/bottom keeps the row at a ~44px thumb target. The voice is reset here
+     because an option inherits from its <optgroup>, whose label is signage: left alone, every
+     exercise in the list came out in condensed caps. */
   .exercise-select option {
     display: flex;
     align-items: center;
@@ -1256,7 +1270,11 @@ input[aria-invalid='true'] {
     padding: var(--space-3);
     border-radius: var(--radius-sm);
     color: var(--ink);
+    font-family: var(--sans);
     font-size: var(--text-base);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   /* Selection is carried by weight and fill, so the default checkmark is redundant. */
