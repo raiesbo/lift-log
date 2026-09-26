@@ -898,8 +898,10 @@ UI work:
   real: two reviewers measured the same controls and reached opposite verdicts, and a 32px row of controls shipped
   because one of the two documents permitted it. `--space-8` is a spacing step, not a tap target.
   The single standing exception is the calendar's day cells, which are fluid squares in a seven-column grid: 7×44
-  plus gaps needs 332px before any gutter, so 320px cannot hold them. They measure ~45px at 390px and ~39px at
-  320px, and `History.css` trims the gutters at 360px to buy that. Anything that is *not* geometrically forced
+  plus gaps needs 332px before any gutter, so 320px cannot hold them. They measure ~44px at 390px and ~37px at
+  320px, bought by running the grid (and its weekday initials) out into the placard's padding — 8px short of the
+  border, 4px at 360px with hairline gaps. **The placard itself keeps the page's edges**: it used to widen on
+  negative margins instead, and stood 8–12px proud of every other panel on the route. Anything that is *not* geometrically forced
   holds 40px. And no hover-only affordances for actions that matter on mobile (delete, expand,
   etc.) — hover can enhance an affordance but must never gate it on a touch device. `title` counts as hover-only:
   the heatmap's cells carry their day number as real content because a tooltip is dead on a phone.

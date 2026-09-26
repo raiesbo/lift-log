@@ -244,7 +244,7 @@ Spacing runs on a 4px base (4/8/12/16/20/24/32/40/48). Page padding is 20px with
 
 Touch targets: 40px (`space-10`) minimum for icon buttons, nav tabs and set rows; 48px (`space-12`) for primary submits, plan rows and month paging. Nothing smaller than 32px.
 
-Responsive behaviour is a phone-tightening sequence, not a grid change. At 460px the header drops its wordmark and keeps the mark. At 430px History trims its page and card gutters so heat cells stay thumb-sized. At 360px the header gutters and nav gaps give way before the tabs do, because each tab must keep its own 40px target. **320px is a supported width.**
+Responsive behaviour is a phone-tightening sequence, not a grid change. At 460px the header drops its wordmark and keeps the mark. At 430px History's day grid runs out into its placard's padding so heat cells stay thumb-sized — the placard itself keeps the page's edges, like every other panel. At 360px the header gutters and nav gaps give way before the tabs do, because each tab must keep its own 40px target. **320px is a supported width.**
 
 Both themes are first-class and defined three times — bare `:root` (dark), a `prefers-color-scheme: light` block guarded against an explicit dark override, and `:root[data-theme='light']` — so the pre-JS fallback and the in-app override both work. Light is not an inversion of convenience: the placard becomes bone aluminium, the ground becomes concrete, and the signal keeps its one value.
 
@@ -340,7 +340,7 @@ radius 286. Measure corner distance from centre, and keep it under 204.8. The cu
 - **Do** divide regions inside a placard with a floor-tape rule and open space; use `.section-break` when a page changes register.
 - **Do** give every animation a `prefers-reduced-motion` branch that keeps the *information* and drops only the movement.
 - **Do** keep tap targets at 40px minimum, 48px for primary actions, and check the layout at 320px. The calendar's
-  day cells are the one forced exception (~39px at 320px): a seven-column grid of fluid squares cannot reach 44px
+  day cells are the one forced exception (~37px at 320px): a seven-column grid of fluid squares cannot reach 44px
   on a 320px screen at any gutter.
 - **Do** re-solve *both* constraints together when touching the `--heat-*` ramp. It carries two at once: adjacent
   levels must be distinguishable, and the day numeral must clear 4.5:1 on every fill. In dark, bone ink clears

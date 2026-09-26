@@ -1,38 +1,33 @@
 /*
- * The heatmap is seven columns wide, so every pixel of horizontal gutter comes straight out
- * of tap-target size. Trimming both gutters on phones keeps its cells around 44px — without
- * this, a 390px viewport gives ~41px cells.
+ * The heatmap is seven columns wide, so every pixel of horizontal gutter comes straight out of
+ * tap-target size — at 390px the placard's own padding leaves ~41px cells.
  *
- * **Only the calendar's card is trimmed.** The trend cards have no such pressure, and reading
- * them at a narrower gutter than every other page in the app just made them look misaligned.
- * That is why the width comes out of a negative margin on this one card rather than out of
- * `.page`'s padding: page padding is shared by everything on the route, so trimming it moved
- * the head, the trend placards and the muscle split in with the calendar. The card still lands
- * exactly where it used to — the margin gives back precisely what the page padding used to
- * drop — so the cells keep their size and nothing else does.
+ * **The placard keeps the page's edges; only the grid spends the padding.** This used to widen
+ * the whole card on negative margins, which kept the cells thumb-sized and broke the one law the
+ * layout has: every placard on the route shares an edge, and the calendar stood 8–12px proud of
+ * the muscle split under it. Now the card lines up and the day grid — with the weekday initials
+ * that label its columns — runs out into the card's padding instead, the way a head strip bleeds.
+ * The month, the paging and the key keep the ordinary inset, like every other placard's content.
  */
 @media (max-width: 430px) {
-  .history-calendar {
-    margin-inline: calc(-1 * var(--space-2));
-    padding-inline: var(--space-3);
+  .history-calendar .calendar-heatmap-weekdays,
+  .history-calendar .calendar-heatmap-grid {
+    /* 8px short of the border: ~44px cells at 390px. */
+    margin-inline: calc(var(--space-2) - var(--space-5));
   }
 }
 
 /*
  * A seven-column grid cannot hold 44px cells at 320px — 7x44 plus gaps needs 332px of content
- * before any gutter at all — so the narrowest phones trade gutter for cell. This lifts them
- * from 32.7px to just under 40px, which is the floor the rest of the app holds. The cells stay
- * fluid squares (see CalendarHeatmap.css) rather than taking a min-height, which would transfer
- * through `aspect-ratio` into a min-width and overflow the card.
+ * before any gutter at all. The grid stops 4px short of the border rather than running flush,
+ * and the gap drops to a hairline: ~38px cells, the one standing exception to the 40px floor.
+ * The cells stay fluid squares (see CalendarHeatmap.css) rather than taking a min-height, which
+ * would transfer through `aspect-ratio` into a min-width and overflow the card.
  */
 @media (max-width: 360px) {
-  .history-calendar {
-    margin-inline: calc(-1 * var(--space-3));
-    padding-inline: var(--space-2);
-  }
-
-  .calendar-heatmap-grid,
-  .calendar-heatmap-weekdays {
-    gap: 2px;
+  .history-calendar .calendar-heatmap-weekdays,
+  .history-calendar .calendar-heatmap-grid {
+    margin-inline: calc(var(--space-1) - var(--space-5));
+    gap: 1px;
   }
 }
