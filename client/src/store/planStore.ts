@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { db } from '../db'
-import { assignRoutineToDate, prunePastEmptyWorkouts, releaseWorkoutDay, todayISO } from '../lib/workoutDay'
+import {
+  assignRoutineToDate,
+  prunePastEmptyWorkouts,
+  releaseWorkout,
+  releaseWorkoutDay,
+  todayISO,
+} from '../lib/workoutDay'
 import type { Routine, RoutineExercise, RoutineSetTarget } from '../types/workout'
 import { useWorkoutStore } from './workoutStore'
 
@@ -141,7 +147,7 @@ export const usePlanStore = create<PlanState>((set) => ({
     try {
       affectedDates = await db.transaction('rw', db.workouts, db.sets, db.routines, async () => {
         const workouts = await db.workouts.where('routineId').equals(id).toArray()
-        for (const workout of workouts) await releaseWorkoutDay(workout.date)
+        for (const workout of workouts) await releaseWorkout(workout)
         await db.routines.delete(id)
         return workouts.map((workout) => workout.date)
       })
@@ -197,22 +203,18 @@ export const usePlanStore = create<PlanState>((set) => ({
    * With it, uniform is three taps and two numbers, and a pyramid is three taps and two edits.
    */
   addRoutineTargetSet: async (routineId, exerciseTypeId) => {
-    await writeRoutine(routineId, set, (routine) => ({
-      ...routine,
-      exercises: routine.exercises.map((entry) => {
-        if (entry.exerciseTypeId !== exerciseTypeId) return entry
+    await writeRoutine(routineId, set, (routine) =>
+      changeEntry(routine, exerciseTypeId, (entry) => {
         const targets = entry.targets ?? []
         const previous = targets[targets.length - 1]
         return { ...entry, targets: [...targets, previous ? { ...previous } : {}] }
       }),
-    }))
+    )
   },
 
   removeRoutineTargetSet: async (routineId, exerciseTypeId, index) => {
-    await writeRoutine(routineId, set, (routine) => ({
-      ...routine,
-      exercises: routine.exercises.map((entry) => {
-        if (entry.exerciseTypeId !== exerciseTypeId) return entry
+    await writeRoutine(routineId, set, (routine) =>
+      changeEntry(routine, exerciseTypeId, (entry) => {
         const targets = (entry.targets ?? []).filter((_, i) => i !== index)
         // An emptied list drops the key: "prescribes nothing" and "prescribes zero sets" are the
         // same thing, and only one of them should be representable.
@@ -220,14 +222,12 @@ export const usePlanStore = create<PlanState>((set) => ({
         if (targets.length === 0) delete next.targets
         return next
       }),
-    }))
+    )
   },
 
   setRoutineTargetField: async (routineId, exerciseTypeId, index, field, value) => {
-    await writeRoutine(routineId, set, (routine) => ({
-      ...routine,
-      exercises: routine.exercises.map((entry) => {
-        if (entry.exerciseTypeId !== exerciseTypeId) return entry
+    await writeRoutine(routineId, set, (routine) =>
+      changeEntry(routine, exerciseTypeId, (entry) => {
         const targets = (entry.targets ?? []).map((target, i) => {
           if (i !== index) return target
           const next: RoutineSetTarget = { ...target }
@@ -239,7 +239,7 @@ export const usePlanStore = create<PlanState>((set) => ({
         })
         return { ...entry, targets }
       }),
-    }))
+    )
   },
 
   assignRoutine: async (date, routineId) => {
@@ -323,6 +323,18 @@ async function writeRoutine(
     routines: state.routines.map((routine) => (routine.id === id ? result : routine)).sort(byName),
     writeFailed: false,
   }))
+}
+
+/** A routine is keyed by `exerciseTypeId` — at most one entry each — so the id names the entry. */
+function changeEntry(
+  routine: Routine,
+  exerciseTypeId: string,
+  change: (entry: RoutineExercise) => RoutineExercise,
+): Routine {
+  return {
+    ...routine,
+    exercises: routine.exercises.map((entry) => (entry.exerciseTypeId === exerciseTypeId ? change(entry) : entry)),
+  }
 }
 
 export function routineForDay(routines: Routine[], day: PlannedDay): Routine | undefined {

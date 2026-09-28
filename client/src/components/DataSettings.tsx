@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { backupFilename, BackupError, clearAllData, createBackup, parseBackup, restoreBackup } from '../lib/backup'
+import { backupFilename, BackupError, clearAllData, parseBackup } from '../lib/backup'
 import type { MessageKey, TParams } from '../lib/i18n'
+import { restoreDevice, snapshotDevice } from '../store/deviceBackup'
 import { useT } from '../store/localeStore'
-import { applyBackupFavorites, currentFavorites } from '../store/favoritesStore'
-import { applyBackupSettings, currentBackupSettings } from '../store/settingsStore'
+import HazardConfirm from './HazardConfirm'
 import './DataSettings.css'
 
 /** The key rather than the sentence, so a status already on screen follows a language change. */
@@ -24,7 +24,7 @@ function DataSettings() {
   async function handleExport() {
     setArmed('none')
     try {
-      const backup = await createBackup(currentBackupSettings(), currentFavorites())
+      const backup = await snapshotDevice()
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
@@ -53,22 +53,7 @@ function DataSettings() {
 
   async function handleFile(file: File) {
     try {
-      const backup = parseBackup(await file.text())
-      await restoreBackup(backup)
-      /*
-       * Past the point of no return: the tables have been replaced. A preference write that fails
-       * here — a full quota, a blocked store — must not report "import failed" over a log that
-       * *was* restored, and must not skip the reload three stores are waiting for.
-       */
-      try {
-        // Older backups carry no settings; leave the current ones alone rather than clearing them.
-        applyBackupSettings(backup.settings)
-        applyBackupFavorites(backup.favorites)
-      } catch {
-        // The log is what the file was for; the preferences are recoverable by hand.
-      }
-      // Three stores cache this data; a reload is the honest way to get them all back in sync.
-      window.location.reload()
+      await restoreDevice(parseBackup(await file.text()))
     } catch (error) {
       // `BackupError` names which check refused the file; anything else gets the generic line.
       setStatus({
@@ -108,14 +93,12 @@ function DataSettings() {
         </button>
 
         {armed === 'import' ? (
-          <span className="data-confirm hazard-zone">
-            <button type="button" className="btn is-danger" onClick={() => fileInput.current?.click()}>
-              {t('data.chooseAndReplace')}
-            </button>
-            <button type="button" className="btn is-quiet" onClick={() => setArmed('none')}>
-              {t('data.cancel')}
-            </button>
-          </span>
+          <HazardConfirm
+            confirmLabel={t('data.chooseAndReplace')}
+            cancelLabel={t('data.cancel')}
+            onConfirm={() => fileInput.current?.click()}
+            onCancel={() => setArmed('none')}
+          />
         ) : (
           <button
             type="button"
@@ -130,14 +113,12 @@ function DataSettings() {
         )}
 
         {armed === 'clear' ? (
-          <span className="data-confirm hazard-zone">
-            <button type="button" className="btn is-danger" onClick={handleClear}>
-              {t('data.deleteEverything')}
-            </button>
-            <button type="button" className="btn is-quiet" onClick={() => setArmed('none')}>
-              {t('data.cancel')}
-            </button>
-          </span>
+          <HazardConfirm
+            confirmLabel={t('data.deleteEverything')}
+            cancelLabel={t('data.cancel')}
+            onConfirm={handleClear}
+            onCancel={() => setArmed('none')}
+          />
         ) : (
           <button
             type="button"

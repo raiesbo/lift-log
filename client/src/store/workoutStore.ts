@@ -5,7 +5,7 @@ import { readPriorBests } from '../lib/priorBests'
 import type { PersonalBest } from '../lib/records'
 import type { SetValues } from '../lib/setInput'
 import { getOrCreateWorkoutForDate, todayISO } from '../lib/workoutDay'
-import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
+import { addWorkoutSet, deleteWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
 import type { Routine, WorkoutSet } from '../types/workout'
 
 let lastSessionRequestId = 0
@@ -94,7 +94,7 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
   },
 
   removeSet: async (id) => {
-    await db.sets.delete(id)
+    await deleteWorkoutSet(id)
     set((state) => ({ todaySets: state.todaySets.filter((workoutSet) => workoutSet.id !== id) }))
   },
 

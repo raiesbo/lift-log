@@ -11,6 +11,7 @@ import {
 import { useT } from '../store/localeStore'
 import type { CustomExercise } from '../types/workout'
 import ExerciseImage from './ExerciseImage'
+import HazardConfirm from './HazardConfirm'
 import LiveAnnouncer from './LiveAnnouncer'
 import { ChevronRightIcon, PencilIcon, PlusIcon, XIcon } from './icons'
 import './CustomExercises.css'
@@ -234,14 +235,14 @@ function CustomExercises() {
                     </Link>
 
                     {armedId === exercise.id ? (
-                      <span className="custom-exercise-confirm">
-                        <button type="button" className="btn is-danger" onClick={() => handleRemove(exercise)}>
-                          {t('customExercises.delete')}
-                        </button>
-                        <button type="button" className="btn is-quiet" onClick={() => setArmedId(null)}>
-                          {t('customExercises.cancel')}
-                        </button>
-                      </span>
+                      <HazardConfirm
+                        className="custom-exercise-confirm"
+                        striped={false}
+                        confirmLabel={t('customExercises.delete')}
+                        cancelLabel={t('customExercises.cancel')}
+                        onConfirm={() => handleRemove(exercise)}
+                        onCancel={() => setArmedId(null)}
+                      />
                     ) : (
                       <>
                         <button

@@ -4,6 +4,7 @@ import { formatTimestamp } from '../lib/formatDate'
 import type { Locale, MessageKey, TFunction } from '../lib/i18n'
 import { useLocale, useT } from '../store/localeStore'
 import { useSyncStore } from '../store/syncStore'
+import HazardConfirm from './HazardConfirm'
 import './SyncSettings.css'
 
 type Mode = 'signIn' | 'register'
@@ -173,19 +174,13 @@ function SignedIn() {
         </button>
 
         {armedRestore ? (
-          <span className="sync-confirm hazard-zone">
-            <button
-              type="button"
-              className="btn is-danger"
-              disabled={busy}
-              onClick={() => void restoreFromServer(restoreId)}
-            >
-              {t('sync.replaceAndRestore')}
-            </button>
-            <button type="button" className="btn is-quiet" onClick={disarm}>
-              {t('sync.cancel')}
-            </button>
-          </span>
+          <HazardConfirm
+            confirmLabel={t('sync.replaceAndRestore')}
+            cancelLabel={t('sync.cancel')}
+            onConfirm={() => void restoreFromServer(restoreId)}
+            onCancel={disarm}
+            disabled={busy}
+          />
         ) : (
           <button
             type="button"
@@ -205,14 +200,13 @@ function SignedIn() {
         </button>
 
         {armedDelete ? (
-          <span className="sync-confirm hazard-zone">
-            <button type="button" className="btn is-danger" disabled={busy} onClick={() => void deleteServerCopy()}>
-              {t('sync.deleteServerCopy')}
-            </button>
-            <button type="button" className="btn is-quiet" onClick={disarm}>
-              {t('sync.cancel')}
-            </button>
-          </span>
+          <HazardConfirm
+            confirmLabel={t('sync.deleteServerCopy')}
+            cancelLabel={t('sync.cancel')}
+            onConfirm={() => void deleteServerCopy()}
+            onCancel={disarm}
+            disabled={busy}
+          />
         ) : (
           <button
             type="button"

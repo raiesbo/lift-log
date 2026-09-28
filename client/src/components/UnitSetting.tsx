@@ -1,6 +1,7 @@
 import { WEIGHT_UNITS, type WeightUnit } from '../lib/units'
 import { useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
+import Segmented from './Segmented'
 
 // Unit symbols, the same in every language.
 const LABELS: Record<WeightUnit, string> = {
@@ -19,21 +20,13 @@ function UnitSetting() {
         <span className="setting-row-label" id="unit-setting-label">
           {t('settings.weightUnit')}
         </span>
-        <div className="segmented" role="group" aria-labelledby="unit-setting-label">
-          {WEIGHT_UNITS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={option === unit ? 'is-active' : ''}
-              aria-pressed={option === unit}
-              onClick={() => {
-                if (option !== unit) setUnit(option)
-              }}
-            >
-              {LABELS[option]}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          options={WEIGHT_UNITS}
+          value={unit}
+          onChange={setUnit}
+          label={(option) => LABELS[option]}
+          labelledBy="unit-setting-label"
+        />
       </div>
 
       <p className="setting-hint">{t('settings.unitHint')}</p>

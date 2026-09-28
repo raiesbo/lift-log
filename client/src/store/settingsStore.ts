@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { BackupSettings } from '../lib/backup'
 import { latestBodyweight, parseBodyweightLog, withEntry, withoutEntry, type BodyweightEntry } from '../lib/bodyweight'
 import { toISODate } from '../lib/date'
+import { readPref, writePref } from '../lib/prefs'
 import { isWeightUnit, type WeightUnit } from '../lib/units'
 
 /** The single undated value the log replaced. Read once, to migrate, and then removed. */
@@ -16,7 +17,7 @@ export type RestSeconds = (typeof REST_OPTIONS)[number]
 const DEFAULT_REST: RestSeconds = 90
 
 function readLegacyBodyweight(): number | null {
-  const stored = localStorage.getItem(LEGACY_BODYWEIGHT_KEY)
+  const stored = readPref(LEGACY_BODYWEIGHT_KEY)
   if (stored === null) return null
   const parsed = Number(stored)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null
@@ -29,7 +30,7 @@ function readLegacyBodyweight(): number | null {
  * old one is removed, so a failed write leaves the setting to migrate again next launch.
  */
 function getInitialBodyweightLog(): BodyweightEntry[] {
-  const stored = localStorage.getItem(BODYWEIGHT_LOG_KEY)
+  const stored = readPref(BODYWEIGHT_LOG_KEY)
   if (stored !== null) {
     try {
       return parseBodyweightLog(JSON.parse(stored)) ?? []
@@ -41,29 +42,24 @@ function getInitialBodyweightLog(): BodyweightEntry[] {
   const legacy = readLegacyBodyweight()
   if (legacy === null) return []
   const log = [{ date: toISODate(new Date()), weight: legacy }]
-  try {
-    localStorage.setItem(BODYWEIGHT_LOG_KEY, JSON.stringify(log))
-    localStorage.removeItem(LEGACY_BODYWEIGHT_KEY)
-  } catch {
-    // Held in memory for this launch; the legacy key is still there to migrate from next time.
-  }
+  // Refused, it is held in memory for this launch and the legacy key is still there to migrate from next time.
+  if (writePref(BODYWEIGHT_LOG_KEY, JSON.stringify(log))) writePref(LEGACY_BODYWEIGHT_KEY, null)
   return log
 }
 
 function getInitialUnit(): WeightUnit {
-  const stored = localStorage.getItem(UNIT_KEY)
+  const stored = readPref(UNIT_KEY)
   return isWeightUnit(stored) ? stored : 'kg'
 }
 
 function getInitialRest(): RestSeconds {
-  const stored = localStorage.getItem(REST_KEY)
+  const stored = readPref(REST_KEY)
   if (stored === 'off') return null
   return REST_OPTIONS.find((option) => option !== null && String(option) === stored) ?? DEFAULT_REST
 }
 
-function writeBodyweightLog(log: BodyweightEntry[]): void {
-  if (log.length === 0) localStorage.removeItem(BODYWEIGHT_LOG_KEY)
-  else localStorage.setItem(BODYWEIGHT_LOG_KEY, JSON.stringify(log))
+function writeBodyweightLog(log: BodyweightEntry[]): boolean {
+  return writePref(BODYWEIGHT_LOG_KEY, log.length === 0 ? null : JSON.stringify(log))
 }
 
 interface SettingsState {
@@ -75,8 +71,13 @@ interface SettingsState {
   bodyweightLog: BodyweightEntry[]
   /** The latest weigh-in, or null with none — what "your bodyweight" means today. Derived, kept in step by every write. */
   bodyweight: number | null
-  logBodyweight: (entry: BodyweightEntry) => void
-  removeBodyweight: (date: string) => void
+  /**
+   * Both report whether the log changed. A weigh-in is something the lifter typed, so a refused
+   * write leaves the log as it was for the form to say so, rather than holding it in memory until
+   * a reload silently drops it.
+   */
+  logBodyweight: (entry: BodyweightEntry) => boolean
+  removeBodyweight: (date: string) => boolean
   /** Which unit weights are *read* in. Never changes what is stored. */
   unit: WeightUnit
   setUnit: (unit: WeightUnit) => void
@@ -88,29 +89,32 @@ interface SettingsState {
 const initialLog = getInitialBodyweightLog()
 
 export const useSettingsStore = create<SettingsState>((set, get) => {
-  function setLog(log: BodyweightEntry[]) {
-    writeBodyweightLog(log)
+  function setLog(log: BodyweightEntry[]): boolean {
+    if (!writeBodyweightLog(log)) return false
     set({ bodyweightLog: log, bodyweight: latestBodyweight(log) })
+    return true
   }
 
   return {
     bodyweightLog: initialLog,
     bodyweight: latestBodyweight(initialLog),
     logBodyweight: (entry) => {
-      if (!Number.isFinite(entry.weight) || entry.weight <= 0) return
-      setLog(withEntry(get().bodyweightLog, entry))
+      if (!Number.isFinite(entry.weight) || entry.weight <= 0) return false
+      return setLog(withEntry(get().bodyweightLog, entry))
     },
     removeBodyweight: (date) => setLog(withoutEntry(get().bodyweightLog, date)),
 
+    // The two display preferences apply for this launch even when the write is refused, like the
+    // rest timer: a toggle that does nothing is worse than one a reload forgets.
     unit: getInitialUnit(),
     setUnit: (unit) => {
-      localStorage.setItem(UNIT_KEY, unit)
+      writePref(UNIT_KEY, unit)
       set({ unit })
     },
 
     restSeconds: getInitialRest(),
     setRestSeconds: (seconds) => {
-      localStorage.setItem(REST_KEY, seconds === null ? 'off' : String(seconds))
+      writePref(REST_KEY, seconds === null ? 'off' : String(seconds))
       set({ restSeconds: seconds })
     },
   }

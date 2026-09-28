@@ -3,13 +3,14 @@ import { db } from '../db'
 import { addDays, addMonths, toISODate } from '../lib/date'
 import { computeDailyActivity, type DailyActivity } from '../lib/dailyActivity'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
+import { readExerciseHistory } from '../lib/exerciseHistory'
 import { readPriorBests } from '../lib/priorBests'
 import { recordBoard, type BoardRecord, type PersonalBest } from '../lib/records'
 import type { SetValues } from '../lib/setInput'
 import { oneRepMaxSeries, progressSeries, type ProgressMetric, type ProgressPoint } from '../lib/trends'
 import { findWorkoutByDate, pruneWorkoutDayIfEmpty, todayISO } from '../lib/workoutDay'
-import { addWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
-import type { Workout, WorkoutSet } from '../types/workout'
+import { addWorkoutSet, deleteWorkoutSet, updateWorkoutSet } from '../lib/workoutSets'
+import type { WorkoutSet } from '../types/workout'
 import { useSettingsStore } from './settingsStore'
 import { useWorkoutStore } from './workoutStore'
 
@@ -207,7 +208,7 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   },
 
   removeDaySet: async (id) => {
-    await db.sets.delete(id)
+    await deleteWorkoutSet(id)
     dayRequestId++
 
     set((state) => ({ daySets: state.daySets.filter((workoutSet) => workoutSet.id !== id) }))
@@ -254,14 +255,9 @@ async function readProgressTrend(
   exerciseTypeId: string,
   metric: ProgressMetric,
 ): Promise<ProgressPoint[]> {
-  const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).toArray()
+  const { sets, workoutsById } = await readExerciseHistory(exerciseTypeId)
   if (sets.length === 0) return []
 
-  const workoutIds = [...new Set(sets.map((workoutSet) => workoutSet.workoutId))]
-  const workouts = await db.workouts.bulkGet(workoutIds)
-  const workoutsById = new Map(
-    workouts.filter((workout): workout is Workout => !!workout).map((workout) => [workout.id, workout]),
-  )
   const series = progressSeries(sets, workoutsById, metric, useSettingsStore.getState().bodyweightLog)
   if (metric === 'weight') {
     const e1rmByDate = oneRepMaxSeries(sets, workoutsById)

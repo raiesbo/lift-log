@@ -47,8 +47,13 @@ export async function assignRoutineToDate(date: string, routineId: string): Prom
 export async function releaseWorkoutDay(date: string): Promise<void> {
   await db.transaction('rw', db.workouts, db.sets, async () => {
     const workout = await db.workouts.where('date').equals(date).first()
-    if (!workout) return
+    if (workout) await releaseWorkout(workout)
+  })
+}
 
+/** Takes the plan off a day: a day with no sets was only the plan and goes, a trained one keeps its sets. */
+export async function releaseWorkout(workout: Workout): Promise<void> {
+  await db.transaction('rw', db.workouts, db.sets, async () => {
     const setCount = await db.sets.where('workoutId').equals(workout.id).count()
     if (setCount === 0) {
       await db.workouts.delete(workout.id)

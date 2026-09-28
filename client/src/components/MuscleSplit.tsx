@@ -6,6 +6,7 @@ import { formatVolume } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
 import { useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
+import Segmented from './Segmented'
 import './MuscleSplit.css'
 
 /**
@@ -55,19 +56,13 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
         <span className="field-label stencil" id="muscle-split-window-label">
           {t('muscleSplit.window')}
         </span>
-        <div className="segmented" role="group" aria-labelledby="muscle-split-window-label">
-          {MUSCLE_VOLUME_WINDOWS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={option.id === selectedWindow.id ? 'is-active' : ''}
-              aria-pressed={option.id === selectedWindow.id}
-              onClick={() => setWindowId(option.id)}
-            >
-              {t(`history.window.${option.id}`)}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          options={MUSCLE_VOLUME_WINDOWS.map((option) => option.id)}
+          value={selectedWindow.id}
+          onChange={setWindowId}
+          label={(id) => t(`history.window.${id}`)}
+          labelledBy="muscle-split-window-label"
+        />
       </div>
 
       {trainedAny ? (

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
+import HazardConfirm from '../components/HazardConfirm'
 import RoutineRow from '../components/RoutineRow'
 import { CalendarIcon, ListIcon, PencilIcon, XIcon } from '../components/icons'
 import { formatPlanDate } from '../lib/formatDate'
@@ -269,19 +270,18 @@ function Plan() {
                     }
                     footer={
                       armedDelete === routine.id ? (
-                        <span className="routine-confirm hazard-zone">
-                          <button type="button" className="btn is-danger" onClick={() => handleDelete(routine.id)}>
-                            {t('plan.delete')}
-                          </button>
-                          <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(null)}>
-                            {t('plan.cancel')}
-                          </button>
+                        <HazardConfirm
+                          confirmLabel={t('plan.delete')}
+                          cancelLabel={t('plan.cancel')}
+                          onConfirm={() => handleDelete(routine.id)}
+                          onCancel={() => setArmedDelete(null)}
+                        >
                           <span className="setting-hint is-warning">
                             {plannedCount > 0
                               ? t('plan.deleteWarningPlanned', { count: plannedCount })
                               : t('plan.deleteWarning')}
                           </span>
-                        </span>
+                        </HazardConfirm>
                       ) : (
                         <button
                           type="button"

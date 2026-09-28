@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { readPref, writePref } from '../lib/prefs'
 
 const STORAGE_KEY = 'lift-log:favorites'
 
@@ -8,7 +9,7 @@ const STORAGE_KEY = 'lift-log:favorites'
  * off isn't in Dexie either.
  */
 function getInitialFavorites(): Set<string> {
-  const raw = localStorage.getItem(STORAGE_KEY)
+  const raw = readPref(STORAGE_KEY)
   if (raw === null) return new Set()
 
   try {
@@ -18,22 +19,12 @@ function getInitialFavorites(): Set<string> {
     // A corrupt entry is indistinguishable from none, and clearing it is the fix either way.
   }
 
-  localStorage.removeItem(STORAGE_KEY)
+  writePref(STORAGE_KEY, null)
   return new Set()
 }
 
-/**
- * Reports whether the write landed rather than throwing out of an event handler. A refused local
- * write — full quota, private browsing, an evicted store — is a normal state this app has to fail
- * soft on, and the caller is the only place that knows what to say about it.
- */
 function writeFavorites(favorites: Set<string>): boolean {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites]))
-    return true
-  } catch {
-    return false
-  }
+  return writePref(STORAGE_KEY, JSON.stringify([...favorites]))
 }
 
 interface FavoritesState {

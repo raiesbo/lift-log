@@ -7,6 +7,7 @@ import RecordBoard from '../components/RecordBoard'
 import { CalendarIcon } from '../components/icons'
 import { parseISODate, toISODate } from '../lib/date'
 import { defaultExerciseId } from '../lib/exerciseCatalog'
+import { SCROLL_BEHAVIOR } from '../lib/motion'
 import { READ_FAILED } from '../lib/storageError'
 import { todayISO } from '../lib/workoutDay'
 import { useFavorites } from '../store/favoritesStore'
@@ -28,11 +29,6 @@ import './History.css'
 const TrendCharts = lazy(() => import('../components/TrendCharts'))
 // Split for the same reason: it draws with the same library.
 const BodyweightLog = lazy(() => import('../components/BodyweightLog'))
-
-// Read once at module load, like `useSetStamp`: this scroll is JS and knows nothing about the CSS
-// media query the rest of the app's motion honours.
-const REDUCED_MOTION =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function currentMonth() {
   const now = new Date()
@@ -70,7 +66,7 @@ function History() {
     setProgressExerciseId(exerciseTypeId)
     const heading = progressHeading.current
     heading?.focus({ preventScroll: true })
-    heading?.scrollIntoView({ block: 'start', behavior: REDUCED_MOTION ? 'auto' : 'smooth' })
+    heading?.scrollIntoView({ block: 'start', behavior: SCROLL_BEHAVIOR })
   }
 
   // Volume is derived from the bodyweight log, which the settings drawer and this page's own

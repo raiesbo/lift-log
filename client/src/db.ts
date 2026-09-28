@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { ROUTINE_TEMPLATES } from './data/routineTemplates'
+import { groupBy } from './lib/groupBy'
 import type { CustomExercise, Routine, Workout, WorkoutSet } from './types/workout'
 
 /**
@@ -43,14 +44,7 @@ class LiftLogDB extends Dexie {
       })
       .upgrade(async (tx) => {
         const workouts = await tx.table<Workout>('workouts').toArray()
-        const byDate = new Map<string, Workout[]>()
-        for (const workout of workouts) {
-          const group = byDate.get(workout.date) ?? []
-          group.push(workout)
-          byDate.set(workout.date, group)
-        }
-
-        for (const group of byDate.values()) {
+        for (const group of groupBy(workouts, (workout) => workout.date).values()) {
           if (group.length <= 1) continue
           const [keep, ...duplicates] = group
           for (const duplicate of duplicates) {

@@ -153,17 +153,6 @@
  * Not in a card: it's the page's own destructive action, and a card holding one button is a
  * container with nothing to contain. The wider interval above it is what sets it apart instead.
  */
-.routine-delete-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.routine-delete-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
 .routine-delete-trigger {
   width: 100%;
 }

@@ -49,6 +49,14 @@ export function formatVolume(kg: number, unit: WeightUnit): string {
   return `${formatNumber(toDisplayWeight(kg, unit), 0)}${unit}`
 }
 
+/**
+ * A change, with its direction as a sign and a true minus rather than a hyphen. A figure, not a
+ * verdict: whether down is good depends on the lifter.
+ */
+export function formatSigned(value: number, format: (magnitude: number) => string): string {
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(Math.abs(value))}`
+}
+
 /** The plate increment worth stepping by: half a kilo, or a pound. */
 export function weightStep(unit: WeightUnit): number {
   return unit === 'lb' ? 1 : 0.5

@@ -181,6 +181,13 @@ export class BackupError extends Error {
   }
 }
 
+/** The set of `items`' keys, or a `BackupError` when two share one. */
+function uniqueKeys<T>(items: T[], keyOf: (item: T) => string, message: string, messageKey: MessageKey): Set<string> {
+  const keys = new Set(items.map(keyOf))
+  if (keys.size !== items.length) throw new BackupError(message, messageKey)
+  return keys
+}
+
 /**
  * Throws a `BackupError` naming what is wrong with `raw`, or returns it parsed. `message` is
  * English, for a stack trace; `messageKey` is what the Data section renders.
@@ -217,9 +224,12 @@ export function parseBackup(raw: string): Backup {
   if (!Array.isArray(customExercises) || !customExercises.every(isCustomExercise)) {
     throw new BackupError('That backup has malformed custom exercises.', 'backup.badCustomExercises')
   }
-  if (new Set(customExercises.map((exercise) => exercise.id)).size !== customExercises.length) {
-    throw new BackupError('That backup has more than one custom exercise with the same id.', 'backup.duplicateCustomExerciseId')
-  }
+  uniqueKeys(
+    customExercises,
+    (exercise) => exercise.id,
+    'That backup has more than one custom exercise with the same id.',
+    'backup.duplicateCustomExerciseId',
+  )
 
   // Absent leaves the device's own list alone, so it can't be defaulted to `[]` here.
   const { favorites } = parsed
@@ -228,25 +238,33 @@ export function parseBackup(raw: string): Backup {
   }
 
   // `workouts.date` is a unique index, so duplicates would fail mid-restore.
-  const dates = new Set(parsed.workouts.map((workout) => workout.date))
-  if (dates.size !== parsed.workouts.length) {
-    throw new BackupError('That backup has more than one workout on the same day.', 'backup.duplicateDate')
-  }
+  uniqueKeys(
+    parsed.workouts,
+    (workout) => workout.date,
+    'That backup has more than one workout on the same day.',
+    'backup.duplicateDate',
+  )
 
   // Duplicate primary keys would make `bulkAdd` reject mid-restore, surfacing a raw Dexie
   // BulkError instead of one of these messages.
-  const workoutIds = new Set(parsed.workouts.map((workout) => workout.id))
-  if (workoutIds.size !== parsed.workouts.length) {
-    throw new BackupError('That backup has more than one workout with the same id.', 'backup.duplicateWorkoutId')
-  }
-  const setIds = new Set(parsed.sets.map((workoutSet) => workoutSet.id))
-  if (setIds.size !== parsed.sets.length) {
-    throw new BackupError('That backup has more than one set with the same id.', 'backup.duplicateSetId')
-  }
-  const routineIds = new Set(routines.map((routine) => routine.id))
-  if (routineIds.size !== routines.length) {
-    throw new BackupError('That backup has more than one routine with the same id.', 'backup.duplicateRoutineId')
-  }
+  const workoutIds = uniqueKeys(
+    parsed.workouts,
+    (workout) => workout.id,
+    'That backup has more than one workout with the same id.',
+    'backup.duplicateWorkoutId',
+  )
+  uniqueKeys(
+    parsed.sets,
+    (workoutSet) => workoutSet.id,
+    'That backup has more than one set with the same id.',
+    'backup.duplicateSetId',
+  )
+  const routineIds = uniqueKeys(
+    routines,
+    (routine) => routine.id,
+    'That backup has more than one routine with the same id.',
+    'backup.duplicateRoutineId',
+  )
 
   // Orphan sets would restore silently and then be invisible everywhere in the app.
   if (parsed.sets.some((workoutSet) => !workoutIds.has(workoutSet.workoutId))) {

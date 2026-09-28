@@ -75,9 +75,7 @@
 }
 
 .custom-exercise-confirm {
-  display: flex;
   flex: none;
-  gap: var(--space-2);
 }
 
 .custom-exercise-form {

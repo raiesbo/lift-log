@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { readPref, writePref } from '../lib/prefs'
 
 const KEY = 'lift-log:rest-started-at'
 
@@ -9,21 +10,13 @@ const KEY = 'lift-log:rest-started-at'
  * `localStorage` for the same reason: a resume that reloads the page is still the same rest.
  */
 function readStartedAt(): number | null {
-  try {
-    const stored = Number(localStorage.getItem(KEY))
-    return Number.isFinite(stored) && stored > 0 ? stored : null
-  } catch {
-    return null
-  }
+  const stored = Number(readPref(KEY))
+  return Number.isFinite(stored) && stored > 0 ? stored : null
 }
 
+/** A refused write still runs the timer for this launch; only a reload would lose it. */
 function writeStartedAt(startedAt: number | null): void {
-  try {
-    if (startedAt === null) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, String(startedAt))
-  } catch {
-    // The timer still runs for this launch; only a reload would lose it.
-  }
+  writePref(KEY, startedAt === null ? null : String(startedAt))
 }
 
 interface RestState {

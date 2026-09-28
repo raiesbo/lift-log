@@ -1,30 +1,25 @@
 import { useMemo, useRef, useState } from 'react'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { dateTicks, roundTicks } from '../lib/axisTicks'
+import { roundTicks, timeAxis } from '../lib/axisTicks'
 import { bodyweightOn } from '../lib/bodyweight'
-import { addDays, isValidISODate, parseISODate, toISODate } from '../lib/date'
+import { addDays, isValidISODate, parseISODate } from '../lib/date'
 import { formatShortDate } from '../lib/formatDate'
 import type { MessageKey } from '../lib/i18n'
-import { formatNumber, formatWeight, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
+import { WRITE_FAILED } from '../lib/storageError'
+import { formatNumber, formatSigned, formatWeight, toDisplayWeight, toStoredWeight, weightStep } from '../lib/units'
 import { todayISO } from '../lib/workoutDay'
 import { useAnnouncement } from '../hooks/useAnnouncement'
 import { useLocale, useT } from '../store/localeStore'
 import { useSettingsStore } from '../store/settingsStore'
+import { GRID_STROKE, PRIMARY_LINE, TOOLTIP, X_AXIS, Y_AXIS, timeTickLabel } from './chartStyle'
+import FigureSummary, { type Figure } from './FigureSummary'
 import LiveAnnouncer from './LiveAnnouncer'
+import SeriesTable from './SeriesTable'
 import { XIcon } from './icons'
 import './BodyweightLog.css'
 
 const RECENT_ROWS = 7
 const CHANGE_WINDOW_DAYS = 30
-const AXIS_TICK = { fill: 'var(--ink-2)', fontSize: 12 }
-const TOOLTIP_STYLE = {
-  background: 'var(--placard)',
-  border: '1px solid var(--rule)',
-  borderRadius: 'var(--radius-md)',
-  fontSize: 'var(--text-xs)',
-}
-// Read once at module load, like TrendCharts: Recharts animates from JS and ignores the CSS query.
-const ANIMATE = !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 /**
  * The weigh-in log: a form for any day up to today, the trend, and the recent entries. Every
@@ -45,7 +40,8 @@ function BodyweightLog() {
 
   const [date, setDate] = useState(today)
   const [weight, setWeight] = useState('')
-  const [error, setError] = useState<{ field: 'date' | 'weight'; messageKey: MessageKey } | null>(null)
+  // `write` is a refused save rather than a field that is wrong, so it marks neither input.
+  const [error, setError] = useState<{ field: 'date' | 'weight' | 'write'; messageKey: MessageKey } | null>(null)
   const [showAll, setShowAll] = useState(false)
   const { message, announce } = useAnnouncement()
   const weightInput = useRef<HTMLInputElement>(null)
@@ -55,6 +51,20 @@ function BodyweightLog() {
   // measured from a number the lifter never recorded for that day.
   const windowStart = addDays(today, -CHANGE_WINDOW_DAYS)
   const change = latest && log[0].date <= windowStart ? latest.weight - (bodyweightOn(log, windowStart) ?? latest.weight) : null
+  const summary: Figure[] = []
+  if (latest) {
+    summary.push({
+      term: t('bodyweightLog.latest'),
+      value: formatWeight(latest.weight, unit),
+      note: formatShortDate(latest.date, locale),
+    })
+  }
+  if (change !== null) {
+    summary.push({
+      term: t('bodyweightLog.change', { days: CHANGE_WINDOW_DAYS }),
+      value: formatSigned(change, (kg) => formatWeight(kg, unit)),
+    })
+  }
 
   const chartData = useMemo(
     () =>
@@ -67,15 +77,8 @@ function BodyweightLog() {
   )
   // Scaled by date like the progress chart: weigh-ins are irregular, and spaced one step apart a
   // fortnight's gap read the same as a day's. It runs to today, so a stale reading looks stale.
-  const timeDomain = useMemo(
-    () => [chartData[0]?.time ?? 0, parseISODate(today).getTime()],
-    [chartData, today],
-  )
-  const timeTicks = useMemo(
-    () => (chartData.length === 0 ? [] : dateTicks(chartData[0].date, today).map((date) => parseISODate(date).getTime())),
-    [chartData, today],
-  )
-  const timeLabel = (value: unknown) => formatShortDate(toISODate(new Date(Number(value))), locale)
+  const timeScale = useMemo(() => timeAxis(log[0]?.date ?? today, today), [log, today])
+  const timeLabel = timeTickLabel(locale)
   const weightTicks = useMemo(() => {
     const weights = chartData.map((point) => point.weight)
     return weights.length === 0 ? [] : roundTicks(Math.min(...weights) - 0.5, Math.max(...weights) + 0.5)
@@ -90,13 +93,19 @@ function BodyweightLog() {
       return
     }
     const typed = Number(weight)
-    if (weight.trim() === '' || !Number.isFinite(typed) || typed <= 0) {
+    const kg = toStoredWeight(typed, unit)
+    // Checked after the conversion, which rounds: a weight too small to store is not one to log.
+    if (weight.trim() === '' || !Number.isFinite(typed) || kg <= 0) {
       setError({ field: 'weight', messageKey: 'bodyweightLog.badWeight' })
       return
     }
 
-    const kg = toStoredWeight(typed, unit)
-    logBodyweight({ date, weight: kg })
+    // The fields are left as typed: they are the only place the weigh-in still exists.
+    if (!logBodyweight({ date, weight: kg })) {
+      setError({ field: 'write', messageKey: WRITE_FAILED })
+      announce(t(WRITE_FAILED))
+      return
+    }
     announce(t('bodyweightLog.logged', { weight: formatWeight(kg, unit), date: formatShortDate(date, locale) }))
     setWeight('')
     setError(null)
@@ -110,7 +119,10 @@ function BodyweightLog() {
   }
 
   function removeEntry(entryDate: string) {
-    removeBodyweight(entryDate)
+    if (!removeBodyweight(entryDate)) {
+      announce(t(WRITE_FAILED))
+      return
+    }
     announce(t('bodyweightLog.removed', { date: formatShortDate(entryDate, locale) }))
   }
 
@@ -124,28 +136,8 @@ function BodyweightLog() {
       <h2>{t('bodyweightLog.title')}</h2>
       <LiveAnnouncer message={message} />
 
-      {latest ? (
-        <dl className="bodyweight-summary">
-          <div>
-            <dt className="stencil">{t('bodyweightLog.latest')}</dt>
-            <dd>
-              <span className="bodyweight-summary-value">{formatWeight(latest.weight, unit)}</span>
-              <span className="bodyweight-summary-note">{formatShortDate(latest.date, locale)}</span>
-            </dd>
-          </div>
-          {change !== null && (
-            <div>
-              <dt className="stencil">{t('bodyweightLog.change', { days: CHANGE_WINDOW_DAYS })}</dt>
-              <dd>
-                <span className="bodyweight-summary-value">
-                  {/* A signed figure, not a verdict: whether down is good depends on the lifter. */}
-                  {change > 0 ? '+' : change < 0 ? '−' : ''}
-                  {formatWeight(Math.abs(change), unit)}
-                </span>
-              </dd>
-            </div>
-          )}
-        </dl>
+      {summary.length > 0 ? (
+        <FigureSummary figures={summary} />
       ) : (
         <p className="setting-hint bodyweight-empty">{t('bodyweightLog.empty')}</p>
       )}
@@ -153,69 +145,43 @@ function BodyweightLog() {
       {/* Beside the figures it draws, ahead of the form: the reading first, then the way to add to it. */}
       {chartData.length >= 2 && (
         <>
-          {/* Hidden on a wrapper, never on the table — see `TrendCharts`' `SeriesTable`. */}
-          <div className="sr-only">
-            <table>
-              <caption>{t('bodyweightLog.caption')}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('bodyweightLog.date')}</th>
-                  <th scope="col">{t('bodyweightLog.weight')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {chartData.map((point) => (
-                  <tr key={point.date}>
-                    <th scope="row">{formatShortDate(point.date, locale)}</th>
-                    <td>{`${formatNumber(point.weight)}${unit}`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {/* The picture, restating the table above it — see `TrendCharts`' `SeriesTable`. */}
+          <SeriesTable
+            caption={t('bodyweightLog.caption')}
+            valueHeading={t('bodyweightLog.weight')}
+            rows={chartData.map((point) => ({
+              key: point.date,
+              label: formatShortDate(point.date, locale),
+              value: `${formatNumber(point.weight)}${unit}`,
+            }))}
+          />
+          {/* The picture, restating the table above it — see `SeriesTable`. */}
           <div aria-hidden="true" className="bodyweight-chart">
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={chartData}>
-                <CartesianGrid stroke="var(--rule)" vertical={false} />
+                <CartesianGrid stroke={GRID_STROKE} vertical={false} />
                 <XAxis
+                  {...X_AXIS}
                   dataKey="time"
                   type="number"
                   scale="time"
-                  domain={timeDomain}
-                  ticks={timeTicks}
+                  domain={timeScale.domain}
+                  ticks={timeScale.ticks}
                   tickFormatter={timeLabel}
-                  tick={AXIS_TICK}
-                  axisLine={{ stroke: 'var(--rule)' }}
-                  tickLine={false}
                 />
                 {/* Fitted to the data rather than from zero: a bodyweight moves a few percent, and
                     against a zero baseline that is a flat line. */}
                 <YAxis
-                  width={40}
+                  {...Y_AXIS}
                   domain={[weightTicks[0], weightTicks[weightTicks.length - 1]]}
                   ticks={weightTicks}
                   tickFormatter={(value) => formatNumber(Number(value), 0)}
-                  tick={AXIS_TICK}
-                  axisLine={false}
-                  tickLine={false}
                 />
                 <Tooltip
-                  contentStyle={TOOLTIP_STYLE}
-                  labelStyle={{ color: 'var(--ink)', fontWeight: 600 }}
-                  itemStyle={{ color: 'var(--ink-2)' }}
+                  {...TOOLTIP}
                   labelFormatter={timeLabel}
                   formatter={(value) => [`${formatNumber(Number(value))}${unit}`, t('bodyweightLog.weight')]}
                 />
-                <Line
-                  type="linear"
-                  dataKey="weight"
-                  stroke="var(--ink)"
-                  strokeWidth={2}
-                  dot={{ r: 2.5, fill: 'var(--ink-2)' }}
-                  activeDot={{ r: 4, fill: 'var(--signal)', stroke: 'none' }}
-                  isAnimationActive={ANIMATE}
-                />
+                <Line {...PRIMARY_LINE} dataKey="weight" />
               </LineChart>
             </ResponsiveContainer>
           </div>

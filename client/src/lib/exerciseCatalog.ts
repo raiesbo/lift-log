@@ -2,6 +2,7 @@ import { EXERCISE_ART_IMAGES } from '../assets/exercises/art/index'
 import { FALLBACK_ART, UNKNOWN_ART, type ExerciseArt } from '../assets/exercises/fallback'
 import { EXERCISE_CATALOG } from '../data/exercises'
 import type { CustomExercise, Equipment, ExerciseType, MuscleGroup } from '../types/workout'
+import { groupBy } from './groupBy'
 import type { LocaleCatalog, MessageKey } from './i18n'
 
 const CATALOG_BY_ID = new Map(EXERCISE_CATALOG.map((exercise) => [exercise.id, exercise]))
@@ -121,13 +122,7 @@ export function equipmentKeyFor(id: string): MessageKey | null {
 }
 
 export function groupExercisesByMuscle(exercises: readonly ExerciseType[] = allExercises()) {
-  const groups = new Map<MuscleGroup, ExerciseType[]>()
-  for (const exercise of exercises) {
-    const group = groups.get(exercise.muscleGroup) ?? []
-    group.push(exercise)
-    groups.set(exercise.muscleGroup, group)
-  }
-  return groups
+  return groupBy(exercises, (exercise) => exercise.muscleGroup)
 }
 
 /**

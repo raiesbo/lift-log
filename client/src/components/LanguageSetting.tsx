@@ -1,5 +1,6 @@
 import { LOCALES, type Locale } from '../lib/i18n'
 import { useLocale, useLocaleStore, useT } from '../store/localeStore'
+import Segmented from './Segmented'
 
 const LABEL_KEYS = { en: 'locale.en', es: 'locale.es' } as const satisfies Record<Locale, string>
 
@@ -14,24 +15,16 @@ function LanguageSetting() {
         <span className="setting-row-label" id="language-setting-label">
           {t('settings.language')}
         </span>
-        <div className="segmented" role="group" aria-labelledby="language-setting-label">
-          {LOCALES.map((option) => (
-            <button
-              key={option}
-              type="button"
-              // Named in its own language, so it is legible to someone who cannot read the one
-              // the app is currently in.
-              lang={option}
-              className={option === locale ? 'is-active' : ''}
-              aria-pressed={option === locale}
-              onClick={() => {
-                if (option !== locale) void setLocale(option)
-              }}
-            >
-              {t(LABEL_KEYS[option])}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          options={LOCALES}
+          value={locale}
+          onChange={(option) => void setLocale(option)}
+          label={(option) => t(LABEL_KEYS[option])}
+          // Named in its own language, so it is legible to someone who cannot read the one the app
+          // is currently in.
+          lang={(option) => option}
+          labelledBy="language-setting-label"
+        />
       </div>
 
       <p className="setting-hint">{t('settings.languageHint')}</p>

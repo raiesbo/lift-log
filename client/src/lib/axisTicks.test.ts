@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dateTicks, roundTicks } from './axisTicks'
+import { dateTicks, roundTicks, timeAxis } from './axisTicks'
+import { parseISODate } from './date'
 
 describe('roundTicks', () => {
   it('lands a bench chart on plate-round figures', () => {
@@ -30,5 +31,15 @@ describe('dateTicks', () => {
 
   it('collapses to the one date when the span is empty', () => {
     expect(dateTicks('2026-09-25', '2026-09-25')).toEqual(['2026-09-25'])
+  })
+})
+
+describe('timeAxis', () => {
+  it('bounds the domain by both dates and puts its ticks on them', () => {
+    const axis = timeAxis('2026-07-06', '2026-09-25')
+    const at = (date: string) => parseISODate(date).getTime()
+
+    expect(axis.domain).toEqual([at('2026-07-06'), at('2026-09-25')])
+    expect(axis.ticks).toEqual(dateTicks('2026-07-06', '2026-09-25').map(at))
   })
 })

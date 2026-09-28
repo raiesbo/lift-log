@@ -4,11 +4,6 @@
   gap: var(--space-2);
 }
 
-.data-confirm {
-  display: flex;
-  gap: var(--space-2);
-}
-
 /* Stands above the backup actions, set off by space rather than a rule: it is the same subject. */
 .storage-setting {
   display: flex;

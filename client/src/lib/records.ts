@@ -1,5 +1,6 @@
 import type { Workout, WorkoutSet } from '../types/workout'
 import { isBodyweightExercise } from './exerciseCatalog'
+import { groupBy } from './groupBy'
 
 /**
  * Past this the Epley estimate stops describing strength and starts describing endurance, so a set
@@ -148,15 +149,8 @@ export interface BoardRecord {
 
 /** Every exercise that has sets, most recently improved first. */
 export function recordBoard(sets: WorkoutSet[], workoutsById: Map<string, Workout>): BoardRecord[] {
-  const byExercise = new Map<string, WorkoutSet[]>()
-  for (const workoutSet of sets) {
-    const group = byExercise.get(workoutSet.exerciseTypeId)
-    if (group) group.push(workoutSet)
-    else byExercise.set(workoutSet.exerciseTypeId, [workoutSet])
-  }
-
   const board: BoardRecord[] = []
-  for (const [exerciseTypeId, exerciseSets] of byExercise) {
+  for (const [exerciseTypeId, exerciseSets] of groupBy(sets, (workoutSet) => workoutSet.exerciseTypeId)) {
     const records = exerciseRecords(exerciseSets, workoutsById)
     const isBodyweight = isBodyweightExercise(exerciseTypeId)
     const best = isBodyweight ? records.mostReps : records.heaviest

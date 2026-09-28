@@ -1,11 +1,12 @@
 import { create } from 'zustand'
+import { readPref, writePref } from '../lib/prefs'
 
 export type Theme = 'light' | 'dark'
 
 const STORAGE_KEY = 'lift-log:theme'
 
 export function getInitialTheme(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY)
+  const stored = readPref(STORAGE_KEY)
   if (stored === 'light' || stored === 'dark') return stored
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -20,7 +21,7 @@ const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#d5d2ca', dark: '#1a19
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme
-  localStorage.setItem(STORAGE_KEY, theme)
+  writePref(STORAGE_KEY, theme)
 
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
     meta.setAttribute('content', STATUS_BAR_COLOR[theme])

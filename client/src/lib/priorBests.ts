@@ -1,5 +1,4 @@
-import { db } from '../db'
-import type { Workout } from '../types/workout'
+import { readExerciseHistory } from './exerciseHistory'
 import { bestOf, type PersonalBest } from './records'
 
 /**
@@ -19,15 +18,12 @@ export async function readPriorBests(
 
   await Promise.all(
     [...new Set(exerciseTypeIds)].map(async (exerciseTypeId) => {
-      const sets = await db.sets.where('exerciseTypeId').equals(exerciseTypeId).toArray()
-      const workoutIds = [...new Set(sets.map((workoutSet) => workoutSet.workoutId))]
-      const workouts = await db.workouts.bulkGet(workoutIds)
-      const earlier = new Set(
-        workouts
-          .filter((workout): workout is Workout => !!workout && workout.date < date)
-          .map((workout) => workout.id),
-      )
-      bests.set(exerciseTypeId, bestOf(sets.filter((workoutSet) => earlier.has(workoutSet.workoutId))))
+      const { sets, workoutsById } = await readExerciseHistory(exerciseTypeId)
+      const earlier = sets.filter((workoutSet) => {
+        const day = workoutsById.get(workoutSet.workoutId)?.date
+        return day !== undefined && day < date
+      })
+      bests.set(exerciseTypeId, bestOf(earlier))
     }),
   )
 

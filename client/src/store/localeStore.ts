@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { exerciseName } from '../lib/exerciseCatalog'
 import { EN_CATALOG, loadCatalog, makeT, pickLocale } from '../lib/i18n'
 import type { Locale, LocaleCatalog, TFunction } from '../lib/i18n'
+import { readPref, writePref } from '../lib/prefs'
 
 const STORAGE_KEY = 'lift-log:locale'
 
@@ -57,7 +58,7 @@ export const useLocaleStore = create<LocaleState>((set) => ({
   /** The user's explicit choice, so this is the one path that writes to storage. */
   setLocale: async (requested) => {
     const { locale, catalog } = await loadCatalog(requested)
-    localStorage.setItem(STORAGE_KEY, locale)
+    writePref(STORAGE_KEY, locale)
     applyDocument(locale, catalog)
     set(bind(locale, catalog))
   },
@@ -71,7 +72,7 @@ export const useLocaleStore = create<LocaleState>((set) => ({
  * this", and freezing a browser-language guess would strand anyone who later changed their phone.
  */
 export async function initLocale(): Promise<void> {
-  const preferred = pickLocale(localStorage.getItem(STORAGE_KEY), navigator.languages ?? [navigator.language])
+  const preferred = pickLocale(readPref(STORAGE_KEY), navigator.languages ?? [navigator.language])
   const { locale, catalog } = await loadCatalog(preferred)
   applyDocument(locale, catalog)
   useLocaleStore.setState(bind(locale, catalog))

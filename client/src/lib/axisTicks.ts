@@ -33,3 +33,11 @@ export function dateTicks(from: string, to: string, count = 4): string[] {
   for (let index = 0; index < count; index++) ticks.add(addDays(from, Math.round((span * index) / (count - 1))))
   return [...ticks]
 }
+
+/** The domain and ticks of an axis scaled by time from `from` to `to`, in the epoch milliseconds the chart plots. */
+export function timeAxis(from: string, to: string): { domain: [number, number]; ticks: number[] } {
+  return {
+    domain: [parseISODate(from).getTime(), parseISODate(to).getTime()],
+    ticks: dateTicks(from, to).map((date) => parseISODate(date).getTime()),
+  }
+}

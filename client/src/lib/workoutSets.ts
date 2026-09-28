@@ -45,3 +45,8 @@ export async function updateWorkoutSet(id: string, values: SetValues): Promise<W
     return updated
   })
 }
+
+/** Leaves the day's `Workout` row alone: whether an emptied day is pruned is the caller's to decide. */
+export async function deleteWorkoutSet(id: string): Promise<void> {
+  await db.sets.delete(id)
+}

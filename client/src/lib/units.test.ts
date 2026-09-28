@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { formatVolume, formatWeight, isWeightUnit, roundTo, toDisplayWeight, toStoredWeight } from './units'
+import {
+  formatSigned,
+  formatVolume,
+  formatWeight,
+  isWeightUnit,
+  roundTo,
+  toDisplayWeight,
+  toStoredWeight,
+} from './units'
+
+describe('formatSigned', () => {
+  it('signs a change in either direction, with a true minus', () => {
+    expect(formatSigned(2.5, (kg) => formatWeight(kg, 'kg'))).toBe('+2.5kg')
+    expect(formatSigned(-2.5, (kg) => formatWeight(kg, 'kg'))).toBe('−2.5kg')
+  })
+
+  it('leaves no change unsigned', () => {
+    expect(formatSigned(0, String)).toBe('0')
+  })
+})
 
 describe('roundTo', () => {
   it('kills binary float noise', () => {

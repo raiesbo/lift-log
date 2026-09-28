@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useShallow } from 'zustand/react/shallow'
 import ExerciseImage from '../components/ExerciseImage'
 import ExerciseOptions from '../components/ExerciseOptions'
+import HazardConfirm from '../components/HazardConfirm'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronUpIcon, ListIcon, PlusIcon, XIcon } from '../components/icons'
 import { equipmentKeyFor, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -420,21 +421,18 @@ function RoutineEditor() {
 
           <div className="section-break">
             {armedDelete ? (
-              <div className="routine-delete-confirm hazard-zone">
-                <span className="routine-delete-actions">
-                  <button type="button" className="btn is-danger" onClick={handleDelete}>
-                    {t('editor.deleteRoutine')}
-                  </button>
-                  <button type="button" className="btn is-quiet" onClick={() => setArmedDelete(false)}>
-                    {t('editor.cancel')}
-                  </button>
-                </span>
+              <HazardConfirm
+                confirmLabel={t('editor.deleteRoutine')}
+                cancelLabel={t('editor.cancel')}
+                onConfirm={handleDelete}
+                onCancel={() => setArmedDelete(false)}
+              >
                 <p className="setting-hint is-warning">
                   {plannedCount > 0
                     ? t('editor.deleteWarningPlanned', { count: plannedCount })
                     : t('editor.deleteWarning')}
                 </p>
-              </div>
+              </HazardConfirm>
             ) : (
               <button type="button" className="btn is-danger-quiet routine-delete-trigger" onClick={() => setArmedDelete(true)}>
                 {t('editor.deleteRoutine')}

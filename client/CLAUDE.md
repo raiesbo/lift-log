@@ -120,7 +120,7 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   a non-integer rep count — `<input step="1">` only guards the spinner, and a pasted "5.5" reaches the store
   unchanged. It is the only gate; a message-free `parseSetInput` wrapper existed alongside it for a while with
   no caller but its own tests, and was removed.
-- `src/lib/workoutSets.ts` — `addWorkoutSet` / `updateWorkoutSet`, the writes to the `sets` table. In `lib/` for
+- `src/lib/workoutSets.ts` — `addWorkoutSet` / `updateWorkoutSet` / `deleteWorkoutSet`, the writes to the `sets` table. In `lib/` for
   exactly the reason `workoutDay.ts` is: `workoutStore` (today) and `historyStore` (any other day) both need
   them. **`updateWorkoutSet` leaves `createdAt` alone** — it is the order the sets were performed in and every
   list sorts by it, so fixing a typo must not move the set to the bottom of the session.
@@ -184,11 +184,17 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   doesn't render. `clearAllData` leaves favorites alone, the same way it already leaves bodyweight and the unit:
   it clears the log, not the device.
 - `src/store/` — Zustand stores that read/write through `src/db.ts` (`workoutStore`, `historyStore`, `planStore`)
-  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`, `localeStore`, `favoritesStore`). `settingsStore` also exports
-  `currentBackupSettings` / `applyBackupSettings` — the gather/apply pair both the file export and the sync
-  upload go through. They live together because the failure mode is asymmetry: a settings field added to the
-  export and forgotten in the restore reads as data loss, and there were two hand-rolled copies of this before
-  the unit setting nearly shipped export-only.
+  or `localStorage` (`themeStore`, `settingsStore`, `syncStore`, `localeStore`, `favoritesStore`, `restStore`).
+  **`localStorage` is only ever touched through `lib/prefs.ts`** (`readPref` / `writePref`), which never throw:
+  a refused store is a normal state here, and some browsers throw on the *read* when storage is blocked, which
+  at module load is a blank app. A write that did not land is reported as `false`, and the caller decides what
+  that means — a weigh-in (typed data) is refused back to its form, while a display preference applies for
+  the launch, like the rest timer. `settingsStore` also exports `currentBackupSettings` /
+  `applyBackupSettings`, and `favoritesStore` its own pair; `store/deviceBackup.ts` (`snapshotDevice` /
+  `restoreDevice`) is the one place that calls both halves, for the file export and the sync upload alike.
+  They live together because the failure mode is asymmetry: a settings field added to the export and
+  forgotten in the restore reads as data loss, and there were two hand-rolled copies of this before the unit
+  setting nearly shipped export-only.
 - `src/lib/api.ts` — the only module that calls `fetch`. Normalizes every failure, network rejections included,
   into one `ApiError`; `isOffline` (status 0) and `isUnauthorized` are the two the callers branch on.
   **`messageKey` is set when the client composed the failure and null when the sentence came from the
@@ -198,10 +204,11 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   Giving those responses a stable code, so they could be translated too, is a **server** change and is
   deliberately not part of the client's i18n work. `syncConfigured()` reads `VITE_API_URL` *lazily* rather than at module load,
   so tests can stub it.
-- `src/store/syncStore.ts` — the account session and the backup/restore actions. Reuses `lib/backup.ts` wholesale:
-  `createBackup` produces the upload body and a download goes back through `parseBackup` before `restoreBackup`,
-  so a snapshot from a newer build is refused by the same gate a file import hits. Restore ends in
-  `window.location.reload()` for the same reason the file import does — three stores cache the replaced data.
+- `src/store/syncStore.ts` — the account session and the backup/restore actions. Reuses the file backup wholesale:
+  `snapshotDevice` produces the upload body and a download goes back through `parseBackup` before
+  `restoreDevice`, so a snapshot from a newer build is refused by the same gate a file import hits. Restore
+  ends in `window.location.reload()` (inside `restoreDevice`) for the same reason the file import does — three
+  stores cache the replaced data.
   `backups` holds the server's retained snapshots, and the armed restore offers a picker over them: the history
   is the undo for a stale device's upload, and it is only an undo if it can be reached.
 - `src/components/SyncSettings.tsx` — the Account section of the settings drawer, rendered only when
@@ -544,7 +551,10 @@ or font-size — only tokens.
   rather than laid over it as a pseudo-element, so the striping is a property of the surface. It is the
   one place a repeating gradient is the honest material rather than chrome, and it appears **only on an armed
   confirmation** — the moment between "delete" and "really delete". The red ramp is subordinate to it: the
-  stripe marks the zone, the button takes the action. The app has no dialogs.
+  stripe marks the zone, the button takes the action. The app has no dialogs. Every armed confirmation is
+  `components/HazardConfirm.tsx` — the commit, the way back and an optional warning line — and the button that
+  arms it stays with the page, whose state decides which of its actions is armed. The custom-exercise list
+  passes `striped={false}`, the one armed delete drawn without the band.
 - **Light is not an inversion of convenience**: the placard becomes bone aluminium and the ground becomes
   concrete — the same world under a different lamp. Semantic tokens are defined three times (bare `:root` for
   dark, `@media (prefers-color-scheme: light)` guarded with `:not([data-theme='dark'])`, and
@@ -568,9 +578,13 @@ or font-size — only tokens.
   `.empty`, `.control`, `.btn` (+ `is-primary` / `is-danger` / `is-danger-quiet` / `is-quiet`), `.icon-button`
   (+ `is-framed`), `.back-link`, `.setting-hint`, `.equipment-badge`, `.hazard-zone`, `.field-label` (the 11px
   label above a control, always paired with `.stencil`), `.sr-only`, `.segmented` (the all-options-visible
-  choice used by the theme and unit toggles; its buttons were 32px while it lived in `ThemeSetting.css`, which
-  predated the tap floor being settled). Reuse them rather than
-  redefining borders, radius, shadow or focus rings per component.
+  choice, rendered by `components/Segmented.tsx` for every toggle in the drawer and both chart windows; its
+  buttons were 32px while it lived in `ThemeSetting.css`, which predated the tap floor being settled). Reuse
+  them rather than redefining borders, radius, shadow or focus rings per component.
+- **The History charts share their Recharts styling through `components/chartStyle.ts`** (axes, tooltip, the
+  measured line, the animation switch), their screen-reader table through `SeriesTable` and their headline
+  figures through `FigureSummary`. Recharts takes styling as props rather than CSS, so a fourth chart that
+  declares its own copies is how the three drifted apart before.
 - **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined
   in both `Plan.css` and `RoutineEditor.css`, and the editor's `flex-direction: column` silently reached the
   Plan page. Prefix a class with its component when the name is generic enough to collide.
@@ -754,7 +768,7 @@ the value is the user's own choice rather than an inferred recency, and it carri
   expanding it.
 - **`writeFavorites` fails soft and says so.** A refused local write — full quota, private browsing, an
   evicted store — returns `false` and the set is left alone, rather than throwing out of an event handler.
-  Both restore paths wrap `applyBackupSettings`/`applyBackupFavorites` in their own `try`, because past
+  `restoreDevice` wraps `applyBackupSettings`/`applyBackupFavorites` in their own `try`, because past
   `restoreBackup` the tables are already replaced: a preference write that fails there must not report
   "import failed" over a log that *was* restored, nor skip the reload three stores are waiting for.
 - **The section is a `<details>` like the muscle groups, and it is shut by default.** It shipped open, on
@@ -908,8 +922,9 @@ UI work:
 - **320px is a supported width**, not just 390px. The header tightens its gutters and nav gaps under 360px; without
   that the four tabs plus the gear overflow and the whole page scrolls sideways.
 - **Motion is opt-out everywhere.** Every animation has a `prefers-reduced-motion: reduce` escape, including the
-  Recharts series — those animate on mount from JS and know nothing about CSS media queries, so `TrendCharts`
-  reads the preference once at module load and passes `isAnimationActive`.
+  Recharts series — those animate on mount from JS and know nothing about CSS media queries, so `lib/motion.ts`
+  reads the preference once at module load: the charts pass it as `isAnimationActive` and the JS scrolls
+  take its `SCROLL_BEHAVIOR`. Motion started from JS reads it there rather than querying again.
 - **Reordering is up/down buttons, never drag-and-drop** (see the routine editor). Touch input doesn't fire
   HTML5 `dragstart` on iOS Safari, so a draggable list would be a desktop-only affordance in a mobile-first app —
   the same failure mode as a hover-gated action. A pointer-events implementation would need hit-testing,

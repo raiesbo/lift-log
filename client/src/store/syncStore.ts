@@ -1,10 +1,10 @@
 import { create } from 'zustand'
 import * as api from '../lib/api'
 import { ApiError } from '../lib/api'
-import { createBackup, parseBackup, restoreBackup } from '../lib/backup'
+import { parseBackup } from '../lib/backup'
 import type { MessageKey, TParams } from '../lib/i18n'
-import { applyBackupFavorites, currentFavorites } from './favoritesStore'
-import { applyBackupSettings, currentBackupSettings } from './settingsStore'
+import { readPref, writePref } from '../lib/prefs'
+import { restoreDevice, snapshotDevice } from './deviceBackup'
 
 const STORAGE_KEY = 'lift-log:auth'
 
@@ -14,7 +14,7 @@ interface StoredSession {
 }
 
 function readSession(): StoredSession | null {
-  const raw = localStorage.getItem(STORAGE_KEY)
+  const raw = readPref(STORAGE_KEY)
   if (raw === null) return null
 
   try {
@@ -27,7 +27,7 @@ function readSession(): StoredSession | null {
     // A corrupt entry is indistinguishable from no session, and clearing it is the fix either way.
   }
 
-  localStorage.removeItem(STORAGE_KEY)
+  writePref(STORAGE_KEY, null)
   return null
 }
 
@@ -61,8 +61,7 @@ interface SyncState {
 
 export const useSyncStore = create<SyncState>((set, get) => {
   function persist(session: StoredSession | null) {
-    if (session === null) localStorage.removeItem(STORAGE_KEY)
-    else localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+    writePref(STORAGE_KEY, session === null ? null : JSON.stringify(session))
     set({ session })
   }
 
@@ -136,7 +135,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
 
     backUpNow: () =>
       authenticated(async (token) => {
-        const backup = await createBackup(currentBackupSettings(), currentFavorites())
+        const backup = await snapshotDevice()
         const stored = await api.uploadBackup(token, backup, deviceLabel())
         // Re-listed rather than prepended: the upload pruned the oldest snapshot server-side, and a
         // stale entry here would offer a restore that 404s.
@@ -161,18 +160,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
         const stored = backupId === undefined ? await api.latestBackup(token) : await api.getBackup(token, backupId)
         // Round-tripping through parseBackup is the point: it applies the same validation a
         // file import gets, so a snapshot from a newer build is refused before it reaches Dexie.
-        const backup = parseBackup(JSON.stringify(stored.payload))
-        await restoreBackup(backup)
-        // Past the point of no return, like the file import: a refused preference write must not
-        // report a failed restore over replaced tables.
-        try {
-          applyBackupSettings(backup.settings)
-          applyBackupFavorites(backup.favorites)
-        } catch {
-          // The log is what the snapshot was for.
-        }
-        // Three stores cache this data; a reload is the honest way to get them all back in sync.
-        window.location.reload()
+        await restoreDevice(parseBackup(JSON.stringify(stored.payload)))
         return null
       }),
 
