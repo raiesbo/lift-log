@@ -60,7 +60,7 @@ function CustomExerciseEditor({ initial, submitLabel, onSubmit, onCancel }: Edit
       }}
     >
       <label className="custom-exercise-field">
-        <span className="stencil field-label">{t('customExercises.name')}</span>
+        <span className="field-label">{t('customExercises.name')}</span>
         <input
           className="control"
           type="text"
@@ -75,7 +75,7 @@ function CustomExerciseEditor({ initial, submitLabel, onSubmit, onCancel }: Edit
 
       <div className="custom-exercise-row">
         <label className="custom-exercise-field">
-          <span className="stencil field-label">{t('customExercises.muscle')}</span>
+          <span className="field-label">{t('customExercises.muscle')}</span>
           <select
             className="control"
             value={draft.muscleGroup}
@@ -90,7 +90,7 @@ function CustomExerciseEditor({ initial, submitLabel, onSubmit, onCancel }: Edit
         </label>
 
         <label className="custom-exercise-field">
-          <span className="stencil field-label">{t('customExercises.equipment')}</span>
+          <span className="field-label">{t('customExercises.equipment')}</span>
           <select
             className="control"
             value={draft.equipment}
@@ -195,7 +195,7 @@ function CustomExercises() {
           `<summary>` has to be its first child. */}
       <LiveAnnouncer message={message} />
       <details
-        className="placard exercise-library-group custom-exercises"
+        className="card exercise-library-group custom-exercises"
         open={open}
         onToggle={(event) => setOpen(event.currentTarget.open)}
       >

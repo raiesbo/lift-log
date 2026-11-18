@@ -115,7 +115,7 @@ function History() {
           {/* Rendered whether or not anything has been logged: every square up to today is the
               way into that day's record, so hiding it on an empty log would hide the entry point
               from exactly the person who needs it. */}
-          <section className="placard history-calendar">
+          <section className="card history-calendar">
             <CalendarHeatmap
               activityByDate={activityByDate}
               year={viewed.year}
@@ -156,7 +156,7 @@ function History() {
                 />
               </Suspense>
             ) : (
-              <div className="placard">
+              <div className="card">
                 {/* An unread log and an empty one are opposite answers. Offering "log your first
                     set" to someone whose six months of history simply failed to open is the
                     worst of the two ways to be wrong. */}

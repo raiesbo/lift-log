@@ -181,16 +181,16 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
 
   return (
     <>
-      <section className="placard trend-placard trend-progress">
+      <section className="card trend-card trend-progress">
         {/* Focused, not just scrolled to, when the record board opens it: a screen reader should
             land on the chart the row named rather than stay on the board. */}
         <h2 ref={progressHeadingRef} tabIndex={-1}>
           {progressTitle}
         </h2>
-        {/* The label's signage voice sits on its own span: set on the <label>, it was inherited by
-            the select and every option, and History's picker listed 83 exercises in caps. */}
+        {/* The label's mono voice sits on its own span: set on the <label>, it would be inherited by
+            the select and every option in it. */}
         <label className="trend-exercise-select">
-          <span className="stencil field-label">{t('trends.exercise')}</span>
+          <span className="field-label">{t('trends.exercise')}</span>
           <select
             className="control exercise-select"
             value={exerciseTypeId}
@@ -202,7 +202,7 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
 
         {progressTrend.length > 0 && (
           <div className="window-switch">
-            <span className="field-label stencil" id="progress-window-label">
+            <span className="field-label" id="progress-window-label">
               {t('muscleSplit.window')}
             </span>
             <Segmented
@@ -307,7 +307,7 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
         One chart for the week, not two: the frequency bars restated what the calendar's squares
         already show, so the count of workouts rides above each volume bar instead.
       */}
-      <section className="placard trend-placard">
+      <section className="card trend-card">
         <h2>
           {t('trends.volume')}{' '}
           <span className="title-qualifier">· {t('trends.volumeQualifier', { weeks, unit })}</span>
@@ -322,7 +322,7 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
               <YAxis {...Y_AXIS} allowDecimals={false} />
               <Tooltip
                 {...TOOLTIP}
-                cursor={{ fill: 'var(--placard-raised)' }}
+                cursor={{ fill: 'var(--surface-raised)' }}
                 labelFormatter={(value) => t('trends.weekOf', { date: shortDate(value) })}
                 // Already converted by `weeklyTrend`; this only rounds and names the unit.
                 formatter={(value) => [`${formatNumber(Number(value), 0)}${unit}`, t('trends.volume')]}

@@ -60,7 +60,7 @@
   margin-inline: calc(-1 * var(--space-2));
   background: none;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font: inherit;
   color: inherit;
   text-align: left;
@@ -68,7 +68,7 @@
 }
 
 .bodyweight-entry:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
 }
 
 .bodyweight-entry:focus-visible {

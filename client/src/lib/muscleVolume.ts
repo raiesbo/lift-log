@@ -4,7 +4,7 @@ import { addDays } from './date'
 import { MUSCLE_GROUPS } from './exerciseCatalog'
 
 /** The id names the window's two catalog keys — `history.window.4w` on the control, in the
- *  signage voice, and `history.window.4w.phrase` for the empty state's prose. */
+ *  segmented control, and `history.window.4w.phrase` for the empty state's prose. */
 export interface MuscleVolumeWindow {
   id: '4w' | '12w'
   days: number

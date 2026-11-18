@@ -141,7 +141,7 @@ function Plan() {
 
       <div className="page-columns">
         <div className="page-column">
-          <section className="placard">
+          <section className="card">
             <h2>{t('plan.scheduled')}</h2>
 
             {plannedDays.length === 0 ? (
@@ -190,7 +190,7 @@ function Plan() {
             )}
 
             {routines.length > 0 && (
-              <form className="assign-form placard-footer" noValidate onSubmit={handleAssign}>
+              <form className="assign-form card-footer" noValidate onSubmit={handleAssign}>
                 <label>
                   {t('plan.routine')}
                   <select
@@ -238,7 +238,7 @@ function Plan() {
 
         {/* The library the schedule draws from — a step back from it, not a peer. */}
         <div className="page-column">
-          <section className="placard section-break">
+          <section className="card section-break">
             <h2>{t('plan.routines')}</h2>
 
             {loaded && routines.length === 0 && (
@@ -298,7 +298,7 @@ function Plan() {
               })}
             </ul>
 
-            <div className="placard-footer">
+            <div className="card-footer">
               {newName === null ? (
                 <button type="button" className="btn plan-add" onClick={() => setNewName('')}>
                   {t('plan.newRoutine')}

@@ -31,12 +31,12 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 ## Structure
 
 - `src/router.tsx` — route table (`createBrowserRouter`). Routes nest under `AppLayout`; add new pages as children
-  of its route so they get the header for free.
-- `src/layout/AppLayout.tsx` — renders `<Header />` + `<Outlet />`. The shared shell for every route.
+  of its route so they get the top bar and tab bar for free.
+- `src/layout/AppLayout.tsx` — renders `<Header />` + `<Outlet />` + `<TabBar />`. The shared shell for every route.
 - `src/pages/` — one component per route (e.g. `Home.tsx`), each with its own co-located CSS file.
-- `src/components/` — shared UI (`Header`, `SessionSets`, the `*Setting` components), each with its own
-  co-located CSS file. Theme is switched from the Settings page (`ThemeSetting`), not the header — there's
-  deliberately no toggle in the nav.
+- `src/components/` — shared UI (`Header`, `TabBar`, `SessionSets`, the `*Setting` components), each with its
+  own co-located CSS file. Theme is switched from the settings drawer (`ThemeSetting`), not the top bar — there's
+  deliberately no toggle in the chrome.
 - `src/App.tsx` — thin shell that just renders `<RouterProvider router={router} />`.
 - `src/index.css` — global reset and the design-system tokens (see "Design system") shared by all pages.
 - `src/types/workout.ts` — the domain types (`ExerciseType`, `Workout`, `WorkoutSet`, `Routine`,
@@ -249,9 +249,10 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
 - `src/components/LiveAnnouncer.tsx` — the `role="status"` region every mutation writes to. **The stamp is this
   app's entire confirmation vocabulary and it is purely visual**, so without this a screen-reader user logs a set
   and is told nothing at all. One per page that mutates sets; never two on screen at once.
-- `src/components/Header.tsx` — the brand is a `Link` to `/`. It carries an explicit `aria-label`
-  because the wordmark beside the logo is `display: none` under 460px, which would otherwise leave the
-  link unnamed on the device the app is actually used on.
+- `src/components/Header.tsx` — the top bar: the brand mark and wordmark as a `Link` to `/`, and the settings
+  button (`data-settings-trigger`, which `AppLayout` hands focus back to when the drawer closes). Navigation is
+  not here: `src/components/TabBar.tsx` is the floating bottom bar, four `NavLink`s styled off
+  `aria-current="page"`, so the tabs sit where a thumb reaches them one-handed.
 - `src/components/TodayPlan.tsx` — today's plan on the Log page, between the log form and the session list. Its
   state is derived from `todaySets` via `lib/planProgress.ts`, never stored. It takes the computed
   `PlanExerciseProgress[]` rather than a `Set` of done ids, because a tally needs the count and the target, not
@@ -459,16 +460,15 @@ tracker is the difference between a record and an anecdote.
   on an empty log would hide the entry point from exactly the person who needs it. That conversion originally
   shipped with no visual change at all: openable and inert cells rendered identically and the only tell was
   `cursor: pointer`, which does not exist on the device this app is used on. Three marks carry it now — a future
-  cell drops its fill entirely (`data-future`), today wears the 2px floor-tape stub the active nav tab wears
-  (`data-today`, flipping to `--heat-ink-high` on the two strongest fills where a yellow line on a yellow ground
-  would vanish), and the `--heat-*` ramp's 0→1 step was widened so "did I train that day" is legible in both
+  cell drops its fill entirely (`data-future`), today wears an inset `--signal-line` ring (`data-today`,
+  flipping to `--heat-ink-high` on the two strongest fills, where yellow on a near-white fill would vanish), and the `--heat-*` ramp's 0→1 step was widened so "did I train that day" is legible in both
   themes. **Today routes to `/`, not to its own day page** — both can write to today, but only the Log page has
   the readouts, the plan checklist and the last-session card.
-- **The form leads and the record follows, exactly as the Log page reads.** The session placard used to sit
+- **The form leads and the record follows, exactly as the Log page reads.** The session card used to sit
   first, which meant the list grew *away* from the submit button: on an 18-set day the stamped row landed 419px
   above the fold, so the signature confirmation of the whole design system fired entirely off screen — and for the
   one journey this route exists to serve (reconstructing a session afterwards, set after set) every set was
-  confirmed by nothing. It also put an empty placard between you and the form on precisely the day you came here
+  confirmed by nothing. It also put an empty card between you and the form on precisely the day you came here
   to fill in. A new set still lands inside its exercise group rather than at the bottom, so the page also
   `scrollIntoView({ block: 'nearest' })`s the stamped row — which does nothing when it is already visible.
 - **The add-set form on this page is deliberately not the Log page's instrument.** `.readout` is sized to be read
@@ -478,170 +478,149 @@ tracker is the difference between a record and an anecdote.
 
 ## Design system
 
-`src/index.css` builds the **Rack Placard** world: the gym's own graphic surface — bolted instruction placards,
-floor-tape rules, hazard striping, vinyl-cut lettering. It replaced an Apple-HIG/Geist neutral system in
-September 2026. **Dark leads** because the app is used in a dim room in the evening, not because dark is a
-category default. The goal is unchanged: no component CSS file should contain a literal colour, spacing, radius
-or font-size — only tokens.
+`src/index.css` builds **Signal Glass**: native chrome, instrument content, one yellow. Apple's structure (a
+sticky top bar, large page titles, a floating tab bar in thumb reach, capsules), Geist's precision for content
+(Geist and Geist Mono, hairlines, mono metadata, colour only for state), and four laws carried over from **Rack
+Placard**, the gym-signage world it replaced in November 2026. Rack Placard had itself replaced an
+Apple-HIG/Geist neutral look in September 2026; what keeps this one from sliding back into that generic dark
+tracker is exactly what survived: the warm ramp, the signal-as-fill rule, the schematic drawings and the stamp.
+**Dark leads** because the app is used in a dim room in the evening. No component CSS file may contain a literal
+colour, spacing, radius or font-size — only tokens. `DESIGN.md` (repo root) is the reference; keep the two in step.
 
-**Four laws.** Break one and the world stops being a world:
+**Four laws.** Break one and the system stops being one:
 
-1. **Palette law.** Every state is a fixed assignment — pending, active, done, destructive. There is no ad-hoc
-   colour; a component that needs a new colour needs a new state token in `index.css` first.
+1. **Palette law.** Every state is a fixed assignment — pending, active, done, destructive. A component that
+   needs a new colour needs a new state token in `index.css` first.
 2. **The signal is a fill, never text.** `--signal` (safety yellow) is *one value in both themes* because it is
-   always a filled area with `--signal-ink` on it. That is what lets one yellow serve a bright room and a dark
-   one, and it sidesteps the contrast trap a yellow *tint* falls into on a light ground. `--signal-line` is the
-   single exception — a rule or drawn mark in yellow — and it does remap per theme.
-3. **Achromatic field.** The body of the log is bone on charcoal. Yellow appears only where it encodes state,
-   never as decoration. The trend charts are drawn in `--ink`/`--ink-2` for exactly this reason: three yellow
-   charts on History stopped ADD SET from being the one saturated element on the app.
-4. **One illuminant.** Every surface is lit as if by a single warm source. **Every step of the `--mat-*` ramp
-   holds R ≥ B** — check that before adding one. The first cut ran blue-black at the dark end (`#15171a` is
-   21/23/26) while the bone ink and the whole light theme ran warm, so the two themes were lit by different
-   lamps and warm ink sat on a cool ground in the theme the product is designed for.
+   always a filled area with `--signal-ink` on it: Add set, the plan step the form is on, a PR tag, the stamped
+   set, today's scheduled day, the rest timer once its target is reached. `--signal-line` is the one exception —
+   a mark drawn in yellow (the plan's active segment and step ring, drawing accents, the favourite bar, the
+   current tab's bar) — and it remaps per theme. **A yellow mark with no ink on it is a line, not a fill**:
+   raw `--signal` on the light card reads 1.6:1, which is why those marks take `--signal-line`.
+   **A choice is not a state**: segmented controls select with a neutral `--thumb` (which must stand off its
+   track — `--surface` read 1.09:1 on it in dark and was invisible), and a finished plan step is ink.
+3. **Achromatic field.** Content is ink on warm neutrals. Charts are drawn in `--ink`/`--ink-2` with yellow only
+   on the selected point; the heatmap is an ink ramp with yellow only as today's ring (dark only — in light
+   yellow cannot clear 3:1 on the ramp, so `--heat-today` is ink there).
+4. **One illuminant.** **Every step of the `--neutral-*` ramp holds R ≥ B.** Geist's grays are untinted and
+   Apple's run slightly blue (`#1C1C1E` is 28/28/30); either beside bone ink reads as a second lamp.
 
-- **Primitives** — `--mat-950`…`--mat-100` (one warm-neutral ramp reused by both themes), `--bone`, `--pitch`,
-  `--signal-400`…`--signal-700`, `--hazard-400`…`--hazard-700`, `--space-1`…`--space-12` (4px base),
-  `--radius-sm`/`-md`/`-lg`/`-full`, `--text-micro`…`--text-xl` plus `--text-readout`.
-- **Semantic tokens** — `--mat` (page ground), `--placard` (panel), `--placard-raised`, `--rule`,
-  `--rule-row`, `--rule-strong`, `--ink` / `--ink-2` / `--ink-3`, `--signal`, `--signal-ink`, `--signal-line`,
-  `--signal-wash`, `--hazard`, `--hazard-solid`, `--hazard-solid-hover`, `--shadow`, `--backdrop`, `--heat-0`…
-  `--heat-4` plus `--heat-ink-low` / `--heat-ink-high`, and `--inset-top` / `--inset-bottom` (see below).
-- **Three boundary weights, and they are not interchangeable.** `--rule` is a boundary you are meant to feel
-  rather than see (placard edges, head strips, section rules). `--rule-row` divides rows that used to be
-  separated by a border — it reads 2.79:1 on the placard in dark, where plain `--rule` reads 1.47:1 and the
-  rows ran together. `--rule-strong` is a control edge (input borders, framed buttons). Promoting one to
-  another's job is a defect this build already made once in each direction: a control-strength line around
-  content, and a felt boundary asked to divide a list.
-- **Contrast is measured, not eyeballed, and the rule covers every token that sets text.** `--ink-3` carries
-  11px field labels and must clear 4.5:1 against *three* grounds (`--mat`, `--placard`, `--placard-raised`) in
-  *both* themes; the tightest pair is currently 4.68:1. Re-run that check when touching the ramp — the raised
-  fill is the one that fails first. **`--hazard` is subject to the same rule and was not checked against it for
-  a long time**: it writes warnings, field errors and the quiet-danger label, and in light it was `--hazard-600`
-  at 3.60:1 on `--mat` — the hazard zone's own fill — so the app's least legible text was the line explaining
-  what an armed delete was about to destroy. Light is `--hazard-700` (4.97:1) now. `--hazard-solid` keeps
-  `-600`, because a fill is measured by the ink on it (bone, 4.52:1) rather than by itself.
-- **Radii are machined**: 2/3/4px. The 14px radius this replaced was the rounded-card tracker the direction
-  refuses. `--radius-full` survives only for genuinely circular marks.
-- **Two voices, and the split is load-bearing.** `--condensed` (Barlow Condensed) is the vinyl-cut signage
-  voice: placard head strips, field labels, nav tabs, buttons, badges, section marks. `--sans` (Barlow) sets
-  **every number and all body text**, because a condensed face makes figures harder to read at arm's length,
-  not easier. The `.stencil` class applies the signage voice; it is a condensed grotesque rather than a true
-  broken-counter stencil, deliberately — stencil counters degrade in bad light, which is the whole use scene.
-- **The fonts are self-hosted and precached, and that is load-bearing.** "Latin subset" is now
-  load-bearing in a second way: all six faces carry 227 glyphs including the accented set, `ñ`, and the
-  inverted `¿`/`¡`, so Spanish sets without a fallback face mid-sentence. Re-subsetting upstream Barlow
-  has to keep that — a missing glyph is invisible until a word containing one appears on screen.
-  `src/assets/fonts/*.woff2` (latin subset, ~93KB) with `@font-face` in `src/styles/fonts.css`. `vite.config.ts` widens
-  `workbox.globPatterns` to `**/*.{js,wasm,css,html,woff2}` — the default glob is `js,wasm,css,html`, so
-  **without that line the fonts are simply never precached** and the app loses its lettering offline, in
-  exactly the basement-gym case it exists for. `bun run check:pwa` asserts this after a build, and CI
-  runs it on every PR.
-- **The placard is the container, and `.placard > :is(h1,h2):first-child` becomes its head strip
-  automatically** — a bleed-to-the-edges bar with a rule under it. That selector cannot reach a heading wrapped
-  in a header row, which is why `TodayPlan` builds its own strip in `TodayPlan.css`; a placard whose title
-  needs an action beside it has to do the same.
-- **One container level.** A bordered box *inside* a placard is a second container doing the same job. Regions
-  are divided by floor-tape rules — a hairline, and `.placard-footer`'s short signal stub at its head — never
-  by nesting a card. `TodayPlan`'s rows were bordered boxes once; they are full-bleed taped rows now, which
-  also made the tap target larger rather than smaller.
-- **`.hazard-zone` marks a destructive zone** with a 6px diagonal yellow/black band across its head — barricade
-  tape is strung horizontally across what you must not walk into, and a thick coloured bar down a callout's left
-  edge is the side-tab tell the detector flags on sight. It is painted into the element's own `background-image`
-  rather than laid over it as a pseudo-element, so the striping is a property of the surface. It is the
-  one place a repeating gradient is the honest material rather than chrome, and it appears **only on an armed
-  confirmation** — the moment between "delete" and "really delete". The red ramp is subordinate to it: the
-  stripe marks the zone, the button takes the action. The app has no dialogs. Every armed confirmation is
-  `components/HazardConfirm.tsx` — the commit, the way back and an optional warning line — and the button that
-  arms it stays with the page, whose state decides which of its actions is armed. The custom-exercise list
-  passes `striped={false}`, the one armed delete drawn without the band.
-- **Light is not an inversion of convenience**: the placard becomes bone aluminium and the ground becomes
-  concrete — the same world under a different lamp. Semantic tokens are defined three times (bare `:root` for
-  dark, `@media (prefers-color-scheme: light)` guarded with `:not([data-theme='dark'])`, and
-  `:root[data-theme='light']`) so the pre-JS fallback and the explicit override both work; keep all three in
-  step. `main.tsx` sets `data-theme` before React renders so there is no flash, and `themeStore.applyTheme()`
-  also rewrites the two `<meta name="theme-color">` tags by hand, since their media attributes track only the
-  OS preference and not the user's in-app override. Both status-bar values follow `--mat` — and for a long
-  time the dark one did not: `#15171a`, the blue-black this ramp explicitly rejected, shipped in the status
-  bar, the manifest carried a third value again, and this sentence documented a state that did not exist.
-  `check:pwa` now asserts it, because four hand-maintained copies of one colour is how that happened.
+- **Primitives** — `--neutral-1000`…`--neutral-50`, `--bone`, `--pitch`, `--signal-400`…`--signal-800`,
+  `--hazard-400`…`--hazard-700`, `--space-1`…`--space-12` (4px base), `--target` (44px) / `--target-primary`
+  (52px), `--radius-sm`/`-md`/`-lg`/`-full` (6/10/16/999), `--text-micro`…`--text-xl` plus `--text-readout`,
+  `--tracking-tight` / `--tracking-display`, `--ease-standard` / `--ease-sheet`.
+- **Semantic tokens** — `--ground` (page), `--surface` (card, drawer), `--surface-raised` (readouts, secondary
+  buttons, badges, segmented tracks, hover), `--rule` / `--rule-row` / `--rule-strong`, `--ink` / `--ink-2` /
+  `--ink-3`, `--signal`, `--signal-ink`, `--signal-line`, `--signal-wash`, `--focus-ring`, `--hazard`,
+  `--hazard-solid`, `--hazard-solid-hover`, `--shadow`, `--glass` / `--glass-edge`, `--thumb` (a selected
+  choice: the segmented thumb and the current tab's pill), `--backdrop`, `--heat-0`…`--heat-4` with
+  `--heat-ink-low` / `--heat-ink-high` / `--heat-today`, and the layout tokens below.
+- **The ground sits well under its surfaces.** Dark `--ground` is `--neutral-1000` (#0c0b0a) under `--surface`
+  `--neutral-900`; the placard ground used to sit 3.5 lightness points under its panels, which is most of why it
+  read as signage rather than as a product. Light is `--neutral-100` under a `--neutral-50` surface — the same
+  world under a brighter lamp, not an inversion.
+- **Three boundary weights, and they are not interchangeable.** `--rule` is a boundary you feel (card edges,
+  section rules). `--rule-row` divides rows inside a card. `--rule-strong` is a control edge — the one boundary
+  WCAG 1.4.11 puts a number on (3:1 on all three grounds: 4.51/4.03/3.67 dark). Inputs, the readouts and the
+  muscle-split troughs keep it; a filled field alone reads ~1.1:1 against its card.
+- **Contrast is measured, not eyeballed, for every token that sets text**, against *three* grounds (ground,
+  surface, surface-raised) in *both* themes. The tightest pairs are `--ink-3` on surface-raised: 5.28:1 dark,
+  ~5.4:1 light. `--hazard` is text and is held to the same rule (light uses `--hazard-700`). A fill is measured by
+  the ink on it (signal ink on signal 10.7:1).
+- **Shapes**: `--radius-lg` (16) for cards and the drawer, `--radius-md` (10) for fields, readouts, row hovers
+  and the hazard zone, `--radius-sm` (6) for set indices, heat cells and small marks, `--radius-full` for
+  buttons, chips, badges, segmented controls, icon buttons, the tab bar and the rest timer. Rack Placard's
+  machined 2/3/4px and its refusal of "the rounded-card tracker" were reopened deliberately; 16px rather than
+  the 20+ of iOS 26 cards is the compromise, and 12 is the fallback if it ever reads soft.
+- **Two voices.** `--sans` (Geist) sets every word and **every figure** — it carries `tnum`, so set tables and
+  readouts line up without switching face. `--mono` (Geist Mono) is metadata: field labels (`.field-label`),
+  units, dates, counts, the "last time" line, equipment badges, set indices, chart ticks. `.mono` applies it.
+  Mono is wider than the condensed face it replaced, so a value read at arm's length is never mono below 17px —
+  the plan tallies tried it and squeezed exercise names onto three lines.
+- **Fonts are self-hosted, precached and preloaded, and that is load-bearing.** Two variable woff2 files
+  (`src/assets/fonts/geist-latin.woff2`, `geist-mono-latin.woff2`, 52KB together, licence in `OFL.txt`) cover
+  every weight, declared in `src/styles/fonts.css`. They are Google Fonts' latin subset, which holds the Spanish
+  set (accents, `ñ`, `¿`, `¡`) and the `×`/`·` every figure is printed with — a re-subset has to keep that range.
+  `vite.config.ts` widens `workbox.globPatterns` to include `woff2` (the default glob does not, and the app would
+  lose its lettering offline) and preloads both files; `bun run check:pwa` asserts the precache.
+- **The card is the container** (`.card`), and `.card > :is(h1,h2):first-child` becomes its title. A title
+  with an action beside it is built as `.card-header` (TodayPlan, the calendar), whose heading takes the same
+  style through `.card-header > :is(h2,h3)`. `.card-footer` closes a card with a hairline.
+- **One container level.** A bordered box *inside* a card is a second container doing the same job; regions are
+  divided by hairlines and space. Controls are not containers, so fields and readouts may be filled, and a
+  drawing may sit on a raised tile (`.exercise-field .exercise-art`, the library cards): the tile is the
+  picture's ground, never bordered.
+- **Glass is for floating chrome only** — `.glass` on the tab bar and the rest timer, nothing else. It is a 78%
+  surface fill behind `blur(16px) saturate(160%)`: the fill does the legibility work and the blur only softens
+  what moves underneath. Every blurred layer is recomposited on scroll, and glass over content is the failure
+  iOS 26 was walked back for. `prefers-reduced-transparency` drops it to the solid surface. The sticky top bar is
+  deliberately *not* glass: it is the ground colour with a gradient fade beneath, which costs nothing to composite.
+- **`--shadow` belongs to floating chrome** (tab bar, rest timer, drawer, chart tooltip, a focused skip link).
+  Cards are separated by tone and a hairline, as iOS 27 and Geist both do.
+- **`.hazard-zone` is the one piece of gym signage kept**: a 6px diagonal yellow/black band across the head of an
+  *armed* destructive confirmation, painted into the element's own background. The app has no dialogs; every
+  armed confirmation is `components/HazardConfirm.tsx`. The custom-exercise list passes `striped={false}`.
+- **Themes are defined three times** — bare `:root` (dark), `@media (prefers-color-scheme: light)` guarded with
+  `:not([data-theme='dark'])`, and `:root[data-theme='light']` — keep all three in step. `main.tsx` sets
+  `data-theme` before React renders, and `themeStore.applyTheme()` rewrites the two `<meta name="theme-color">`
+  tags. **Both status-bar values follow `--ground`**, and so do the manifest's colours and the icon tile:
+  `GROUND` in `scripts/brand.ts` is the single source `check:pwa` asserts against, `STATUS_BAR_COLOR` in
+  `themeStore.ts` and the two meta tags in `index.html` are hand-kept copies. Safari 26 reportedly colours its
+  chrome from the page background regardless, which is one more reason `body` paints `--ground`.
 - **The browser's own surfaces are themed**: `::selection`, `caret-color`, `scrollbar-color`, focus rings,
-  `text-underline-offset`, and `tnum` on every figure. Left alone they ship a blue highlight from no world.
-- **Motion is stamp and tape-pull only.** The signature is `SessionSets`' `set-stamped` / `badge-stamped`: a
-  logged set lands washed in signal with its index filled solid, **holds 2.6s**, then releases. The hold is the
-  point — mid-set, in a dim room, a 200ms confirmation is one you blink through. `Home.tsx` keeps
-  `justAddedId` for the same 2600ms; **change one and change the other** or the row goes dark while the state
-  still says it is new. Its `prefers-reduced-motion` branch drops the travel and *keeps* the lit state, because
-  the hold is information rather than decoration.
-- Shared primitives live in `index.css`, not in component files: `.placard`, `.placard-footer`, `.page`,
-  `.page-head`, `.page-group`, `.section-break`, `.title-qualifier`, `.stencil`, `.readout`, `.tabular`,
-  `.empty`, `.control`, `.btn` (+ `is-primary` / `is-danger` / `is-danger-quiet` / `is-quiet`), `.icon-button`
-  (+ `is-framed`), `.back-link`, `.setting-hint`, `.equipment-badge`, `.hazard-zone`, `.field-label` (the 11px
-  label above a control, always paired with `.stencil`), `.sr-only`, `.segmented` (the all-options-visible
-  choice, rendered by `components/Segmented.tsx` for every toggle in the drawer and both chart windows; its
-  buttons were 32px while it lived in `ThemeSetting.css`, which predated the tap floor being settled). Reuse
-  them rather than redefining borders, radius, shadow or focus rings per component.
-- **The History charts share their Recharts styling through `components/chartStyle.ts`** (axes, tooltip, the
-  measured line, the animation switch), their screen-reader table through `SeriesTable` and their headline
-  figures through `FigureSummary`. Recharts takes styling as props rather than CSS, so a fourth chart that
-  declares its own copies is how the three drifted apart before.
-- **Component CSS is global, so class names are a single flat namespace.** `.routine-delete` was once defined
-  in both `Plan.css` and `RoutineEditor.css`, and the editor's `flex-direction: column` silently reached the
-  Plan page. Prefix a class with its component when the name is generic enough to collide.
-  The same trap catches **element** selectors, and nesting is how: `.routine-exercise-list li` also matched the
-  target rows in the nested `<ol>` inside each exercise, handing every prescribed set the exercise row's flex
-  layout and top rule — which stacked its two columns and drew a hairline between each set. It is
-  `.routine-exercise-list > li` now. A bare element selector in this namespace has to say how far down it means
-  to reach.
-- **Every width in the app is derived from `--app-width` (480px), and the derived one is `--measure`.** 480 is
-  the single-column shell; take out the frame's two hairlines and the page's two gutters and what is left is
-  `--measure` (438px), the width a placard is read at. That never changes: above `wide` the viewport buys a
-  second track of the same measure, never a wider one, which is what lets the calendar's square cells, the
-  readouts and every full-bleed negative-margin rule keep working untouched on a desktop.
-  `--shell-wide` is the rack made explicit — two measures, the gap, two gutters, the frame — and `--shell-width`
-  is whichever of the two applies. **Deriving the shell from the placards rather than picking a round ceiling is
-  what makes the one law this layout has structural**: the frame, the sign and every placard share an edge
-  because the page's content box *is* n measures and nothing else. A fixed `--shell-max: 1360px` shipped here
-  briefly and left History's sign 189px inside a frame that was bounding nothing.
-  `--shell-width` is also the only thing the settings drawer anchors to; these were one token doing three jobs
-  once, so widening the app silently moved the drawer.
-- **Spanish runs 15–25% longer, and the nav strip is where that bites.** At 320px the four English tabs
-  measure 215px in a row that holds 216 — the gutters and gaps were already spent buying the last 20px,
-  and CLAUDE.md's own note says the 4px nav gap is deliberately *not* spendable. So a chrome string is
-  **chosen against a pixel budget, not translated literally**: `HOY / PLAN / EJERCICIOS / DIARIO` is
-  210px and fits at the unchanged 14px, where the literal `HISTORIAL` in place of `DIARIO` is 219px and
-  scrolls the whole page sideways. Same rule gave `AÑADIR` (45px) rather than `AÑADIR SERIE` (83px) on
-  the primary action. `MAX_CHARS` in `lib/i18n/catalog.test.ts` pins each of these with the measured
-  widths in a comment, so the next edit has the numbers rather than having to rediscover them.
-- **Pages are laid out with `.page-columns` and `.page-column`.** `.page-columns` is the rack; each
-  `.page-column` is one track's own stack, and it is `display: contents` below `wide` so the phone layout is the
-  DOM order untouched. That is also the constraint: **a track's panels have to be contiguous in the markup**,
-  because that order is still the order a phone reads them in. Independent stacks are the point — a plain grid
-  aligns siblings into shared rows, which is what left a thousand pixels of mat under History's calendar. A page
-  with one stack fills track 1 and leaves track 2 open rather than centring itself. See the breakpoint registry
-  at the top of `index.css` before adding any width query: there is **one** regime, `@media` on the viewport,
-  because the viewport sizes the shell and the shell sizes every page. Splitting it into viewport `@media` for
-  the shell and `@container` on `.page` for the tracks put two boxes and two sets of numbers behind one layout.
-- **The header's side padding is `.page`'s gutter**, and holding those in step is the whole of the desktop
-  alignment law: the shell hugs the rack, so a header on the page's gutter puts the brand on the first placard's
-  left edge and the gear on the last one's right edge at both shell widths.
+  `text-underline-offset`, `-webkit-tap-highlight-color`, and `tnum` on every figure.
+- **Motion is short, standard-curve and opt-out.** Colour and transform responses run 150–200ms on
+  `--ease-standard`, the drawer slides 300ms on `--ease-sheet`, buttons press to `scale(0.98)`. Animate only
+  transform, opacity and colour; never `transition: all`. **The signature is the stamp**: `SessionSets`'
+  `set-stamped` / `badge-stamped` land a logged set washed in signal with its index filled, **hold 2.6s**, then
+  release. A PWA cannot vibrate, so the stamp is the haptic. `STAMP_HOLD_MS` in `hooks/useSetStamp.ts` holds
+  `flashedSetId` for the same 2600ms — **change one and change the other**. Its reduced-motion branch drops the travel and keeps the lit state.
+- Shared primitives live in `index.css`, not in component files: `.card`, `.card-header`, `.card-footer`,
+  `.page`, `.page-head` (with `.page-eyebrow`), `.page-group`, `.section-break`, `.title-qualifier`, `.mono`,
+  `.readout`, `.tabular`, `.glass`, `.empty`, `.control`, `.btn` (+ `is-primary` / `is-danger` /
+  `is-danger-quiet` / `is-quiet`), `.icon-button` (+ `is-framed`), `.back-link`, `.setting-hint`,
+  `.equipment-badge`, `.hazard-zone`, `.field-label`, `.sr-only`, `.skip-link`, `.segmented` (rendered by
+  `components/Segmented.tsx`). Reuse them rather than redefining borders, radii, shadows or focus rings.
+- **The History charts share their Recharts styling through `components/chartStyle.ts`** (axes — the y-axis on
+  the trailing side, where Apple puts it — tooltip, the measured line, the animation switch), their
+  screen-reader table through `SeriesTable` and their headline figures through `FigureSummary`. Tick text is set
+  in the mono voice from `TrendCharts.css`, overriding the attribute Recharts writes.
+- **Component CSS is global, so class names are a single flat namespace.** Prefix a class with its component
+  when the name is generic enough to collide (`.routine-delete` once leaked from the editor into Plan). The same
+  trap catches element selectors: `.routine-exercise-list > li`, not `li`, or nested lists inherit the row layout.
+- **Every width in the app is derived from `--app-width` (480px), and the derived one is `--measure`.** Take out
+  the frame's two hairlines and the page's two gutters and what is left is `--measure` (438px), the width a card
+  is read at. It never changes: above `wide` (980px) the viewport buys a second track of the same measure, never
+  a wider one, which is what keeps the calendar's square cells, the readouts and every full-bleed negative margin
+  working on a desktop. `--shell-wide` is two measures, the gap, two gutters and the frame; `--shell-width` is
+  whichever applies, and the only thing the settings drawer anchors to.
+- **Pages are laid out with `.page-columns` and `.page-column`.** `.page-column` is `display: contents` below
+  `wide`, so a phone reads the cards in DOM order — which is why a track's cards must be contiguous in the
+  markup. There is **one** responsive regime, `@media` on the viewport; see the breakpoint registry at the top of
+  `index.css` before adding any width query.
+- **The shell is a top bar, a large title and a tab bar.** `Header.tsx` is the top bar (brand mark home link,
+  settings button) with a `--topbar-fade` gradient beneath it, and `.page` pads its top by the same token so
+  nothing sits under the fade at rest. Each page opens with `.page-head > h1` as its large title, and the Log
+  page adds today's date as `.page-eyebrow`. `TabBar.tsx` is the navigation — four `NavLink`s, styled off
+  `aria-current="page"`, the current one marked by a `--thumb` pill *and* a `--signal-line` bar (the pill
+  alone read ~1.1:1 on the glass) — floating at `--tabbar-bottom`, which sits over the home indicator the way iOS 26's own does. Every `.page`
+  pads its foot by `--tabbar-clearance`, and by a further `--target-primary` while the rest timer shows
+  (`.page:has(.rest-timer)`). `html`'s `scroll-padding-top/-bottom` (`--topbar-clearance` and the tab bar's
+  clearance) keep every `scrollIntoView` — the stamped
+  row, the record board's jump — clear of the bars. The top bar's side padding is `.page`'s gutter, which is
+  what puts the mark on the first card's left edge and the gear on the last card's right edge at both widths.
+- **Tab labels each have their own ~70px at 320px** (the widest, `Ejercicios`, measures 54px), where the old top strip gave all four 216px together and
+  forced `DIARIO` over `HISTORIAL`. The budgets in `MAX_CHARS` (`lib/i18n/catalog.test.ts`) still pin the labels,
+  `Añadir` on the primary action, and the two chart windows; re-measure them in Geist before raising one.
 - **`--inset-top` / `--inset-bottom` wrap `env(safe-area-inset-*)`, and they are not optional.** `index.html`
-  sets `viewport-fit=cover` with `apple-mobile-web-app-status-bar-style: black-translucent`, which hands the
-  web view the whole screen — that pairing is what lets `--mat` run unbroken under the status bar, and the
-  **ground** is meant to go there. The content is not, and for a long time it did: the sticky header's mark and
-  its four tabs sat behind the status bar on every notched iPhone, in the installed standalone PWA, which is
-  how PRODUCT.md says this app is opened. Three places read them — `.app-header`'s top gutter, `.page`'s foot
-  and the drawer's own head and foot. The header splits its `padding` into top/inline/bottom so the 460px and
-  360px queries, which touch only `padding-inline`, can't overwrite the inset. The foot takes
-  `max(var(--space-12), var(--inset-bottom))` rather than a sum: 48px already clears a 34px home indicator, so
-  adding them would spend 82px solving a solved problem. **Horizontal insets are deliberately absent** — the
-  manifest pins `orientation: portrait`, and the 360px sequence spends its gutters to the pixel.
-- **The brand mark is ink, not signal.** `scripts/brand.ts` holds the geometry — a loaded bar, machined
-  corners, sleeve ends past the outermost plates — and every icon, the favicon, the Android monochrome
-  layer and the header mark are emitted from it by `bun run generate-brand-assets`. The mark carries **no
-  yellow**: it used to, and a decorative yellow four times the area of the nav's active stub, ~200px away
-  in the same 40px strip, is how a signal stops reading as one. The in-app mark is `currentColor`, inlined
-  by `Header.tsx`, so it is correct in both themes with no second asset.
+  sets `viewport-fit=cover` with `apple-mobile-web-app-status-bar-style: black-translucent`, so the ground runs
+  under the status bar and the content must not. The top bar's padding, the tab bar's offset, the page's foot
+  and the drawer's head and foot read them. **Horizontal insets are deliberately absent** — the manifest pins
+  `orientation: portrait`.
+- **The brand mark is ink, not signal.** `scripts/brand.ts` holds the geometry and every icon, the favicon, the
+  Android monochrome layer, the link-preview card and the in-app mark are emitted from it by
+  `bun run generate-brand-assets`. The mark carries **no yellow**: yellow encodes state, and a brand that spends
+  it on decoration spends the signal. The in-app mark is `currentColor`, inlined by `Header.tsx`.
 
 ## Exercise art
 
@@ -690,15 +669,14 @@ only entry points — the first returns SVG source or null, the second always re
   into torsos, a dumbbell hidden by a head) was invisible until seen at size.
 - **Size carries meaning, so keep the split.** `lg` is only for the library page, where the drawing
   *is* the content. Everywhere else it's a confirmation of something already named in text: `md`
-  takes the control's own height (`--space-10`, the same token `.control` uses for its
+  takes the control's own height (`--target`, the same token `.control` uses for its
   `min-height`) inline beside the picker on **both** logging forms, and `sm` is the 32px row
-  thumbnail in the routine editor and today's plan. **No size carries a frame** — a drawing is ink
-  on the placard, never a bordered box beside the control. `md` wore a `--mat` fill and a border
-  once, which put a second container inside the placard, gave a non-interactive element the
-  recessed-input costume, and left it 8px taller than the select it was documented as matching.
-  Unframed it can match that height safely, because the drawings are letterboxed inside their own
-  canvas: ink fills roughly 68% of it vertically against 84% horizontally, so a 40px box renders
-  about 27px of figure. The logged-sets list (`SessionSets`) deliberately has no drawing at all —
+  thumbnail in the routine editor and today's plan. **No size carries a border.** Beside a picker and
+  in the library a drawing sits on a raised, borderless tile — the picture's ground, not a container;
+  `md` once wore a recessed fill *and* a border, which gave a non-interactive element the input's
+  costume and left it 8px taller than the select it was documented as matching. The drawings are
+  letterboxed inside their own canvas — ink fills roughly 68% of it vertically against 84%
+  horizontally — so a 44px tile renders about 30px of figure. The logged-sets list (`SessionSets`) deliberately has no drawing at all —
   it's a record of what you did, not a thing you're picking from, and a thumbnail there is too
   small to help while repeating the exercise name that sits next to it.
 - To review drawings, render them to a static contact sheet with `react-dom/server` and screenshot
@@ -737,10 +715,10 @@ the value is the user's own choice rather than an inferred recency, and it carri
   reconciles them; only the React keys are prefixed.
 - **Empty means absent, both places.** No section on the library page, no optgroup in the pickers — an
   emptied `<optgroup>` still renders its label, which is the same trap the `exclude` filter already avoids.
-- **The mark is floor tape, not a star, and that is the whole of its design.** A five-point star is rating
-  iconography — the one metaphor a bolted gym placard never carries — so a marked cell wears the same 2px
-  `--signal-line` stub that heads a placard's rule, drawn across the card's own box (not the cell's: the
-  columns sit flush, and a bleed to the cell edge runs two neighbours' tape into one rule). It reads across
+- **The mark is a bar, not a star, and that is the whole of its design.** A five-point star is rating
+  iconography — the app rates nothing — so a marked cell wears a 3px `--signal-line` bar across its head,
+  drawn across the card's own box (not the cell's: the columns sit flush, and a bleed to the cell edge runs
+  two neighbours' bars into one rule). It reads across
   the whole grid at a glance, where a tone step on an 18px glyph does not. Yellow here is state, not
   decoration, so the palette law is satisfied rather than dodged. **The pull is `transform: scaleX()` from a
   left origin**, never an animated `width` — a width transition is layout, and the detector flags it.
@@ -843,6 +821,9 @@ the target, holds a screen wake lock until a minute past it, vibrates once at th
 itself ten minutes past the target. A crossing seen late (the app was suspended through it) is shown but not
 buzzed or spoken. The length is a device preference (`settingsStore.restSeconds`, `null` = off), not backed up.
 There is no background notification: iOS PWAs cannot schedule one reliably, and the product sends no nudges.
+For the same reason it floats as a glass capsule above the tab bar rather than sitting in the form: a PWA has no
+Live Activity or Dynamic Island, so a timer that scrolled away with the form would be out of sight for the whole
+rest. It turns into a signal fill when the target is reached.
 
 ## Persistent storage
 
@@ -907,20 +888,20 @@ UI work:
 - **Design empty and loading states deliberately** — they're not afterthoughts. A blank "no data" screen is often
   the first thing a new user sees; give it an icon and a next action, not just a status sentence.
 - **Mobile-first ergonomics. The tap floor is `--space-10` (40px), and there are no exceptions in app chrome.**
-  Aim for 44px+ (`--space-10`/`--space-12`) and use `--space-12` for a primary action. This used to read "never
+  Aim for `--target` (44px) and use `--target-primary` (52px) for a primary action. This used to read "never
   smaller than `--space-8`", which contradicted DESIGN.md's "40px minimum" — and the cost of that disagreement was
   real: two reviewers measured the same controls and reached opposite verdicts, and a 32px row of controls shipped
   because one of the two documents permitted it. `--space-8` is a spacing step, not a tap target.
   The single standing exception is the calendar's day cells, which are fluid squares in a seven-column grid: 7×44
   plus gaps needs 332px before any gutter, so 320px cannot hold them. They measure ~44px at 390px and ~37px at
-  320px, bought by running the grid (and its weekday initials) out into the placard's padding — 8px short of the
-  border, 4px at 360px with hairline gaps. **The placard itself keeps the page's edges**: it used to widen on
-  negative margins instead, and stood 8–12px proud of every other panel on the route. Anything that is *not* geometrically forced
+  320px, bought by running the grid (and its weekday initials) out into the card's padding — 8px short of the
+  border, 4px at 360px with hairline gaps. **The card itself keeps the page's edges**: it used to widen on
+  negative margins instead, and stood 8–12px proud of every other card on the route. Anything that is *not* geometrically forced
   holds 40px. And no hover-only affordances for actions that matter on mobile (delete, expand,
   etc.) — hover can enhance an affordance but must never gate it on a touch device. `title` counts as hover-only:
   the heatmap's cells carry their day number as real content because a tooltip is dead on a phone.
-- **320px is a supported width**, not just 390px. The header tightens its gutters and nav gaps under 360px; without
-  that the four tabs plus the gear overflow and the whole page scrolls sideways.
+- **320px is a supported width**, not just 390px. Each tab keeps ~70px there, and the top bar tightens its gutters
+  under 360px. Check `scrollWidth` at 320 after touching the chrome — the old top tab strip overflowed it twice.
 - **Motion is opt-out everywhere.** Every animation has a `prefers-reduced-motion: reduce` escape, including the
   Recharts series — those animate on mount from JS and know nothing about CSS media queries, so `lib/motion.ts`
   reads the preference once at module load: the charts pass it as `isAnimationActive` and the JS scrolls
@@ -984,11 +965,11 @@ means adding a split route, not an import at the top of `router.tsx`.
   landed back on the launch path — or a shared chunk has stopped being emitted and folded into the
   entry, which looks identical in the warning and is not the same problem. Check whether the entry
   grew or whether a chunk disappeared before hunting for a new dependency.
-- **`vite.config.ts` preloads three fonts** (Barlow 400/600, Barlow Condensed 700) from a small
+- **`vite.config.ts` preloads both fonts** (the Geist and Geist Mono variable files) from a small
   plugin that reads their hashed names out of the bundle. Without it the browser cannot know a
   font exists until it has fetched *and parsed* the stylesheet declaring it, so a cold first load
-  paints its opening frame in the fallback grotesque. The other three faces are reached further
-  in and are left to normal discovery.
+  paints its opening frame in the fallback face. Two variable files are the whole type system, so
+  there is nothing left to discover later.
 - **The exercise drawings stay on the launch path, and that is correct.** The Log page's picker
   shows one at first paint, so deferring them would make the primary surface pop its illustration
   in. They are ~100KB of markup that gzips to ~10KB, and they are why the `Exercises` route chunk

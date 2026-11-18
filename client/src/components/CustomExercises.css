@@ -38,16 +38,16 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  min-height: var(--space-10);
+  min-height: var(--target);
   padding-inline: var(--space-2);
   margin-inline: calc(-1 * var(--space-2));
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
 }
 
 .custom-exercise-link:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
 }
 
 .custom-exercise-link:focus-visible {

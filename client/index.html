@@ -12,15 +12,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!--
-      Both values are `--mat`, the app's own ground, and they must stay that way: the status bar
-      sits one pixel above the header for the whole session, so a cool black here against a warm
-      charcoal app is the most visible possible breach of the one-illuminant rule. `themeStore`
+      Both values are `--ground`, the app's own ground, and they must stay that way: the status bar
+      sits one pixel above the top bar for the whole session, so a cool black here against a warm
+      near-black app is the most visible possible breach of the one-illuminant rule. `themeStore`
       rewrites these on an in-app theme change — the media attributes only track the OS.
     -->
-    <meta name="theme-color" content="#d5d2ca" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1a1917" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f2f0ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0b0a" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <!-- Translucent so the ground painted by `--mat` runs under the status bar, as viewport-fit=cover intends. -->
+    <!-- Translucent so the ground painted by `--ground` runs under the status bar, as viewport-fit=cover intends. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Lift Log" />
     <title>Lift Log</title>
@@ -61,13 +61,13 @@
       <div
         id="boot-failure"
         hidden
-        style="margin: auto; padding: 2rem 1.5rem; max-width: 22rem; background: #1a1917; color: #d5d2ca; font-family: system-ui, sans-serif; line-height: 1.5; text-align: center"
+        style="margin: auto; padding: 2rem 1.5rem; max-width: 22rem; background: #0c0b0a; color: #d5d2ca; font-family: system-ui, sans-serif; line-height: 1.5; text-align: center"
       >
         <p style="margin: 0 0 1.5rem">Lift Log could not finish loading. Your log is safe on this device.</p>
         <button
           type="button"
           id="boot-reload"
-          style="font: inherit; padding: 0.6rem 1.5rem; color: #1a1917; background: #d5d2ca; border: 0; border-radius: 2px"
+          style="font: inherit; padding: 0.6rem 1.5rem; color: #0c0b0a; background: #d5d2ca; border: 0; border-radius: 999px"
         >
           Reload
         </button>
@@ -84,7 +84,7 @@
           <button
             type="button"
             id="boot-reset"
-            style="font: inherit; font-size: 0.875rem; padding: 0.5rem 1.25rem; color: #d5d2ca; background: transparent; border: 1px solid #55504b; border-radius: 2px"
+            style="font: inherit; font-size: 0.875rem; padding: 0.5rem 1.25rem; color: #d5d2ca; background: transparent; border: 1px solid #55504b; border-radius: 999px"
           >
             Reset cached files
           </button>

@@ -5,13 +5,15 @@
   background: var(--backdrop);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  transition:
+    opacity 0.25s var(--ease-standard),
+    visibility 0s linear 0.25s;
 }
 
 .settings-backdrop.is-open {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s var(--ease-standard);
 }
 
 .settings-drawer {
@@ -33,12 +35,15 @@
   flex-direction: column;
   width: min(380px, 100%);
   box-sizing: border-box;
-  background: var(--placard);
-  border-left: 1px solid var(--rule-strong);
+  background: var(--surface);
+  border-left: 1px solid var(--rule);
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   box-shadow: var(--shadow);
   transform: translateX(100%);
   visibility: hidden;
-  transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  transition:
+    transform 0.3s var(--ease-sheet),
+    visibility 0s linear 0.3s;
 }
 
 /* Focused programmatically on open purely to seat the reading cursor — no ring for that. */
@@ -49,10 +54,9 @@
 .settings-drawer.is-open {
   transform: translateX(0);
   visibility: visible;
-  transition: transform 0.25s ease;
+  transition: transform 0.3s var(--ease-sheet);
 }
 
-/* The drawer's head is the head strip of the one panel that slides in from the side. */
 .settings-drawer-head {
   position: relative;
   display: flex;
@@ -61,27 +65,12 @@
   gap: var(--space-3);
   /* The drawer is `position: fixed` from top to bottom, so its own head meets the status bar
      exactly as the app header does — see THE SAFE AREA in index.css. */
-  padding: calc(var(--space-4) + var(--inset-top)) var(--space-5) var(--space-4);
-  border-bottom: 1px solid var(--rule);
-}
-
-.settings-drawer-head::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: var(--space-8);
-  height: 2px;
-  background: var(--signal-line);
+  padding: calc(var(--space-3) + var(--inset-top)) var(--space-3) var(--space-2) var(--space-5);
 }
 
 .settings-drawer-head h2 {
   margin: 0;
-  font-family: var(--condensed);
   font-size: var(--text-lg);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
 }
 
 .settings-drawer-body {
@@ -90,16 +79,14 @@
   gap: var(--space-6);
   flex-grow: 1;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-5) max(var(--space-12), var(--inset-bottom));
+  padding: var(--space-3) var(--space-5) max(var(--space-12), var(--inset-bottom));
 }
 
-/* Section marks on the drawer are signage, like every other label in the world. */
 .settings-drawer-body h3 {
-  font-family: var(--condensed);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-family: var(--mono);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink-3);
   margin: 0 0 var(--space-3);
   padding-bottom: var(--space-2);

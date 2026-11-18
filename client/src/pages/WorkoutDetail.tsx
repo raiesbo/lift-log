@@ -137,7 +137,7 @@ function WorkoutDetail() {
 
         {/* On the rack so the frame keeps the width it had on the day that did resolve. */}
         <div className="page-columns">
-          <div className="placard">
+          <div className="card">
             <div className="empty">
               <CalendarIcon />
               <p>
@@ -176,7 +176,7 @@ function WorkoutDetail() {
           stand side by side, which holds the same property at any session length.
         */}
         <div className="page-column">
-          <section className="placard day-log">
+          <section className="card day-log">
             <h2>
               {t('day.addSet')}{' '}
               <span className="title-qualifier">· {isToday ? t('day.today') : t('day.catchingUp')}</span>
@@ -185,7 +185,7 @@ function WorkoutDetail() {
             <form className="day-log-form" noValidate onSubmit={handleSubmit}>
               <div className="day-log-field">
                 <div className="day-log-field-head">
-                  <label className="stencil field-label" htmlFor="day-log-exercise">
+                  <label className="field-label" htmlFor="day-log-exercise">
                     {t('log.exercise')}
                   </label>
                   {/* The Log page pairs its picker with this; without it the day page's only route
@@ -210,7 +210,7 @@ function WorkoutDetail() {
 
               <div className="day-log-row">
                 <label className="day-log-field">
-                  <span className="stencil field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
+                  <span className="field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
                   <input
                     ref={weightInput}
                     className="control"
@@ -227,7 +227,7 @@ function WorkoutDetail() {
                 </label>
 
                 <label className="day-log-field">
-                  <span className="stencil field-label">{t('session.reps')}</span>
+                  <span className="field-label">{t('session.reps')}</span>
                   <input
                     className="control"
                     type="number"
@@ -260,7 +260,7 @@ function WorkoutDetail() {
         </div>
 
         <div className="page-column">
-          <section className="placard" ref={sessionRef}>
+          <section className="card" ref={sessionRef}>
             {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
             <h2>
               {t('day.session')}

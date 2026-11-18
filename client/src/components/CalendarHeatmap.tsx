@@ -43,7 +43,7 @@ function CalendarHeatmap({
 
   return (
     <div className="calendar-heatmap">
-      <div className="placard-strip calendar-heatmap-header">
+      <div className="card-header calendar-heatmap-header">
         <button
           type="button"
           className="icon-button calendar-heatmap-nav"
@@ -118,8 +118,8 @@ function CalendarHeatmap({
                 type="button"
                 className="heat-cell"
                 data-level={level}
-                // Today takes the floor-tape stub the active nav tab wears: it is the boundary
-                // between a day you can write and a day you can only plan.
+                // Today takes the signal ring: it is the boundary between a day you can write and a
+                // day you can only plan.
                 data-today={cell.date === today ? 'true' : undefined}
                 aria-label={
                   activity

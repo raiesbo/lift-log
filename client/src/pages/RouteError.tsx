@@ -32,7 +32,7 @@ function RouteError() {
       </div>
 
       <div className="page-columns">
-        <div className="placard">
+        <div className="card">
           <div className="empty">
             <AlertIcon />
             <p>{t('error.brokeBody')}</p>

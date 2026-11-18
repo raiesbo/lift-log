@@ -139,7 +139,7 @@ function Exercises() {
                 contents` below `wide`, and that order is the order a phone reads the page in. */}
             {index === 0 && drawerFavorites.length > 0 && (
               <details
-                className="placard exercise-library-group"
+                className="card exercise-library-group"
                 open={favoritesOpen}
                 onToggle={(event) => toggleFavorites(event.currentTarget.open)}
               >
@@ -170,7 +170,7 @@ function Exercises() {
             {track.map(([group, groupExercises]) => (
               <details
                 key={group}
-                className="placard exercise-library-group"
+                className="card exercise-library-group"
                 open={openGroups.has(group)}
                 onToggle={(event) => toggleGroup(group, event.currentTarget.open)}
               >

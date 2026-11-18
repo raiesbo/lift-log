@@ -1,13 +1,11 @@
 /*
  * The heatmap is seven columns wide, so every pixel of horizontal gutter comes straight out of
- * tap-target size — at 390px the placard's own padding leaves ~41px cells.
+ * tap-target size — at 390px the card's own padding leaves ~41px cells.
  *
- * **The placard keeps the page's edges; only the grid spends the padding.** This used to widen
- * the whole card on negative margins, which kept the cells thumb-sized and broke the one law the
- * layout has: every placard on the route shares an edge, and the calendar stood 8–12px proud of
- * the muscle split under it. Now the card lines up and the day grid — with the weekday initials
- * that label its columns — runs out into the card's padding instead, the way a head strip bleeds.
- * The month, the paging and the key keep the ordinary inset, like every other placard's content.
+ * **The card keeps the page's edges; only the grid spends the padding.** Widening the whole card on
+ * negative margins kept the cells thumb-sized but stood the calendar 8–12px proud of every other card
+ * on the route. The day grid and its weekday initials run out into the card's padding instead; the
+ * month, the paging and the key keep the ordinary inset.
  */
 @media (max-width: 430px) {
   .history-calendar .calendar-heatmap-weekdays,

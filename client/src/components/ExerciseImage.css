@@ -16,13 +16,12 @@
 }
 
 /*
- * Control height, bolted to the same token `.control` takes for its `min-height` — the drawing
- * beside a picker is meant to read as part of that control, and two hardcoded numbers is how it
- * drifted 8px apart last time. No fill and no border: see the note on `.exercise-field`.
+ * Control height, bolted to the same token `.control` takes for its `min-height`, so the tile beside a
+ * picker matches the field it confirms. Two hardcoded numbers is how they drifted 8px apart once.
  */
 .exercise-art.is-md {
-  width: var(--space-10);
-  height: var(--space-10);
+  width: var(--target);
+  height: var(--target);
 }
 
 .exercise-art.is-lg {

@@ -65,7 +65,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
     >
       <div className="set-edit-fields">
         <label className="set-edit-field">
-          <span className="stencil field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
+          <span className="field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
           <input
             className="control"
             type="number"
@@ -85,7 +85,7 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
         </label>
 
         <label className="set-edit-field">
-          <span className="stencil field-label">{t('session.reps')}</span>
+          <span className="field-label">{t('session.reps')}</span>
           <input
             className="control"
             type="number"

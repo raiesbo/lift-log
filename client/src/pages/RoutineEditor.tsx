@@ -165,7 +165,7 @@ function RoutineEditor() {
         </div>
         {/* On the rack so the frame keeps the width it had on the routine that did resolve. */}
         <div className="page-columns">
-          <div className="placard">
+          <div className="card">
             <div className="empty">
               <ListIcon />
               <p>{t('editor.notFound')}</p>
@@ -248,13 +248,13 @@ function RoutineEditor() {
 
       {/*
         One stack, and it fills track 1 rather than centring itself in the rack: an editor has
-        nothing to put in a second track, and a placard bolted under the left end of a wide rack
+        nothing to put in a second track, and a card bolted under the left end of a wide rack
         still shares the sign's edge where a centred one shares nothing.
       */}
       <div className="page-columns">
         <div className="page-column">
           <div className="page-group">
-            <section className="placard">
+            <section className="card">
               <label className="routine-name-field">
                 {t('editor.name')}
                 <input
@@ -280,7 +280,7 @@ function RoutineEditor() {
               </label>
             </section>
 
-            <section className="placard">
+            <section className="card">
               <h2>{t('editor.exercises')}</h2>
 
               {routine.exercises.length === 0 ? (
@@ -347,8 +347,8 @@ function RoutineEditor() {
                             <ol className="routine-target-list">
                               <li className="routine-target-head" aria-hidden="true">
                                 <span className="routine-target-index" />
-                                <span className="stencil field-label">{t('session.reps')}</span>
-                                <span className="stencil field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
+                                <span className="field-label">{t('session.reps')}</span>
+                                <span className="field-label">{weightFieldLabel(t, isBodyweight, unit)}</span>
                                 <span className="routine-target-spacer" />
                               </li>
 
@@ -401,7 +401,7 @@ function RoutineEditor() {
               )}
 
               {/* Adds on change: behind an "Add" button, a real default selection would add whatever showed. */}
-              <label className="routine-add-field placard-footer">
+              <label className="routine-add-field card-footer">
                 {t('editor.addExercise')}
                 <select
                   className="control exercise-select"

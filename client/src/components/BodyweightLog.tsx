@@ -130,9 +130,9 @@ function BodyweightLog() {
   const weightError = error?.field === 'weight'
 
   return (
-    <section className="placard trend-placard bodyweight-log">
-      {/* The heading first: `.placard > h2:first-child` is what makes it a head strip, and with the
-          announcer ahead of it this was the one panel on History drawn without one. */}
+    <section className="card trend-card bodyweight-log">
+      {/* The heading first: `.card > h2:first-child` is what styles it as the card's title, and with
+          the announcer ahead of it this was the one card on History drawn without one. */}
       <h2>{t('bodyweightLog.title')}</h2>
       <LiveAnnouncer message={message} />
 
@@ -191,7 +191,7 @@ function BodyweightLog() {
       <form className="bodyweight-form" noValidate onSubmit={handleSubmit}>
         <div className="bodyweight-form-row">
           <label className="bodyweight-field">
-            <span className="stencil field-label">{t('bodyweightLog.date')}</span>
+            <span className="field-label">{t('bodyweightLog.date')}</span>
             <input
               className="control"
               type="date"
@@ -206,7 +206,7 @@ function BodyweightLog() {
             />
           </label>
           <label className="bodyweight-field">
-            <span className="stencil field-label">{t('field.withUnit', { term: t('bodyweightLog.weight'), unit })}</span>
+            <span className="field-label">{t('field.withUnit', { term: t('bodyweightLog.weight'), unit })}</span>
             <input
               ref={weightInput}
               className="control"

@@ -11,7 +11,8 @@
  * first thing to go, and a barbell without its bar is two blobs.
  */
 
-export const MAT = '#1a1917'
+/* The app's dark ground (`--neutral-1000`): the tile is what you see when the app opens. */
+export const GROUND = '#0c0b0a'
 export const BONE = '#eceae4'
 
 export interface Rect {
@@ -66,7 +67,7 @@ function rects(list: Rect[], fill: string) {
 /** The icon source: bone mark on the app's own ground, full bleed so a mask has something to crop. */
 export function iconSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="${MAT}"/>
+  <rect width="512" height="512" fill="${GROUND}"/>
 ${rects(MARK, BONE)}
 </svg>
 `
@@ -111,7 +112,7 @@ ${rects(MARK, 'currentColor')}
 /** 16px, hand-placed. Collars are dropped — at this size they are noise, not detail. */
 export function small16Svg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <rect width="16" height="16" fill="${MAT}"/>
+  <rect width="16" height="16" fill="${GROUND}"/>
   <rect x="2" y="7" width="12" height="2" fill="${BONE}"/>
   <rect x="3" y="4" width="3" height="8" fill="${BONE}"/>
   <rect x="10" y="4" width="3" height="8" fill="${BONE}"/>
@@ -122,7 +123,7 @@ export function small16Svg(): string {
 /** 32px, hand-placed. Collars return; there is room for them here. */
 export function small32Svg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
-  <rect width="32" height="32" fill="${MAT}"/>
+  <rect width="32" height="32" fill="${GROUND}"/>
   <rect x="5" y="15" width="22" height="3" fill="${BONE}"/>
   <rect x="9" y="8" width="4" height="17" fill="${BONE}"/>
   <rect x="19" y="8" width="4" height="17" fill="${BONE}"/>
@@ -135,7 +136,7 @@ export function small32Svg(): string {
 /**
  * The link-preview card. The mark alone, on the app's ground.
  *
- * There is deliberately no wordmark in it: the lettering is Barlow Condensed and the rasteriser
+ * There is deliberately no wordmark in it: the lettering is Geist and the rasteriser
  * used here silently falls back to a system grotesque rather than honouring an embedded
  * `@font-face`, so setting the name in the image would ship the brand in the wrong face.
  * `og:title` and `og:description` carry the words, in the reader's own UI, correctly.
@@ -147,7 +148,7 @@ export function ogCardSvg(): string {
   const x = (1200 - w) / 2
   const y = (630 - h) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="${MAT}"/>
+  <rect width="1200" height="630" fill="${GROUND}"/>
   <svg x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}">
 ${rects(MARK, BONE)}
   </svg>

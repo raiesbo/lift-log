@@ -3,13 +3,12 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { VitePWA } from "vite-plugin-pwa";
 
-// The faces the first screen is set in: body prose, the h1 and the readouts, and the condensed
-// cut every label, nav tab and button wears. The other three (Barlow 500 and 700, Barlow
-// Condensed 600) are reached further in and are left to be discovered normally.
-const PRELOADED_FONTS = ["barlow-400", "barlow-600", "barlow-condensed-700"];
+// Both variable files: Geist sets every word and figure on the first screen, Geist Mono every
+// label and date on it.
+const PRELOADED_FONTS = ["geist-latin", "geist-mono-latin"];
 
 /**
- * Preloads those three from `index.html`.
+ * Preloads those two from `index.html`.
  *
  * Without it the browser cannot know a font exists until it has fetched *and parsed* the
  * stylesheet that declares it, so on a cold first load the lettering starts a round trip behind
@@ -116,12 +115,12 @@ export default defineConfig({
          */
         lang: "en",
         dir: "ltr",
-        // Both are `--mat-900`, the app's real dark ground. They must equal each other and the two
+        // Both are `--neutral-1000`, the app's real dark ground. They must equal each other and the two
         // `<meta name="theme-color">` tags in index.html and STATUS_BAR_COLOR in themeStore.ts —
         // a background_color that disagrees paints a visible tonal step on every cold launch,
         // between the splash and the app's first frame. check-pwa-build.ts asserts the value.
-        theme_color: "#1a1917",
-        background_color: "#1a1917",
+        theme_color: "#0c0b0a",
+        background_color: "#0c0b0a",
         display: "standalone",
         display_override: ["standalone", "minimal-ui"],
         orientation: "portrait",

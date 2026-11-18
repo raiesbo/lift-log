@@ -15,9 +15,9 @@ interface RestTimerProps {
 }
 
 /**
- * The rest since the last logged set, under the button that started it. It counts *up*, and keeps
- * counting past the target: how long you actually rested is the reading, the target is where the
- * bar fills and the label turns. Nothing is ever judged against it.
+ * The rest since the last logged set, floating above the tab bar (see RestTimer.css). It counts *up*,
+ * and keeps counting past the target: how long you actually rested is the reading, the target is where
+ * the capsule turns signal and the label changes. Nothing is ever judged against it.
  *
  * Only this component re-renders on the tick — the Log page underneath it does not.
  */
@@ -74,9 +74,9 @@ function RestTimer({ onRestOver }: RestTimerProps) {
   const fraction = Math.min(1, elapsedMs / (targetSeconds * 1000))
 
   return (
-    <div className="rest-timer" data-over={over || undefined}>
+    <div className="rest-timer glass" data-over={over || undefined}>
       <div className="rest-timer-head">
-        <span className="stencil rest-timer-label">{over ? t('rest.over') : t('rest.label')}</span>
+        <span className="mono rest-timer-label">{over ? t('rest.over') : t('rest.label')}</span>
         {/* `timer` is a live region that stays quiet by default — a tick read aloud four times a
             second would drown out everything else the page says. The crossing is spoken once. */}
         <span className="rest-timer-clock" role="timer">

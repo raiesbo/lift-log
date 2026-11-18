@@ -249,6 +249,7 @@ export const es: LocaleCatalog = {
     'log.announceUpdated': 'Serie actualizada a {load} por {reps}.',
     'log.announceRemoved': 'Serie eliminada.',
 
+    'log.heading': 'Hoy',
     'log.title': 'Registrar una serie',
     'log.exercise': 'Ejercicio',
     'log.browseAll': 'Ver todos',

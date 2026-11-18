@@ -12,26 +12,38 @@ import './TodayPlan.css'
 interface TodayPlanProps {
   routine: Routine | null
   routines: Routine[]
-  /** False until `planStore` has read. Without it this placard tells a user with six routines
+  /** False until `planStore` has read. Without it this card tells a user with six routines
    *  that they have none, on every resume — see `workoutStore.todayLoaded`. */
   loaded: boolean
   /** The plan read was refused. Distinct from `!loaded`, which is still in progress. */
   failed: boolean
   /** One entry per routine exercise, in routine order — see `lib/planProgress.ts`. */
   progress: PlanExerciseProgress[]
+  /* The exercise loaded in the log form, so the checklist shows which step the form is on. */
+  activeExerciseId: string
   onSelect: (exerciseTypeId: string) => void
   onApply: (routineId: string) => void
   onClear: () => void
 }
 
-function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onApply, onClear }: TodayPlanProps) {
+function TodayPlan({
+  routine,
+  routines,
+  loaded,
+  failed,
+  progress,
+  activeExerciseId,
+  onSelect,
+  onApply,
+  onClear,
+}: TodayPlanProps) {
   const t = useT()
   const exerciseName = useExerciseName()
 
   if (!routine) {
     const noPlan = splitLink(t, 'today.noPlan')
     return (
-      <section className="placard today-plan">
+      <section className="card today-plan">
         {/* Titled like its populated form, so the page keeps three named blocks either way. */}
         <h2>{t('today.planTitle')}</h2>
         {!loaded ? (
@@ -73,8 +85,8 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
   const noExercises = splitLink(t, 'today.noExercises')
 
   return (
-    <section className="placard today-plan">
-      <div className="placard-strip today-plan-header">
+    <section className="card today-plan">
+      <div className="card-header today-plan-header">
         <h2>
           {t('today.planTitle')} <span className="title-qualifier">· {routine.name}</span>
         </h2>
@@ -94,6 +106,14 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
           <p className="today-plan-progress">
             {t('today.progress', { done: doneCount, total: routine.exercises.length })}
           </p>
+          <div className="today-plan-segments" aria-hidden="true">
+            {progress.map((entry) => (
+              <span
+                key={entry.exerciseTypeId}
+                className={entry.done ? 'is-done' : entry.exerciseTypeId === activeExerciseId ? 'is-active' : undefined}
+              />
+            ))}
+          </div>
 
           <ul className="today-plan-list">
             {progress.map((entry) => {
@@ -109,12 +129,14 @@ function TodayPlan({ routine, routines, loaded, failed, progress, onSelect, onAp
                   : entry.logged > 0
                     ? t('session.setCount', { count: entry.logged })
                     : null
+              const active = entry.exerciseTypeId === activeExerciseId
               return (
                 <li key={entry.exerciseTypeId}>
                   {/* Done rows stay tappable — adding another set to a finished exercise is normal. */}
                   <button
                     type="button"
-                    className={`today-plan-row${entry.done ? ' is-done' : ''}`}
+                    className={`today-plan-row${entry.done ? ' is-done' : ''}${active ? ' is-active' : ''}`}
+                    aria-current={active ? 'step' : undefined}
                     onClick={() => onSelect(entry.exerciseTypeId)}
                   >
                     <span className="today-plan-check" aria-hidden="true">

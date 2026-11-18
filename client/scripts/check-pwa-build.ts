@@ -11,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { MARK, MAT, SAFE_RADIUS, maxInkRadius } from './brand.ts'
+import { MARK, GROUND, SAFE_RADIUS, maxInkRadius } from './brand.ts'
 
 const dist = join(import.meta.dirname, '..', 'dist')
 const failures: string[] = []
@@ -102,20 +102,20 @@ if (failures.length === 0) {
   // One ground, spelled the same in all four places it is written by hand.
   const html = readFileSync(join(dist, 'index.html'), 'utf8')
   check(
-    manifest.theme_color === MAT,
-    `manifest theme_color is ${JSON.stringify(manifest.theme_color)}, expected ${MAT} (--mat-900)`,
+    manifest.theme_color === GROUND,
+    `manifest theme_color is ${JSON.stringify(manifest.theme_color)}, expected ${GROUND} (--neutral-1000)`,
   )
   check(
-    manifest.background_color === MAT,
-    `manifest background_color is ${JSON.stringify(manifest.background_color)}, expected ${MAT} — a background_color that disagrees paints a tonal step between the splash and the first frame`,
+    manifest.background_color === GROUND,
+    `manifest background_color is ${JSON.stringify(manifest.background_color)}, expected ${GROUND} — a background_color that disagrees paints a tonal step between the splash and the first frame`,
   )
   check(
     html.includes('lang="en"'),
     'index.html has no lang="en" — it is the pre-JS floor that localeStore rewrites once the catalog is in hand',
   )
   check(
-    html.includes(`content="${MAT}" media="(prefers-color-scheme: dark)"`),
-    `index.html has no dark <meta name="theme-color"> of ${MAT} — the status bar sits one pixel above the header for the whole session`,
+    html.includes(`content="${GROUND}" media="(prefers-color-scheme: dark)"`),
+    `index.html has no dark <meta name="theme-color"> of ${GROUND} — the status bar sits one pixel above the header for the whole session`,
   )
 
   /*
@@ -166,8 +166,8 @@ if (failures.length === 0) {
     const { data } = await image.raw().toBuffer({ resolveWithObject: true })
     const corner = `#${[data[0], data[1], data[2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`
     check(
-      corner === MAT,
-      `${name} has a ${corner} ground, expected ${MAT} — this is where a generator default silently became the brand`,
+      corner === GROUND,
+      `${name} has a ${corner} ground, expected ${GROUND} — this is where a generator default silently became the brand`,
     )
   }
 }

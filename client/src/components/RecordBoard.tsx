@@ -38,7 +38,7 @@ function RecordBoard({ onSelectExercise }: { onSelectExercise: (exerciseTypeId: 
   const rows = showAll ? board : board.slice(0, FOLDED_ROWS)
 
   return (
-    <section className="placard record-board">
+    <section className="card record-board">
       <h2>{t('records.board')}</h2>
 
       <ul className="record-board-list">
