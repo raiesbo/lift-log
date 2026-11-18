@@ -12,17 +12,19 @@ export const ANIMATE = !REDUCED_MOTION
 
 export const GRID_STROKE = 'var(--rule)'
 
-const AXIS_TICK = { fill: 'var(--ink-2)', fontSize: 12 }
+const AXIS_TICK = { fill: 'var(--ink-3)', fontSize: 12 }
 
 export const X_AXIS = { tick: AXIS_TICK, axisLine: { stroke: 'var(--rule)' }, tickLine: false }
 
-export const Y_AXIS = { width: 40, tick: AXIS_TICK, axisLine: false, tickLine: false }
+/* On the trailing side, where Apple's charts put it: the latest value — the one being read — sits next to its scale. */
+export const Y_AXIS = { width: 44, orientation: 'right', tick: AXIS_TICK, axisLine: false, tickLine: false } as const
 
 export const TOOLTIP = {
   contentStyle: {
-    background: 'var(--placard)',
+    background: 'var(--surface)',
     border: '1px solid var(--rule)',
     borderRadius: 'var(--radius-md)',
+    boxShadow: 'var(--shadow)',
     fontSize: 'var(--text-xs)',
   },
   labelStyle: { color: 'var(--ink)', fontWeight: 600, marginBottom: 'var(--space-1)' },

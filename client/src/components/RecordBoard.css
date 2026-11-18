@@ -1,4 +1,4 @@
-/* Steps down like the trend placards it heads, so the column reads as one run of readings. */
+/* Steps down like the trend cards it heads, so the column reads as one run of readings. */
 .record-board h2 {
   font-size: var(--text-md);
 }
@@ -31,7 +31,7 @@
   padding: var(--space-3) var(--space-2);
   background: none;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font: inherit;
   color: var(--ink);
   text-align: left;
@@ -39,11 +39,7 @@
 }
 
 .record-board-row:hover {
-  background: var(--placard-raised);
-}
-
-.record-board-row:active {
-  transform: translateY(1px);
+  background: var(--surface-raised);
 }
 
 .record-board-row:focus-visible {

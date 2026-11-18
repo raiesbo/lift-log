@@ -36,7 +36,7 @@ details.exercise-library-group {
 }
 
 .exercise-library-summary:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
 }
 
 .exercise-library-summary:focus-visible {
@@ -46,17 +46,14 @@ details.exercise-library-group {
 
 .exercise-library-summary h2 {
   margin: 0;
-  font-family: var(--condensed);
   font-size: var(--text-md);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  letter-spacing: var(--tracking-tight);
 }
 
 .exercise-library-summary svg {
   flex: none;
   color: var(--ink-2);
-  transition: transform 0.15s ease;
+  transition: transform 0.15s var(--ease-standard);
 }
 
 .exercise-library-group[open] .exercise-library-summary svg {
@@ -71,7 +68,8 @@ details.exercise-library-group {
 
 .exercise-library-count {
   margin-left: auto;
-  font-size: var(--text-sm);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
@@ -101,10 +99,8 @@ details.exercise-library-group {
 }
 
 /*
- * No box per entry: the card is already the container, and a bordered tile inside it was a
- * second one doing the same job — it also boxed in the drawing, which is the actual content
- * here. Separation is the grid gap. `margin-top: auto` on the badge lands every badge in a row
- * on one line however many lines its neighbour's name took.
+ * No bordered box per entry: the card is already the container. The drawing sits on its own raised
+ * tile — a picture's ground, not a container — because the drawing is the content here.
  */
 .exercise-library-card {
   display: flex;
@@ -118,14 +114,14 @@ details.exercise-library-group {
   text-decoration: none;
 }
 
-/* The same hover the group's own summary uses — a tint, not a second container. */
-.exercise-library-card:hover {
-  background: var(--placard-raised);
+.exercise-library-card .exercise-art {
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  transition: background-color 0.15s var(--ease-standard);
 }
 
-/* The badge is normally the raised fill, so under that hover it would sink into its own ground. */
-.exercise-library-cell:hover .equipment-badge {
-  background: var(--placard);
+.exercise-library-card:hover .exercise-art {
+  background: var(--rule);
 }
 
 /* Inset, like the summary's: the columns sit flush, so an offset ring would land on the neighbour. */
@@ -148,11 +144,9 @@ details.exercise-library-group {
 }
 
 /*
- * A marked cell wears the floor-tape stub across its head, full-bleed to both edges like every
- * other taped boundary in this system — the same mark `.placard-footer` and the page sign carry.
- * It sits above the drawing and occludes nothing: the 40px control this replaced sat on the
- * apparatus in 21 of the 91 drawings, which is the half of the picture that tells a lat pulldown
- * from a straight-arm pulldown.
+ * A marked cell wears a signal bar across its head. It sits above the drawing and occludes nothing: a
+ * 40px control over the drawing sat on the apparatus in 21 of the 91 drawings, which is the half of the
+ * picture that tells a lat pulldown from a straight-arm pulldown.
  */
 .exercise-library-cell::before {
   content: '';
@@ -162,12 +156,13 @@ details.exercise-library-group {
   /* The card's own box, not the cell's: the columns sit flush, so a bleed to the cell edge would
      run two neighbours' tape into one continuous rule. */
   width: calc(100% - var(--space-4));
-  height: 2px;
+  height: 3px;
+  border-radius: var(--radius-full);
   background: var(--signal-line);
   /* Pulled on rather than grown: a scale is composited, where an animated width is layout. */
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.18s var(--ease-standard);
 }
 
 .exercise-library-cell[data-favorite]::before {
@@ -194,12 +189,13 @@ details.exercise-library-group {
   padding-left: var(--space-2);
 }
 
-/* The tape itself: applied or not, rather than a glyph that means "rate". */
+/* A bar, applied or not, rather than a glyph that means "rate". */
 .exercise-library-mark-tape {
   width: var(--space-5);
-  height: 2px;
+  height: 3px;
+  border-radius: var(--radius-full);
   background: var(--rule-strong);
-  transition: background-color 0.18s;
+  transition: background-color 0.18s var(--ease-standard);
 }
 
 .exercise-library-mark[aria-pressed='true'] .exercise-library-mark-tape {

@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import sharp from 'sharp'
 import {
-  MAT,
+  GROUND,
   MARK,
   SAFE_RADIUS,
   iconSvg,
@@ -41,7 +41,7 @@ async function png(svg: string, size: number, rel: string, opaque: boolean) {
   if (size > 0) img = img.resize(size, size)
   // An opaque icon must have no alpha at all: iOS composites a web clip on its own ground, and a
   // stray alpha channel there is how a "dark" icon turns into a pale one on a light home screen.
-  if (opaque) img = img.flatten({ background: MAT })
+  if (opaque) img = img.flatten({ background: GROUND })
   await img.png({ compressionLevel: 9 }).toFile(join(root, rel))
   console.log(`  ${rel}`)
 }

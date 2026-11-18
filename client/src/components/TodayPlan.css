@@ -1,45 +1,36 @@
-/*
- * This placard's head carries an action, so the strip is built here rather than by the
- * `.placard > h2:first-child` rule in index.css — that selector cannot reach an h2 wrapped in
- * a header row, which is exactly why this one panel shipped without a strip at first. It takes
- * `.placard-strip` for the signal stub on its rule, so it is taped off like every other section.
- */
-.today-plan-header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-5);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-5);
-  border-bottom: 1px solid var(--rule);
-}
-
-.today-plan-header h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
-  margin: 0;
-  padding-block: var(--space-2);
-  font-family: var(--condensed);
-  font-size: var(--text-md);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  color: var(--ink);
-}
-
-/* Fixed-scale registration: the count is tabular so 1/7 and 11/17 sit on the same measure. */
 .today-plan-progress {
-  font-family: var(--condensed);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  margin: 0;
+  font-family: var(--mono);
+  font-size: var(--text-micro);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
-  margin: 0 0 var(--space-3);
+}
+
+/*
+ * One segment per exercise: done in ink, the step the form is on in the signal line, the rest pending.
+ * A 4px bar carries no ink, so it is a drawn mark, not a fill — raw `--signal` read 1.6:1 on the light
+ * card. It pictures the tally above it, so it is hidden from assistive tech rather than read twice.
+ */
+.today-plan-segments {
+  display: flex;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-2);
+}
+
+.today-plan-segments > span {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+}
+
+.today-plan-segments > .is-done {
+  background: var(--ink);
+}
+
+.today-plan-segments > .is-active {
+  background: var(--signal-line);
 }
 
 .today-plan-prompt {
@@ -47,21 +38,17 @@
   color: var(--ink-2);
 }
 
-/* Inherits the global link treatment: ink type, signal underline. */
-
 .today-plan-start {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-family: var(--condensed);
+  font-family: var(--mono);
   font-size: var(--text-micro);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-weight: 500;
   color: var(--ink-3);
 }
 
-/* No gap: the rows are a taped run, and space between them would re-box each one. */
+/* No gap: the rows are one run divided by hairlines; space between them would re-box each one. */
 .today-plan-list {
   display: flex;
   flex-direction: column;
@@ -71,14 +58,8 @@
 }
 
 /*
- * The whole line is the tap target, so picking the next exercise is a one-thumb move mid-set.
- *
- * These rows were bordered boxes at first, which put a second container inside the placard —
- * against OWN-WORLD ("floor-tape rules divide regions, not card borders") and against this
- * file's own one-container law. The border was also only 2.3:1 against the row ground, so it
- * was not even carrying the affordance it was defended as. Rows are divided by tape rules now
- * and the hit area runs the full bleed of the placard, which makes the target larger rather
- * than smaller.
+ * The whole line is the tap target, so picking the next exercise is a one-thumb move mid-set. The
+ * hit area runs the full bleed of the card, which makes the target larger than a boxed row would.
  */
 .today-plan-row {
   display: flex;
@@ -87,7 +68,7 @@
   width: calc(100% + 2 * var(--space-5));
   margin-inline: calc(-1 * var(--space-5));
   min-height: var(--space-12);
-  padding: var(--space-2) var(--space-5);
+  padding: var(--space-1) var(--space-5);
   font: inherit;
   font-size: var(--text-base);
   font-weight: 500;
@@ -97,16 +78,15 @@
   border: none;
   border-radius: 0;
   cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
+  transition: background-color 0.15s var(--ease-standard);
 }
 
-/* The tape between rows. */
 .today-plan-list li + li .today-plan-row {
   border-top: 1px solid var(--rule-row);
 }
 
 .today-plan-row:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
 }
 
 .today-plan-row:focus-visible {
@@ -114,12 +94,15 @@
   outline-offset: -2px;
 }
 
-/* Done is carried by the filled stamp and quieted ink — the row itself never changed shape. */
 .today-plan-row.is-done {
   color: var(--ink-3);
 }
 
-/* Square, like a checkbox stamped on a placard — not a pill. */
+.today-plan-row.is-active {
+  font-weight: 600;
+}
+
+/* Pending is an empty ring, done a filled ink disc, the step the form is on a dot in a ring, both in the signal line. */
 .today-plan-check {
   display: flex;
   align-items: center;
@@ -127,20 +110,38 @@
   flex: none;
   width: var(--space-5);
   height: var(--space-5);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-sm);
-  color: var(--signal-ink);
+  box-sizing: border-box;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-full);
+  color: var(--surface);
+}
+
+.today-plan-check svg {
+  width: 12px;
+  height: 12px;
 }
 
 .today-plan-row.is-done .today-plan-check {
-  background: var(--signal);
-  border-color: var(--signal);
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+
+/* A finished step stays ink even while the form is on it (a bonus set), matching its segment above. */
+.today-plan-row.is-active:not(.is-done) .today-plan-check {
+  border-color: var(--signal-line);
+}
+
+.today-plan-row.is-active:not(.is-done) .today-plan-check::after {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--signal-line);
 }
 
 /*
- * The badge is set inline with the name rather than as a flex sibling: as a sibling it took a
- * line of its own whenever the name wrapped, so a two-line name made a three-line row and the
- * checklist's rhythm came apart. Inline, it trails the last word.
+ * The badge is inline with the name rather than a flex sibling: as a sibling it took a line of its own
+ * whenever the name wrapped, and a two-line name made a three-line row.
  */
 .today-plan-exercise {
   min-width: 0;
@@ -150,19 +151,17 @@
 .today-plan-exercise .equipment-badge {
   display: inline-block;
   margin-left: var(--space-2);
-  vertical-align: baseline;
+  vertical-align: 1px;
 }
 
-/*
- * The set tally, right-aligned so the counts line up down the list and can be read as a column
- * rather than hunted for at the end of each name. Quiet: it is a readout of what happened, not
- * the row's subject.
- */
+/* Right-aligned so the counts line up down the list and read as a column. */
 .today-plan-tally {
   flex: none;
   margin-left: auto;
   padding-left: var(--space-2);
   font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
   white-space: nowrap;
 }

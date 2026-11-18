@@ -12,12 +12,12 @@ export function getInitialTheme(): Theme {
 }
 
 /*
- * Both values are `--mat` for their theme, and the dark one is load-bearing: `#15171a` shipped here
- * for months, which is the exact blue-black `index.css` documents as the rejected first cut of the
- * ramp. Keep these in step with `--mat-200` / `--mat-900`, the two `<meta name="theme-color">` tags
- * in `index.html`, and the manifest's theme/background colour in `vite.config.ts`.
+ * Both values are `--ground` for their theme. Keep these in step with `--neutral-100` /
+ * `--neutral-1000`, the two `<meta name="theme-color">` tags in `index.html`, the manifest's
+ * theme/background colour in `vite.config.ts` and `GROUND` in `scripts/brand.ts` — a status bar that
+ * disagrees with the ground paints a band above the top bar for the whole session.
  */
-const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#d5d2ca', dark: '#1a1917' }
+const STATUS_BAR_COLOR: Record<Theme, string> = { light: '#f2f0ea', dark: '#0c0b0a' }
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme

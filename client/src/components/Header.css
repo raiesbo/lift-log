@@ -1,10 +1,6 @@
 /*
- * The side padding is `.page`'s gutter, and holding the two in step is the whole of the
- * alignment law on a desktop: the shell hugs the rack, so a header on the page's gutter puts
- * the brand on the first placard's left edge and the gear on the last one's right edge at every
- * width. A `--space-6` desktop gutter shipped here briefly and misregistered the strip by 4px
- * against every panel under it. There is deliberately no nav rail — four tabs do not need a
- * second navigation model, and the sticky strip already works at both shell widths.
+ * Sticky on the ground colour, with a short fade beneath instead of a divider, so content scrolling up
+ * softens into it rather than being cut. No blur: a gradient costs nothing to composite.
  */
 .app-header {
   position: sticky;
@@ -14,41 +10,36 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  /*
-   * Top / inline / bottom, split out because the strip's top gutter is the one edge that has to
-   * clear the status bar. The two phone queries below only ever touch `padding-inline`, so the
-   * inset rides through them untouched — see THE SAFE AREA in index.css.
-   */
-  padding: calc(var(--space-4) + var(--inset-top)) var(--space-5) var(--space-4);
-  background: var(--mat);
-  border-bottom: 1px solid var(--rule);
+  padding-top: calc(var(--space-2) + var(--inset-top));
+  padding-inline: var(--space-5);
+  padding-bottom: var(--space-2);
+  background: var(--ground);
 }
 
-/*
- * Sized like a nav tab rather than like the wordmark, because under 460px the word drops and
- * the 24px mark is all that is left to hit — a brand that shrinks to below a thumb is a brand
- * that stops being a link on the device this app is used on.
- */
+.app-header::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--topbar-fade);
+  background: linear-gradient(var(--ground), transparent);
+  pointer-events: none;
+}
+
 .app-header-brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--space-10);
-  font-family: var(--condensed);
-  font-size: var(--text-md);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  padding-right: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
   color: var(--ink);
   text-decoration: none;
 }
 
-/*
- * Sized against the wordmark's cap height, not against a round number: the mark is cropped to its
- * own ink, so 0.8em of the 18px condensed lands it just above the caps it stands beside. It is
- * drawn in ink, never in signal — the active tab's stub is the only yellow in this strip, and a
- * decorative second yellow four times its area is how a signal stops reading as one.
- */
 .app-header-mark {
   display: flex;
   flex: none;
@@ -59,109 +50,11 @@
 .app-header-mark > svg {
   display: block;
   width: auto;
-  height: 0.8em;
+  height: 0.85em;
 }
 
 .app-header-brand:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-.app-header-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-left: auto;
-  margin-right: var(--space-3);
-}
-
-/*
- * Sized to the gear rather than to the text, so the tap target is thumb-sized. The tabs are
- * vinyl-cut caps: this is a strip of signage across the top of the room, not a text menu.
- */
-.app-header-nav a {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: var(--space-10);
-  padding: 0 var(--space-1);
-  font-family: var(--condensed);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  color: var(--ink-2);
-  text-decoration: none;
-  transition: color 0.12s;
-}
-
-.app-header-nav a:hover {
-  color: var(--ink);
-}
-
-.app-header-nav a:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-/* Four tabs plus the wordmark and the gear don't fit on a phone; the mark stays, the word goes. */
-@media (max-width: 460px) {
-  .app-header {
-    padding-inline: var(--space-4);
-  }
-
-  .app-header-nav {
-    gap: var(--space-2);
-  }
-
-  /* The word goes, the mark stays — so the mark has to become the 40px target on its own. */
-  .app-header-word {
-    display: none;
-  }
-
-  .app-header-brand {
-    justify-content: center;
-    min-width: var(--space-10);
-  }
-}
-
-/*
- * Dropping the wordmark isn't enough at 320px — four tabs plus the gear still overflowed and
- * the whole page scrolled sideways. The gutters and the gaps give way before the tabs do,
- * since each tab keeps its own 40px-tall target.
- *
- * Every number here is spent to buy the strip 20px, because the strip was 13px over at 320
- * again and the page scrolled sideways for the second time. What is deliberately *not* spent:
- * the nav's own 4px gap, which is the only dead space between two adjacent 40px targets — four
- * destinations packed edge to edge is a mistap on the device this is used on. The header's
- * gutter falls under the page's here, and below 460 it already had.
- */
-@media (max-width: 360px) {
-  .app-header {
-    gap: var(--space-1);
-    padding-inline: var(--space-2);
-  }
-
-  .app-header-nav {
-    gap: var(--space-1);
-    margin-right: var(--space-1);
-  }
-}
-
-/*
- * The current tab is marked by a painted floor-tape stub under it, not by coloured text: the
- * signal is a fill in this system and yellow type on the mat fails contrast in the light theme.
- */
-.app-header-nav a.is-active {
-  color: var(--ink);
-}
-
-.app-header-nav a.is-active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 4px;
-  height: 2px;
-  background: var(--signal);
+  border-radius: var(--radius-sm);
 }

@@ -1,58 +1,29 @@
 /*
- * Self-hosted, latin subset only, bundled rather than linked. A CDN <link> would make the
- * lettering a network dependency in an app whose whole claim is that it works in a basement
- * with no signal; `vite.config.ts` widens workbox's glob to precache these.
+ * Self-hosted and bundled rather than linked: a CDN <link> would make the lettering a network
+ * dependency in an app whose whole claim is that it works in a basement with no signal.
+ * `vite.config.ts` widens workbox's glob to precache these and preloads both.
  *
- * Barlow is a DIN-lineage grotesque — the lettering tradition of machine placards, hazard
- * labels and equipment marking, which is the world this app is built from. The condensed cut
- * carries labels and section marks; the regular cut sets every number, because the numbers are
- * the content and a condensed face makes them harder to read at arm's length, not easier.
+ * Two variable files cover every weight, so the first screen costs two requests, not six. They
+ * are Google Fonts' latin subset (U+0000-00FF plus general punctuation), which holds the Spanish
+ * set — accents, ñ, ¿, ¡ — and the × and · every set figure is printed with. A re-subset has to
+ * keep that range: a missing glyph is invisible until a word containing it appears on screen.
+ *
+ * Geist sets all text and every figure (it carries `tnum`); Geist Mono is the metadata voice —
+ * field labels, dates, counts, the "last time" line. Licence: OFL.txt beside the files.
  */
 
 @font-face {
-  font-family: 'Barlow';
+  font-family: 'Geist';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../assets/fonts/barlow-400.woff2') format('woff2');
+  src: url('../assets/fonts/geist-latin.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Barlow';
+  font-family: 'Geist Mono';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../assets/fonts/barlow-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../assets/fonts/barlow-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('../assets/fonts/barlow-700.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../assets/fonts/barlow-condensed-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('../assets/fonts/barlow-condensed-700.woff2') format('woff2');
+  src: url('../assets/fonts/geist-mono-latin.woff2') format('woff2');
 }

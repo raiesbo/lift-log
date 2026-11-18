@@ -13,7 +13,7 @@ function FigureSummary({ figures }: { figures: Figure[] }) {
     <dl className="figure-summary">
       {figures.map((figure) => (
         <div key={figure.term}>
-          <dt className="stencil">{figure.term}</dt>
+          <dt className="mono">{figure.term}</dt>
           <dd>
             <span className="figure-summary-value">{figure.value}</span>
             {figure.note !== undefined && <span className="figure-summary-note">{figure.note}</span>}

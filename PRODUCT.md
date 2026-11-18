@@ -117,7 +117,7 @@ is a reusable, ordered list of exercises. *Planning* is assigning a routine to a
 
 This glossary is now **per-locale**: the Spanish surface has its own settled vocabulary (*serie*,
 *entreno*, *rutina*, *ejercicio*), and chrome labels are chosen against a pixel budget rather than
-translated literally — the four nav tabs fill their row to within a pixel at 320px.
+translated literally — each tab label has about 70px of the bottom tab bar at 320px.
 
 **Settled decisions**
 
@@ -151,7 +151,7 @@ translated literally — the four nav tabs fill their row to within a pixel at 3
 - The shipped product description is "Track your lifts, fully offline."
 - `client/scripts/brand.ts` holds the mark's geometry, and every icon, favicon, the Android monochrome
   layer, the link-preview card and the in-app header mark are generated from it. The mark is a loaded bar
-  with machined corners, drawn in bone on the app's own charcoal ground — **it carries no yellow**, because
+  with rounded corners, drawn in bone on the app's own near-black ground — **it carries no yellow**, because
   in this system yellow encodes state and a brand that spends it on decoration spends the signal.
 - The project is deliberately, self-admittedly overengineered as a learning exercise. That is an engineering
   stance, not a product claim, and it is never surfaced to a user.

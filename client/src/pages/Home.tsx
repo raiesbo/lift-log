@@ -11,7 +11,7 @@ import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
 import { defaultExerciseId, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
 import { weightFieldTerm } from '../lib/fieldLabels'
 import type { MessageKey } from '../lib/i18n'
-import { formatShortDate } from '../lib/formatDate'
+import { formatPlanDate, formatShortDate } from '../lib/formatDate'
 import { groupSetsByExercise } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
@@ -240,17 +240,22 @@ function Home() {
     <main className="page" id="main">
       <LiveAnnouncer message={announcement} />
 
+      <div className="page-head">
+        <p className="page-eyebrow">{formatPlanDate(todayISO(), locale)}</p>
+        <h1>{t('log.heading')}</h1>
+      </div>
+
       <div className="page-columns">
         {/* The form and the record it writes into share a track: the stamp has to land under the
             button that fired it, which is the same reason the day route puts its form first. */}
         <div className="page-column">
-          <section className="placard">
-            <h1>{t('log.title')}</h1>
+          <section className="card">
+            <h2>{t('log.title')}</h2>
 
             <form className="log-form" noValidate onSubmit={handleSubmit}>
               <div className="log-subject">
                 <div className="log-field-head">
-                  <label className="stencil field-label" htmlFor="log-exercise">
+                  <label className="field-label" htmlFor="log-exercise">
                     {t('log.exercise')}
                   </label>
                   <div className="log-field-actions">
@@ -330,7 +335,7 @@ function Home() {
               <div className="log-entry">
                 <div className="log-form-row">
                   <label className="log-field">
-                    <span className="stencil field-label">{weightFieldTerm(t, isBodyweight)}</span>
+                    <span className="field-label">{weightFieldTerm(t, isBodyweight)}</span>
                     <input
                       ref={weightInput}
                       className="readout log-field-input"
@@ -348,7 +353,7 @@ function Home() {
                   </label>
 
                   <label className="log-field">
-                    <span className="stencil field-label">{t('session.reps')}</span>
+                    <span className="field-label">{t('session.reps')}</span>
                     <input
                       className="readout log-field-input"
                       type="number"
@@ -383,7 +388,7 @@ function Home() {
             </form>
           </section>
 
-          <section className="placard" ref={sessionRef}>
+          <section className="card" ref={sessionRef}>
             {/* Waits for the read: "0 sets" on a day that has six is a worse first frame than none. */}
             <h2>
               {t('log.todaysWorkout')}
@@ -428,6 +433,7 @@ function Home() {
               loaded={planLoaded}
               failed={planFailed}
               progress={planState}
+              activeExerciseId={exerciseTypeId}
               onSelect={selectFromPlan}
               onApply={(routineId) => assignRoutine(todayISO(), routineId)}
               onClear={() => unassignDate(todayISO())}

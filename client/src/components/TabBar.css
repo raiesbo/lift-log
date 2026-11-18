@@ -1,0 +1,80 @@
+/*
+ * A capsule floating `--tabbar-bottom` above the screen edge; `.page` reserves `--tabbar-clearance`
+ * beneath its content so nothing ends under it. Centred and capped so it stays a thumb-width bar on a
+ * desktop shell rather than stretching across two tracks.
+ */
+.tab-bar {
+  position: fixed;
+  z-index: 15;
+  bottom: var(--tabbar-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 2 * var(--space-3)), 420px);
+  height: var(--tabbar-height);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+}
+
+.tab-bar-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  border-radius: var(--radius-full);
+  color: var(--ink-2);
+  text-decoration: none;
+  transition:
+    background-color 0.15s var(--ease-standard),
+    color 0.15s var(--ease-standard);
+}
+
+.tab-bar-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-micro);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.tab-bar-link:hover {
+  color: var(--ink);
+}
+
+/*
+ * The current tab carries two marks: a neutral pill (a selection) and a signal bar under its label (a
+ * state — "you are here", the stub the old header tabs wore). Every tab reserves the bar's slot, so
+ * the icon and label sit at the same height whichever tab is current.
+ */
+.tab-bar-link::after {
+  content: '';
+  width: var(--space-4);
+  height: 3px;
+  border-radius: var(--radius-full);
+}
+
+.tab-bar-link[aria-current='page'] {
+  color: var(--ink);
+  background: var(--thumb);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.tab-bar-link[aria-current='page']::after {
+  background: var(--signal-line);
+}
+
+.tab-bar-link[aria-current='page'] .tab-bar-label {
+  font-weight: 600;
+}
+
+.tab-bar-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}

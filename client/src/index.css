@@ -1,107 +1,75 @@
 @import './styles/fonts.css';
 
 /*
- * RACK PLACARD
+ * SIGNAL GLASS
  *
- * The world is the gym's own graphic surface: bolted instruction placards, floor-tape rules,
- * hazard striping, vinyl-cut lettering. Dark leads because the scene is a dim room in the
- * evening, not because dark is a category default.
+ * Native chrome, instrument content, one yellow. Apple's structure (large titles, a floating tab bar,
+ * capsules), Geist's precision for content (hairlines, mono metadata, colour only for state), and four
+ * laws carried over from the world this replaced. Break one and the system stops being one:
  *
- * Four laws govern every file downstream. Break one and the world stops being a world:
+ *   1. PALETTE LAW. Every state is a fixed assignment — pending, active, done, destructive. A
+ *      component that needs a new colour needs a new state token here first.
+ *   2. THE SIGNAL IS A FILL, NEVER TEXT. Safety yellow is one value in both themes because it is
+ *      always a filled area with dark ink on it. `--signal-line` is the one exception — a mark drawn
+ *      in yellow — and it remaps per theme. A *choice* (a segmented option) is not a state and is
+ *      selected in neutral.
+ *   3. ACHROMATIC FIELD. Content is ink on warm neutrals. Yellow appears only where it encodes state.
+ *   4. ONE ILLUMINANT. Every neutral holds R >= B. Geist's grays are untinted and Apple's are
+ *      slightly blue; both read as a second light source beside bone ink.
  *
- *   1. PALETTE LAW. Every state is a fixed assignment — pending, active, done, destructive.
- *      There is no ad-hoc colour anywhere; a component that needs a new colour needs a new
- *      state token here first.
- *   2. THE SIGNAL IS A FILL, NEVER TEXT. Safety yellow is one value in both themes because it
- *      is always a filled area with dark ink on it. That is what lets it stay the same yellow
- *      in a bright room and a dark one, and it sidesteps the contrast trap that a yellow
- *      *tint* falls into on a light ground. `--signal-line` exists for the one other job, a
- *      rule or mark drawn in yellow, and that one does remap per theme.
- *   3. ACHROMATIC FIELD. The body of the log is bone on charcoal. Yellow appears only where it
- *      encodes state — never as decoration, never as a brand sprinkle.
- *   4. ONE ILLUMINANT. Every surface is lit as if by a single warm source. No second light
- *      temperature appears anywhere: no cool grey next to a warm one, no blue-white on bone.
+ * Glass (`.glass`) is for floating chrome only — the tab bar and the rest timer. Every blurred layer
+ * is recomposited on scroll, and glass over content is the legibility failure iOS 26 was walked back for.
  */
 
 /*
  * BREAKPOINT REGISTRY
  *
- * Custom properties do not work inside a media query condition — `@media (min-width:
- * var(--bp-wide))` is simply invalid — so these values have to be repeated as literals at every
- * use site. This block is the single place they are *named* and justified; every query
- * downstream cites its name in a comment so a grep for the name finds all of them.
+ * Custom properties cannot appear in a media condition, so these are repeated as literals at every use
+ * site; this is where they are named. Every width derives from `--measure`, the width a card is read at,
+ * and the card never changes size:
  *
- * Responsive behaviour runs in two directions off one fixed number — `--measure`, the width a
- * placard is read at — and the placard never changes size in either direction:
+ *   BELOW the shell — a phone-tightening sequence: 430 trims History's calendar gutters, 400 reflows the
+ *   routine editor's action row, 360 tightens the top bar. 320px is supported and measured.
  *
- *   BELOW the shell — a phone-tightening sequence. 460 drops the header wordmark, 430 trims
- *   History's calendar gutters, 400 reflows the routine editor's action row, 360 gives up the
- *   header gutters and both its outer gaps before the tabs. 320px is supported, and is measured:
- *   the strip has overflowed it twice, so check `scrollWidth` at 320 after touching the header.
+ *   wide 980px — the shell holds two measures side by side. It is `--shell-wide` (938px) plus a gutter
+ *   each side, deliberately clear of 768 and 834, where two measures do not fit.
  *
- *   ABOVE it — a second track of the same measure. The viewport buys another column; it never
- *   buys a wider one.
- *
- *   wide 980px — the shell holds two measures side by side, and every page takes both.
- *
- * `wide` is derived rather than chosen. Two measures, the gap between them, the page's two
- * gutters and the frame's two hairlines is `--shell-wide` (938px); 980 is that plus a gutter of
- * mat on each side, so the frame is never flush against the screen edge. It sits deliberately
- * clear of 768 and 834: two measures do not fit on a portrait tablet, and the layout that
- * "fits" there is two columns *narrower* than the phone's one.
- *
- * There is one regime and it measures one box. These are `@media` on the viewport, because the
- * viewport sizes the shell and the shell sizes every page. An earlier cut ran viewport `@media`
- * for the shell and `@container` on `.page` for the tracks — two boxes and two sets of numbers
- * behind a single layout, which is how the shell came to be 422px wider than anything in it.
+ * One regime, one box: `@media` on the viewport, because the viewport sizes the shell and the shell
+ * sizes every page.
  */
 
 :root {
-  /*
-   * The mat and the placard, warm-neutral throughout. Every step holds R >= B, which is what
-   * ONE ILLUMINANT actually requires: the first cut of this ramp ran blue-black at the dark end
-   * (#15171a is 21/23/26) while the bone ink and the whole light theme ran warm, so the two
-   * themes were lit by two different lamps and warm ink sat on a cool ground in the theme the
-   * use scene was chosen for. Check R >= B before adding a step here.
-   */
-  --mat-950: #131211;
-  --mat-900: #1a1917;
-  --mat-850: #232120;
-  --mat-800: #2d2a28;
-  --mat-700: #403c39;
-  --mat-600: #55504b;
-  --mat-550: #6b655e;
-  --mat-500: #9a938b;
-  --mat-400: #b0a9a1;
-  --mat-300: #b8b4aa;
-  --mat-200: #d5d2ca;
-  --mat-150: #e6e3db;
-  --mat-100: #f2f0ea;
+  /* Every step holds R >= B — check that before adding one. */
+  --neutral-1000: #0c0b0a;
+  --neutral-950: #131211;
+  --neutral-900: #1a1917;
+  --neutral-850: #232120;
+  --neutral-800: #2d2a28;
+  --neutral-700: #403c39;
+  --neutral-600: #55504b;
+  --neutral-550: #6b655e;
+  --neutral-500: #9a938b;
+  --neutral-400: #b0a9a1;
+  --neutral-300: #b8b4aa;
+  --neutral-200: #d5d2ca;
+  --neutral-150: #e6e3db;
+  --neutral-100: #f2f0ea;
+  --neutral-50: #fdfcfa;
   --bone: #eceae4;
   --pitch: #1a1815;
 
-  /* Primitives — safety yellow, the only saturation in the system */
   --signal-400: #f7d24e;
   --signal-500: #f5c518;
   --signal-600: #d4a800;
   --signal-700: #b58900;
-  /*
-   * The focus ring's light-theme value, and it exists because the ramp above could not reach
-   * 3:1. WCAG 1.4.11 wants 3:1 for a non-text indicator against every ground it can land on;
-   * measured on the light theme, raw `--signal` reads 1.08:1 on the field fill and
-   * `--signal-700` — the token introduced to fix exactly this — still only reaches 2.12:1.
-   * This clears 3.42:1 on `--mat`, 4.54:1 on `--placard` and 4.03:1 on `--placard-raised`.
-   * R >= B holds (138 >= 0), so it stays under the one illuminant.
-   */
+  /* The light focus ring: raw signal reads ~1.1:1 on the light grounds; this clears 4.2:1 on all three. */
   --signal-800: #8a6800;
 
-  /* Primitives — hazard red, destructive actions only */
   --hazard-400: #f2705a;
   --hazard-500: #d9432c;
   --hazard-600: #c0392b;
   --hazard-700: #9c2c20;
 
-  /* Scale — spacing (4px base) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -112,246 +80,199 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /*
-   * Machined, not soft. A bolted placard has near-square corners; the 14px radius this
-   * replaced was the rounded-card tracker the direction refuses.
-   */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
+  /* Touch targets: Apple's 44pt floor for anything a thumb hits, and the primary action above it. */
+  --target: 44px;
+  --target-primary: 52px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
   --radius-full: 999px;
 
-  /*
-   * Scale — type. Wider steps than the 12/13/15/17/20 ramp this replaces, which was so
-   * compressed that a page title and a row label differed by three pixels.
-   */
-  --text-micro: 11px;
+  --text-micro: 12px;
   --text-xs: 13px;
   --text-sm: 14px;
   --text-base: 16px;
-  --text-md: 18px;
+  --text-md: 17px;
   --text-lg: 22px;
-  --text-xl: 30px;
-  /* The instrument numerals: weight and reps, read at arm's length. */
+  --text-xl: 32px;
+  /* Weight and reps, read at arm's length. */
   --text-readout: 40px;
 
-  --tracking-tight: -0.01em;
-  --tracking-label: 0.09em;
+  --tracking-tight: -0.02em;
+  --tracking-display: -0.035em;
 
-  --sans: 'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --condensed: 'Barlow Condensed', 'Barlow', -apple-system, system-ui, sans-serif;
+  --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   /*
-   * THE SINGLE-COLUMN SHELL, and the number every width in this system is derived from. 480px
-   * of shell is 438px of placard once the frame's two hairlines and the page's two gutters come
-   * out of it, and *that* is the measure: the width a placard is designed to be read at. It
-   * stays that width at every viewport — a wider screen buys another track, never a wider one.
-   * That is what lets the readout scale, the seven-column calendar's square cells and every
-   * full-bleed negative-margin rule keep working untouched above the phone: the box they live
-   * in never changes size.
+   * THE SINGLE-COLUMN SHELL. 480px of shell is 438px of card once the frame's two hairlines and the
+   * page's two gutters come out of it, and that is `--measure`. It stays that width at every viewport —
+   * a wider screen buys another track, never a wider one — which is what keeps the readouts, the
+   * calendar's square cells and every full-bleed negative margin working unchanged above the phone.
    */
   --app-width: 480px;
   --frame: 1px;
   /*
-   * THE SAFE AREA. `index.html` sets `viewport-fit=cover` and a translucent status bar, and that
-   * pairing is deliberate: it is what lets `--mat` run edge to edge under the system bars, so the
-   * ground is unbroken from the top of the screen. The *ground* is meant to go there. The content
-   * is not — without these the sticky header's mark and its four tabs sit under the status bar on
-   * every notched phone, in the installed standalone PWA, which is how this app is opened.
-   *
-   * Read at the three edges content actually reaches: the header's top, the page's foot, and the
-   * drawer's own top and foot. `env()` falls back to 0px wherever there is no inset, so these are
-   * inert in a desktop browser and on a phone without a cutout.
-   *
-   * The foot takes `max()` rather than a sum. The 48px page foot is already clear of a 34px home
-   * indicator, so adding the two would spend 82px to solve a problem that is solved; `max()` says
-   * what is actually required — the foot is never *less* than the inset — and holds if a later
-   * device asks for more.
-   *
-   * Horizontal insets are deliberately absent. The manifest pins `orientation: portrait`, so the
-   * installed app never meets a side cutout, and the 360px sequence below spends its gutters to
-   * the pixel — a `max()` there would silently undo the 20px it buys the header strip.
+   * `index.html` sets `viewport-fit=cover` with a translucent status bar so the ground runs under the
+   * system bars. The ground goes there; content does not. `env()` falls back to 0 where there is no
+   * inset. Horizontal insets are absent on purpose: the manifest pins portrait.
    */
   --inset-top: env(safe-area-inset-top, 0px);
   --inset-bottom: env(safe-area-inset-bottom, 0px);
   --measure: calc(var(--app-width) - 2 * var(--space-5) - 2 * var(--frame));
-  /*
-   * THE RACK, made explicit: two measures, the gap between them, the page's two gutters and the
-   * frame. Deriving the shell from the placards rather than picking a round ceiling is what
-   * makes the one law this layout has — the frame, the sign and every placard share an edge —
-   * structural instead of a cap restated per page. A fixed 1360 here left History's sign 189px
-   * inside a frame that was bounding nothing.
-   */
   --shell-wide: calc(2 * var(--measure) + 3 * var(--space-5) + 2 * var(--frame));
-  /*
-   * How wide the shell actually is, and the *only* thing the settings drawer anchors to. These
-   * used to be one token doing three jobs — frame width, page max-width and drawer anchor — so
-   * widening the app silently moved the drawer. Redefined at `wide` below.
-   */
+  /* The shell's actual width, and the only thing the settings drawer anchors to. */
   --shell-width: var(--app-width);
 
+  /*
+   * THE TAB BAR'S FOOTPRINT. It floats over the home indicator rather than above it, the way iOS 26
+   * places its own, so its offset is the inset minus a little — never less than a gutter on a phone
+   * without one. Every page pads its foot by the clearance, so content can scroll clear of it.
+   */
+  --tabbar-height: 64px;
+  --tabbar-bottom: max(var(--space-3), calc(var(--inset-bottom) - var(--space-2)));
+  --tabbar-clearance: calc(var(--tabbar-bottom) + var(--tabbar-height) + var(--space-6));
+  /* The top bar's footprint — its paddings and the settings button's target (Header.css) plus its fade. */
+  --topbar-fade: var(--space-4);
+  --topbar-clearance: calc(var(--inset-top) + 2 * var(--space-2) + var(--space-10) + var(--topbar-fade));
+
   /* ── Semantic: dark, the scene the product is designed for ─────────────────── */
-  --mat: var(--mat-900);
-  --placard: var(--mat-850);
-  --placard-raised: var(--mat-800);
-  --rule: var(--mat-700);
-  /*
-   * A control edge is the one boundary WCAG puts a number on. 1.4.11 wants 3:1 for the visual
-   * information that identifies a component, and this draws every input, every framed button and
-   * the drawer's own edge — measured, `--mat-600` reached 2.20:1 on the field it encloses, 2.01:1
-   * on the placard behind it and 1.79:1 on the raised fill inside a button. All three are grounds
-   * it actually lands on, so all three have to clear.
-   *
-   * Not a ramp step, for the same reason `--signal-800` is not one: every existing step overshoots
-   * badly — `--mat-500` measures 5.79:1 here — and a border four times heavier than it needs to be
-   * is a different defect in a room this dim. These are the lightest values that clear 3:1 against
-   * all three, at 4.03 / 3.67 / 3.27. R >= B holds (126 >= 113).
-   *
-   * This now reads heavier than `--rule-row`, and that is the right way round: "a boundary you are
-   * meant to see and hit" outranking a row divider is what The Three Weights Rule says it is for.
-   */
+  --ground: var(--neutral-1000);
+  --surface: var(--neutral-900);
+  --surface-raised: var(--neutral-850);
+  /* Three boundary weights — feel, divide, hit. Not interchangeable. */
+  --rule: var(--neutral-800);
+  --rule-row: var(--neutral-600);
+  /* WCAG 1.4.11's 3:1 for a control's edge, on all three grounds: 4.51 / 4.03 / 3.67. */
   --rule-strong: #7e7871;
-  /*
-   * Row dividers are a third weight, above the two before it. `--rule` reads 1.47:1 on the
-   * placard here — fine for a boundary you are meant to feel rather than see, but rows that
-   * used to be separated by a border need it to actually land, and dark is the theme the use
-   * scene was chosen for. At 2.75:1 the run reads as divided without becoming a table grid.
-   * The light theme keeps `--rule`, which already reads cleanly on bone.
-   */
-  --rule-row: var(--mat-550);
   --ink: var(--bone);
-  --ink-2: var(--mat-400);
-  --ink-3: var(--mat-500);
+  --ink-2: var(--neutral-400);
+  /* Mono labels. Tightest pair is surface-raised at 5.28:1; re-measure all three grounds on any change. */
+  --ink-3: var(--neutral-500);
 
   --signal: var(--signal-500);
-  /*
-   * Every focus indicator in the app draws in this and nothing else. It is separate from
-   * `--signal` because a focus ring is a drawn mark on an arbitrary ground rather than a fill
-   * with its own ink, so it is the one signal value that must clear a contrast floor in both
-   * themes. Dark can hold the safety yellow itself; light cannot.
-   */
-  --focus-ring: var(--signal);
   --signal-ink: #1a1a14;
   --signal-line: var(--signal-500);
-  --signal-wash: rgba(245, 197, 24, 0.14);
+  --signal-wash: rgba(245, 197, 24, 0.15);
+  --focus-ring: var(--signal);
 
   --hazard: var(--hazard-400);
   --hazard-solid: var(--hazard-600);
   --hazard-solid-hover: var(--hazard-700);
 
-  --backdrop: rgba(8, 9, 10, 0.66);
-  /* Offset and blur both, because a placard stands off the wall it is bolted to. */
-  --shadow: 0 2px 6px rgba(10, 8, 6, 0.5);
-
-  /* Activity heat: the mat, then yellow arriving in four steps. */
-  --heat-0: var(--mat-800);
+  --backdrop: rgba(5, 4, 3, 0.6);
+  /* Floating chrome only. Cards are separated by tone and a hairline, never by a shadow. */
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --glass: rgba(26, 25, 23, 0.78);
+  --glass-edge: rgba(255, 246, 235, 0.12);
   /*
-   * Two constraints solved together, and the second one is why the alphas look arbitrary.
-   *
-   * The 0 -> 1 step is the only one that answers "did I train that day", so it is the widest
-   * gap on the ramp, not the narrowest — it read 1.36:1 before and reads 1.87:1 now.
-   *
-   * And the numeral has to stay legible on every fill. Bone ink clears 4.5:1 only up to ~0.40
-   * alpha; the dark signal ink only from ~0.55. So the ramp must *skip* the band between them
-   * — a fill at 0.5 leaves the day number at 3.81:1 with no ink that can rescue it, which is
-   * exactly where this ramp sat. Levels 1-2 stay under 0.40 and take bone; 3-4 clear 0.55 and
-   * take the dark ink. Re-solve both if you move these.
+   * A selected *choice* — the segmented thumb, the current tab. Neutral, so it does not spend the
+   * signal, but it has to stand off its track: 2.0:1 on surface-raised and 2.2:1 on the glass here,
+   * where `--surface` read 1.09:1 and was invisible in the lead theme.
    */
-  --heat-1: rgba(245, 197, 24, 0.26);
-  --heat-2: rgba(245, 197, 24, 0.38);
-  --heat-3: rgba(245, 197, 24, 0.62);
-  --heat-4: var(--signal-500);
+  --thumb: var(--neutral-600);
+
+  /*
+   * Activity heat: an ink ramp over the raised fill, solving three constraints together. The 0 -> 1
+   * step ("did I train") is the widest (1.68:1, the rest 1.55-1.67). The day numeral clears 4.5:1 on
+   * every fill: bone on levels 1-2 (5.13:1 at its tightest), the ground ink on 3-4 (5.06:1) — the ramp
+   * skips the band between, where neither ink passes. And today's ring clears 3:1 on every level it can
+   * land on (`--heat-today` 3.78:1 on level 2). Re-solve all three if you move one of these.
+   */
+  --heat-0: var(--surface-raised);
+  --heat-1: #474543;
+  --heat-2: #63615f;
+  --heat-3: #83817e;
+  --heat-4: #acaaa5;
   --heat-ink-low: var(--ink);
-  --heat-ink-high: var(--signal-ink);
+  --heat-ink-high: var(--ground);
+  --heat-today: var(--signal);
 
   font: var(--text-base)/1.45 var(--sans);
   color-scheme: dark light;
   color: var(--ink-2);
-  background: var(--mat);
+  background: var(--ground);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /*
  * ── Semantic: light ─────────────────────────────────────────────────────────────
- * Not an inversion of convenience: the placard becomes bone aluminium and the ground becomes
- * concrete, which is the same world under a different lamp. The signal keeps its one value.
- * Defined twice, for the pre-JS media fallback and the explicit override, and `main.tsx` sets
- * `data-theme` before React renders — keep both in step.
+ * The same world under a brighter lamp, not an inversion. Defined twice — the pre-JS media fallback
+ * and the explicit override — and `main.tsx` sets `data-theme` before React renders. Keep both in step.
  */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
-    --mat: var(--mat-200);
-    --placard: var(--mat-100);
-    --placard-raised: var(--mat-150);
-    --rule: var(--mat-300);
-    /* See the dark block: 3:1 on all three grounds. `#9d988c` read 1.90 / 2.52 / 2.24; this reads
-       3.22 / 4.27 / 3.79, and R >= B holds (118 >= 101). */
+    --ground: var(--neutral-100);
+    --surface: var(--neutral-50);
+    --surface-raised: var(--neutral-150);
+    --rule: var(--neutral-200);
+    --rule-row: var(--neutral-300);
     --rule-strong: #767165;
-    --rule-row: var(--mat-300);
     --ink: var(--pitch);
     --ink-2: #4a463f;
     --ink-3: #5c5852;
     --signal-line: var(--signal-700);
-    --focus-ring: var(--signal-800);
     --signal-wash: rgba(181, 137, 0, 0.16);
-    /*
-     * `--hazard-700`, not `-600`, and the reason is the Measured Contrast Rule finally being
-     * pointed at this ramp. `--hazard` is *text* — warnings, field errors, the quiet-danger
-     * label — and the light theme rendered it on three grounds without any of them being
-     * checked. On `--mat` it read 3.60:1, which is under AA for 13px body, and `--mat` is the
-     * hazard zone's own fill: the lowest-contrast text in the app was the sentence naming what
-     * an armed delete is about to destroy. `--hazard-700` clears 4.97:1 on mat, 6.59:1 on the
-     * placard and 5.86:1 on placard-raised, and R >= B still holds.
-     *
-     * Only the text token moves. `--hazard-solid` keeps `-600` for the commit button's fill,
-     * where bone on it reads 4.52:1 and the ink is the thing being measured, not the red.
-     */
+    --focus-ring: var(--signal-800);
+    /* Text on all three grounds clears 6.1:1; `-600` failed AA on the ground. */
     --hazard: var(--hazard-700);
-    --backdrop: rgba(40, 36, 28, 0.42);
-    --shadow: 0 2px 6px rgba(40, 36, 28, 0.18);
-    --heat-0: #eceae4;
-    /* Light ran 1.01:1 between a rest day and the lightest trained day — the same colour. Light
-       has no ink constraint (both heat inks are dark here), so these are spread purely for even
-       adjacent steps, with the 0 -> 1 gap kept the widest. */
-    --heat-1: rgba(181, 137, 0, 0.34);
-    --heat-2: rgba(181, 137, 0, 0.58);
-    --heat-3: rgba(181, 137, 0, 0.82);
+    --backdrop: rgba(40, 36, 28, 0.32);
+    --shadow: 0 10px 30px rgba(40, 36, 28, 0.16);
+    --glass: rgba(253, 252, 250, 0.78);
+    --glass-edge: rgba(40, 30, 20, 0.1);
+    --thumb: var(--surface);
+    /*
+     * Ink takes levels 1-2 (4.61:1 at its tightest), the light surface ink 3-4; the 0 -> 1 step is the
+     * widest at 2.31:1. Yellow cannot ring today here — `--signal-line` falls to 1.3:1 on level 2 — so
+     * the ring is ink, 4.61:1 or better on every level it lands on.
+     */
+    --heat-1: #989690;
+    --heat-2: #84827c;
+    --heat-3: #575550;
+    --heat-4: #2e2c29;
     --heat-ink-low: var(--ink);
+    --heat-ink-high: var(--surface);
+    --heat-today: var(--ink);
   }
 }
 
 :root[data-theme='light'] {
-  --mat: var(--mat-200);
-  --placard: var(--mat-100);
-  --placard-raised: var(--mat-150);
-  --rule: var(--mat-300);
-  /* See the dark block. */
+  --ground: var(--neutral-100);
+  --surface: var(--neutral-50);
+  --surface-raised: var(--neutral-150);
+  --rule: var(--neutral-200);
+  --rule-row: var(--neutral-300);
   --rule-strong: #767165;
-  --rule-row: var(--mat-300);
   --ink: var(--pitch);
   --ink-2: #4a463f;
   --ink-3: #5c5852;
   --signal-line: var(--signal-700);
-  --focus-ring: var(--signal-800);
   --signal-wash: rgba(181, 137, 0, 0.16);
-  /* See the media-query block above: `--hazard` is text, and `-600` failed AA on `--mat`. */
+  --focus-ring: var(--signal-800);
   --hazard: var(--hazard-700);
-  --backdrop: rgba(40, 36, 28, 0.42);
-  --shadow: 0 2px 6px rgba(40, 36, 28, 0.18);
-  --heat-0: #eceae4;
-  --heat-1: rgba(181, 137, 0, 0.34);
-  --heat-2: rgba(181, 137, 0, 0.58);
-  --heat-3: rgba(181, 137, 0, 0.82);
+  --backdrop: rgba(40, 36, 28, 0.32);
+  --shadow: 0 10px 30px rgba(40, 36, 28, 0.16);
+  --glass: rgba(253, 252, 250, 0.78);
+  --glass-edge: rgba(40, 30, 20, 0.1);
+  --thumb: var(--surface);
+  --heat-1: #989690;
+  --heat-2: #84827c;
+  --heat-3: #575550;
+  --heat-4: #2e2c29;
   --heat-ink-low: var(--ink);
+  --heat-ink-high: var(--surface);
+  --heat-today: var(--ink);
 }
 
-/*
- * `wide` — the shell takes a second measure. This is the only place the shell's width changes,
- * which is why the drawer's anchor expression never has to.
- */
+/* `wide` — the shell takes a second measure. The only place the shell's width changes. */
 @media (min-width: 980px) {
   :root {
     --shell-width: var(--shell-wide);
@@ -362,7 +283,7 @@
   width: 100%;
   max-width: var(--shell-width);
   margin: 0 auto;
-  border-inline: 1px solid var(--rule);
+  border-inline: var(--frame) solid var(--rule);
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -370,23 +291,23 @@
 }
 
 html {
-  /*
-   * Reserve the scrollbar gutter permanently. The settings drawer locks body scrolling; without
-   * a stable gutter that shifts the whole centred column sideways every time it opens.
-   */
+  /* The drawer locks body scroll; a stable gutter stops the centred column shifting when it opens. */
   scrollbar-gutter: stable;
-  scrollbar-color: var(--rule-strong) transparent;
+  /*
+   * Every `scrollIntoView` — the stamped row, the record board's jump to its chart — has to land
+   * clear of the sticky top bar and of the tab bar and rest timer floating at the foot, or the
+   * confirmation it scrolled to shows up underneath them.
+   */
+  scroll-padding-top: var(--topbar-clearance);
+  scroll-padding-bottom: calc(var(--tabbar-clearance) + var(--target-primary));
+  scrollbar-color: var(--rule-row) transparent;
 }
 
 body {
   margin: 0;
-  background: var(--mat);
+  background: var(--ground);
 }
 
-/*
- * The browser's own surfaces belong to the design system too. Left alone they ship a blue
- * highlight and a system caret that come from no world at all.
- */
 ::selection {
   background: var(--signal);
   color: var(--signal-ink);
@@ -394,16 +315,16 @@ body {
 
 input,
 textarea {
-  caret-color: var(--signal);
+  caret-color: var(--signal-line);
 }
 
 a {
   color: var(--ink);
-  text-decoration-color: var(--signal-line);
+  text-decoration-color: var(--rule-row);
   text-underline-offset: 3px;
 }
 
-/* ── Lettering ────────────────────────────────────────────────────────────────── */
+/* ── Type ─────────────────────────────────────────────────────────────────────── */
 
 h1,
 h2,
@@ -413,11 +334,13 @@ h3 {
   letter-spacing: var(--tracking-tight);
   color: var(--ink);
   margin: 0;
+  text-wrap: balance;
 }
 
 h1 {
   font-size: var(--text-xl);
-  line-height: 1.1;
+  line-height: 1.05;
+  letter-spacing: var(--tracking-display);
 }
 
 h2 {
@@ -427,26 +350,21 @@ h2 {
 
 h3 {
   font-size: var(--text-md);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 p {
   margin: 0;
 }
 
-/*
- * The vinyl-cut voice. Reserved for labels and section marks — never for numbers, which are
- * the content and which a condensed face makes harder to read at arm's length, not easier.
- */
-.stencil {
-  font-family: var(--condensed);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  line-height: 1.1;
+/* The metadata voice: labels, units, dates, counts. Never for a value read at arm's length. */
+.mono {
+  font-family: var(--mono);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
-/* Every figure in the app is data: aligned columns, one glyph width. */
 .tabular,
 .readout,
 input[type='number'] {
@@ -454,12 +372,11 @@ input[type='number'] {
   font-feature-settings: 'tnum' 1;
 }
 
-/* The instrument numerals. */
 .readout {
   font-size: var(--text-readout);
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-display);
   color: var(--ink);
 }
 
@@ -468,41 +385,31 @@ input[type='number'] {
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
   flex-grow: 1;
   width: 100%;
   max-width: var(--shell-width);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-5) max(var(--space-12), var(--inset-bottom));
+  /* The top pad is the top bar's fade, so nothing sits under it at rest. */
+  padding: var(--topbar-fade) var(--space-5) var(--tabbar-clearance);
   box-sizing: border-box;
 }
 
 /*
- * THE RACK. The page's content box *is* n measures and the gaps between them — nothing is
- * capped or centred inside it — so the sign, the panels and the frame land on one edge by
- * construction. A page with only one stack fills track 1 and leaves track 2 open rather than
- * centring itself, because a narrow placard bolted under the left end of a wide rack is
- * coherent and a placard floating in the middle of one is not.
- *
- * `align-items: start` lets a short panel stay short. Where a track then ends higher than its
- * neighbour the mat shows through, which is the correct result: these are panels bolted to a
- * wall, not tiles that have to tessellate.
+ * THE RACK. The page's content box is n measures and the gaps between them, so the title, the cards
+ * and the frame share an edge by construction. A one-stack page fills track 1 and leaves track 2 open.
+ * `align-items: start` lets a short card stay short.
  */
 .page-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 /*
- * A track's own stack, and the one thing a grid cannot express without a wrapper: two tracks
- * whose panels stack independently instead of aligning into shared rows. Row alignment is what
- * left a thousand pixels of mat under History's calendar while the column beside it ran on.
- *
- * Below `wide` it is `display: contents`, so its panels are the page's own children in DOM
- * order and the phone layout is untouched — which is also why a column's panels have to be
- * contiguous in the markup: that order is still the order a phone reads them in.
+ * One track's own stack. `display: contents` below `wide`, so a phone reads the cards in DOM order —
+ * which is why a track's cards must be contiguous in the markup.
  */
 .page-column {
   display: contents;
@@ -517,16 +424,11 @@ input[type='number'] {
   .page-column {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-4);
     min-width: 0;
   }
 
-  /*
-   * A section break is vertical-flow punctuation — it separates a panel from the one *above*
-   * it. At the head of a track there is nothing above, and the margin would only push one
-   * track's contents out of line with the other's. Deeper inside a track it still means what
-   * it means.
-   */
+  /* A section break separates a card from the one above it; at the head of a track there is none. */
   .page-columns > .section-break,
   .page-columns > .page-column > .section-break:first-child {
     margin-top: 0;
@@ -537,190 +439,145 @@ input[type='number'] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
 }
 
-/*
- * THE WALL SIGN. The room's own name, stencilled across the top of the page and closed with a
- * floor-tape rule — the same hairline-plus-signal-stub that closes a placard, so the page reads
- * as the sign the panels beneath are bolted under.
- *
- * It keeps `--text-xl`, the size a page title has always been here: the rank comes from the
- * letterform and the taped rule, not from scale. That also keeps the existing caps tracking
- * usable — 0.09em is calibrated for this range, and only breaks down well above it.
- */
+/* The large title. Its rank comes from size and tracking alone — no rule, no stub. */
 .page-head > h1 {
-  position: relative;
   align-self: stretch;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--rule);
-  font-family: var(--condensed);
-  font-size: var(--text-xl);
-  font-weight: 700;
-  line-height: 1.1;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  color: var(--ink);
   overflow-wrap: break-word;
-  /* A long sign (a workout's full date) splits at a sensible word rather than orphaning one. */
-  text-wrap: balance;
-}
-
-.page-head > h1::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: var(--space-10);
-  height: 2px;
-  background: var(--signal-line);
 }
 
 .page-head p {
   font-size: var(--text-sm);
   color: var(--ink-2);
   max-width: 46ch;
-  /* The measure is the cap; this only stops the last line arriving as a single orphaned word. */
   text-wrap: pretty;
 }
 
-/*
- * Doubles the interval where a page changes register — the record after the tools, the library
- * after the schedule. Placards are deliberately identical, so space is the only thing that can
- * rank them.
- */
-.section-break {
-  margin-top: var(--space-5);
+/* The line above a large title — today's date on the Log page. */
+.page-head > .page-eyebrow {
+  margin-bottom: calc(-1 * var(--space-1));
+  font-family: var(--mono);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
-/* The inverse: a run of readings belonging to one region, which are not page peers. */
+/* Doubles the interval where a page changes register — space is what ranks identical cards. */
+.section-break {
+  margin-top: var(--space-4);
+}
+
+/* The inverse: a run of readings belonging to one region. */
 .page-group {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-/* ── The placard ──────────────────────────────────────────────────────────────── */
+/* ── The card ─────────────────────────────────────────────────────────────────── */
 
 /*
- * One container level. The placard is the container; a bordered box inside it is a second one
- * doing the same job. Groups within a placard are made with proximity, a label and at most a
- * floor-tape rule.
+ * One container level. The card is the container; a bordered box inside it is a second one doing the
+ * same job. Regions inside a card are made with proximity, a label and at most a hairline.
  */
-.placard {
+.card {
   position: relative;
-  background: var(--placard);
+  background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow);
   padding: var(--space-5);
 }
 
-/*
- * A placard's title is a strip across its head, not a line of text floating in padding. It
- * bleeds to the panel edges on negative margins so the rule meets both sides, which is what
- * makes the panel read as stamped rather than as a div with a heading in it.
- *
- * The strip's rule carries a short signal stub at its head — the same floor-tape mark that
- * closes a placard in `.placard-footer` and that closes the page's own wall sign. Opening tape
- * and closing tape are one mark, so a section reads as taped off at both ends.
- */
-.placard > :is(h1, h2):first-child {
-  position: relative;
+.card > :is(h1, h2):first-child,
+.card-header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--space-2);
-  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-5);
-  padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--rule);
-  font-family: var(--condensed);
+  margin: 0 0 var(--space-4);
   font-size: var(--text-md);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: var(--tracking-tight);
   color: var(--ink);
 }
 
-/*
- * Shared by the head strips that have to be built by hand: `.placard > h2:first-child` cannot
- * reach a heading wrapped in a header row, which is the case for every placard whose title
- * carries an action beside it.
- */
-.placard > :is(h1, h2):first-child::after,
-.placard-strip::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: var(--space-8);
-  height: 2px;
-  background: var(--signal-line);
+/* A card title with an action beside it: the title flexes, the action keeps its target. */
+.card-header {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.card-header > :is(h2, h3) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
 }
 
 /*
- * A heading's quiet half — the routine a plan came from, the day a session belongs to. It
- * drops out of the stencil voice deliberately: the label is signage, the qualifier is data.
- * `nowrap` moves it to the next line intact rather than breaking mid-phrase, which at 320px
- * turned "TODAY'S PLAN · Chest & Triceps" into "Chest &" / "Triceps".
+ * A heading's quiet half — the routine a plan came from, the count of a session. `nowrap` moves it to
+ * the next line intact rather than splitting "Chest & Triceps" at 320px.
  */
 .title-qualifier {
   white-space: nowrap;
-  font-family: var(--sans);
-  font-size: var(--text-sm);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
   font-weight: 500;
-  text-transform: none;
   letter-spacing: 0;
-  color: var(--ink-2);
+  color: var(--ink-3);
 }
 
-/*
- * The form or action that closes a placard. The floor-tape rule: a hairline the width of the
- * panel with a short signal segment at its head, which is how a taped boundary reads on a gym
- * floor. Horizontal only — a coloured bar down the side of a panel is a different, worse idiom.
- */
-.placard-footer {
-  position: relative;
+/* The form or action that closes a card. */
+.card-footer {
   margin-top: var(--space-5);
   padding-top: var(--space-5);
   border-top: 1px solid var(--rule);
 }
 
-.placard-footer::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 0;
-  width: var(--space-8);
-  height: 2px;
-  background: var(--signal-line);
+/*
+ * FLOATING CHROME. A 78% surface behind a blur: legible over any content because the fill does most of
+ * the work, and the blur only softens what moves underneath. Solid wherever transparency is refused.
+ */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    var(--shadow);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /*
- * HAZARD STRIPING — the world's mark for a destructive zone.
- *
- * OWN-WORLD names striping as one of the four materials, and it is the one place a repeating
- * gradient is the honest thing rather than chrome: diagonal yellow-and-black is literally how
- * a real floor marks a zone you must not walk into casually. It appears only on an *armed*
- * destructive action — the moment between "delete" and "really delete" — so the stripe itself
- * carries the warning that a second red button would otherwise have to.
- *
- * The red ramp stays for the commit control's fill, subordinate to this: the stripe marks the
- * zone, the button takes the action.
- */
-/*
- * The band runs across the head, not down the side: barricade tape is strung horizontally
- * across the thing you must not walk into. A thick coloured bar down the left edge is the
- * side-tab tell, which this world has no business wearing just because its stripe is yellow.
- *
- * It is painted into the zone's own background rather than laid over it as a pseudo-element,
- * so the striping is a property of the surface instead of a tab stuck to it.
+ * HAZARD STRIPING — the one piece of gym signage the system keeps. It marks an *armed* destructive
+ * action, the moment between "delete" and "really delete": a 6px diagonal band across the head,
+ * painted into the zone's own background so the striping is a property of the surface.
  */
 .hazard-zone {
   padding: var(--space-5) var(--space-4) var(--space-4);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  background-color: var(--mat);
+  background-color: var(--ground);
   background-image: repeating-linear-gradient(
     -45deg,
     var(--signal) 0 6px,
@@ -731,20 +588,18 @@ input[type='number'] {
   background-position: top left;
 }
 
-/*
- * The vinyl-cut label above a control. Three forms set it now — the log form, the day form and
- * the inline set editor — so it lives here rather than being redeclared per component. Always
- * paired with `.stencil`, which carries the voice; this carries only the size and rank.
- */
+/* The label above a control: the mono voice at its smallest step. */
 .field-label {
+  font-family: var(--mono);
   font-size: var(--text-micro);
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--ink-3);
 }
 
 /*
- * For text that must reach a screen reader and nothing else — the live region that announces
- * a logged, corrected or removed set. The stamp is this app's whole confirmation vocabulary
- * and it is purely visual, so without this a screen-reader user gets no confirmation at all.
+ * For text that must reach a screen reader and nothing else — the stamp is purely visual, so the live
+ * region that announces a logged set is the only confirmation a screen-reader user gets.
  */
 .sr-only {
   position: absolute;
@@ -758,39 +613,27 @@ input[type='number'] {
   border: 0;
 }
 
-/*
- * THE SKIP LINK. Six controls stand between the top of the document and `<main>` on every route —
- * the brand, four tabs and the gear — and a keyboard user walked all six on every navigation.
- * `<main>` is a landmark, so assistive tech could already jump; this is for the sighted keyboard
- * user, who had no way past.
- *
- * It is `.sr-only` until focused and then becomes an ordinary placard-coloured chip pinned over
- * the header, rather than something that displaces the strip when it appears — the header is
- * `position: sticky` and a link that pushed it down would move every tab under the pointer at the
- * moment it arrives.
- */
+/* Pinned over the top bar when focused rather than displacing it, so nothing moves under the pointer. */
 .skip-link {
   position: absolute;
   top: var(--space-2);
   left: var(--space-2);
   z-index: 30;
   padding: var(--space-2) var(--space-4);
-  font-family: var(--condensed);
   font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-weight: 600;
   color: var(--ink);
-  background: var(--placard);
+  background: var(--surface);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-full);
   text-decoration: none;
   transform: translateY(calc(-100% - var(--space-4)));
-  transition: transform 0.12s;
+  transition: transform 0.15s var(--ease-standard);
 }
 
+/* The shadow arrives with the link: parked off-screen, a 30px blur still reached into the page. */
 .skip-link:focus-visible {
+  box-shadow: var(--shadow);
   transform: translateY(var(--inset-top));
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -827,47 +670,40 @@ input[type='number'] {
 
 .control {
   width: 100%;
-  min-height: var(--space-10);
+  min-height: var(--target);
   font: inherit;
   font-size: var(--text-base);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid var(--rule-strong);
-  background: var(--mat);
+  background: var(--ground);
   color: var(--ink);
   box-sizing: border-box;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition:
+    border-color 0.15s var(--ease-standard),
+    box-shadow 0.15s var(--ease-standard);
 }
 
 .control::placeholder {
   color: var(--ink-3);
 }
 
-/*
- * `--signal-line`, not `--signal`. A control's focus edge is a drawn mark rather than a fill,
- * and raw safety yellow on the light theme's bone field is a hue shift with almost no
- * luminance in it — measured 1.06:1 against the field, which fails WCAG 1.4.11's 3:1 for a
- * non-text indicator. `--signal-line` is the token that remaps per theme for exactly this.
- */
 .control:focus-visible {
   outline: none;
   border-color: var(--focus-ring);
-  box-shadow: 0 0 0 2px var(--signal-wash);
+  box-shadow: 0 0 0 3px var(--signal-wash);
 }
 
 /* iOS gives date inputs their own intrinsic sizing, which ignores the padding above. */
 .control[type='date'] {
   -webkit-appearance: none;
   appearance: none;
-  height: var(--space-10);
+  height: var(--target);
 }
 
 /*
- * Number fields, wherever they sit. Figures are tabular so columns of them register, and the
- * spinners go — they fight a thumb and steal the width the numeral needs. Scoped to the element
- * rather than to `.control` deliberately: the Log page's readout is not a `.control`, so the
- * class would have missed the two fields this whole app exists to fill in. Four forms each wrote
- * this out for itself before.
+ * Number fields wherever they sit — scoped to the element, not `.control`, because the Log page's
+ * readouts are not controls. Spinners fight a thumb and steal the width the numeral needs.
  */
 input[type='number'] {
   font-variant-numeric: tabular-nums;
@@ -881,12 +717,10 @@ input[type='number']::-webkit-inner-spin-button {
   margin: 0;
 }
 
-/* The field a message is about, marked on the surface and not only in the sentence. */
 input[aria-invalid='true'] {
   border-color: var(--hazard);
 }
 
-/* The message itself, under the field it names. */
 .field-error {
   margin: 0;
   font-size: var(--text-xs);
@@ -894,8 +728,8 @@ input[aria-invalid='true'] {
 }
 
 /*
- * `.is-danger-quiet` arms a destructive action, `.is-danger` commits it — the app has no
- * dialogs, because a confirmation modal for deleting one set is friction the gym cannot spend.
+ * `.is-danger-quiet` arms a destructive action, `.is-danger` commits it — the app has no dialogs,
+ * because a confirmation modal for deleting one set is friction the gym cannot spend.
  */
 .btn {
   display: inline-flex;
@@ -903,28 +737,29 @@ input[aria-invalid='true'] {
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--space-10);
-  padding: var(--space-2) var(--space-4);
-  font-family: var(--condensed);
+  padding: var(--space-2) var(--space-5);
+  font-family: var(--sans);
   font-size: var(--text-base);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-decoration: none;
   color: var(--ink);
-  background: var(--placard-raised);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
+  transition:
+    background-color 0.15s var(--ease-standard),
+    border-color 0.15s var(--ease-standard),
+    transform 0.1s var(--ease-standard);
 }
 
 .btn:hover {
   background: var(--rule);
-  border-color: var(--rule-strong);
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 
 .btn:focus-visible {
@@ -935,24 +770,20 @@ input[aria-invalid='true'] {
 /* The one saturated element on a screen: the action you came here to take. */
 .btn.is-primary {
   background: var(--signal);
-  border-color: var(--signal);
   color: var(--signal-ink);
 }
 
 .btn.is-primary:hover {
   background: var(--signal-400);
-  border-color: var(--signal-400);
 }
 
 .btn.is-danger {
   background: var(--hazard-solid);
-  border-color: var(--hazard-solid);
   color: var(--bone);
 }
 
 .btn.is-danger:hover {
   background: var(--hazard-solid-hover);
-  border-color: var(--hazard-solid-hover);
 }
 
 .btn.is-danger-quiet {
@@ -962,18 +793,17 @@ input[aria-invalid='true'] {
 }
 
 .btn.is-danger-quiet:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
   border-color: var(--hazard);
 }
 
 .btn.is-quiet {
   color: var(--ink-2);
   background: none;
-  border-color: transparent;
 }
 
 .btn.is-quiet:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
   color: var(--ink);
 }
 
@@ -983,26 +813,28 @@ input[aria-invalid='true'] {
 }
 
 .btn:disabled:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
 }
 
-/* The stamped equipment mark beside an exercise name. */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active {
+    transform: none;
+  }
+}
+
 .equipment-badge {
   white-space: nowrap;
-  padding: 1px var(--space-2);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--placard-raised);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
   color: var(--ink-2);
-  font-family: var(--condensed);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-family: var(--mono);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
-/* A labelled time window over a reading: the label at the left edge, the choice at the right. Shared by
-   the muscle split and the progress chart. */
+/* A labelled time window over a reading: the label at the left edge, the choice at the right. */
 .window-switch {
   display: flex;
   align-items: center;
@@ -1012,46 +844,41 @@ input[aria-invalid='true'] {
 }
 
 /*
- * A two-or-three way choice that is small enough to show all its options at once — the theme,
- * the weight unit. Shared because a second one arrived; the selected option takes the signal
- * fill, which is the palette law's "active" assignment rather than a decorative highlight.
- *
- * Buttons hold `--space-10`. They were `--space-8` when this lived in `ThemeSetting.css`, which
- * predated the tap floor being settled at 40px.
+ * A choice small enough to show every option. The selected option rides a neutral thumb: choosing a
+ * unit or a time window is not a state of the log, so it does not spend the signal.
  */
 .segmented {
   display: flex;
-  gap: var(--space-1);
   padding: var(--space-1);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--mat);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
 }
 
 .segmented button {
   min-height: var(--space-10);
   padding: var(--space-1) var(--space-4);
   font: inherit;
-  font-family: var(--condensed);
   font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-weight: 500;
   color: var(--ink-2);
   background: none;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition:
+    background-color 0.15s var(--ease-standard),
+    color 0.15s var(--ease-standard);
 }
 
 .segmented button:hover:not(.is-active) {
-  background: var(--placard-raised);
+  color: var(--ink);
 }
 
 .segmented button.is-active {
-  background: var(--signal);
-  color: var(--signal-ink);
+  background: var(--thumb);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
 
 .segmented button:focus-visible {
@@ -1070,15 +897,17 @@ input[aria-invalid='true'] {
   height: var(--space-10);
   padding: 0;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: none;
   color: var(--ink-2);
   cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
+  transition:
+    background-color 0.15s var(--ease-standard),
+    color 0.15s var(--ease-standard);
 }
 
 .icon-button:hover {
-  background: var(--placard-raised);
+  background: var(--surface-raised);
   color: var(--ink);
 }
 
@@ -1102,22 +931,14 @@ input[aria-invalid='true'] {
 }
 
 .icon-button.is-framed {
-  border: 1px solid var(--rule-strong);
-  background: var(--placard);
+  background: var(--surface-raised);
   color: var(--ink);
 }
 
 .icon-button.is-framed:hover {
-  background: var(--placard-raised);
+  background: var(--rule);
 }
 
-.icon-button.is-framed.is-active {
-  background: var(--signal);
-  border-color: var(--signal);
-  color: var(--signal-ink);
-}
-
-/* The "back to the list" link above a detail page. */
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -1125,11 +946,9 @@ input[aria-invalid='true'] {
   align-self: flex-start;
   min-height: var(--space-10);
   padding-right: var(--space-2);
-  font-family: var(--condensed);
+  margin-left: calc(-1 * var(--space-1));
   font-size: var(--text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
+  font-weight: 500;
   color: var(--ink-2);
   text-decoration: none;
 }
@@ -1141,13 +960,10 @@ input[aria-invalid='true'] {
 .back-link:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
-/*
- * Explanatory text under a control or beside a destructive action. Lives here rather than in
- * SettingsDrawer.css because the Plan page and the routine editor use it for their delete
- * confirmations too.
- */
+/* Explanatory text under a control or beside a destructive action — shared by the drawer, Plan and the editor. */
 .setting-hint {
   margin-top: var(--space-3);
   font-size: var(--text-xs);
@@ -1155,10 +971,7 @@ input[aria-invalid='true'] {
   color: var(--ink-2);
 }
 
-/*
- * `.page-head` is a flex column with its own gap, so the hint's top margin — which exists for the
- * case where it follows a control directly — would be counted twice under a page's sign.
- */
+/* `.page-head` already spaces its children; the hint's own top margin would be counted twice. */
 .page-head > .setting-hint {
   margin-top: 0;
 }
@@ -1173,50 +986,37 @@ input[aria-invalid='true'] {
 }
 
 /*
- * The picker and the drawing that confirms it, on both logging forms. Shared rather than copied:
- * the Log and day routes each kept their own copy of this pair and drifted apart — the drawing
- * grew a border and an 8px height mismatch on one of them and not the other.
- *
- * The drawing is ink on the placard, not a box beside the control. Framing it would put a second
- * container inside the placard and give a non-interactive element the recessed-input costume,
- * 8px from the one thing in the row a thumb is actually meant to hit. Unframed, it can take the
- * control's full height without competing with it: the drawings are letterboxed inside their own
- * canvas — ink fills about 68% of it vertically against 84% horizontally — so a 40px box renders
- * roughly 27px of figure and still sits inside the select's band.
+ * The picker and the drawing that confirms it, on both logging forms. The drawing sits on its own raised
+ * tile — a picture, not a control — so it reads as the exercise's face rather than as part of the field.
  */
 .exercise-field {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .exercise-field .exercise-select {
   flex: 1;
   /* Flex items default to `min-width: auto`, so without this the select won't shrink. */
   min-width: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 /*
- * Full ink, not the inherited `--ink-2`. The drawings carry their own tones as opacities — limbs
- * at 0.62, equipment at 0.45 — so a dimmed `currentColor` compounds rather than shades: the rig
- * lands at 2.50:1 on the placard in dark, under the 3:1 a non-text graphic has to hold. The
- * picture stays subordinate to the name by being line work beside text rather than by being
- * faded, which is hierarchy the drawing survives.
+ * Full ink, not the inherited `--ink-2`: the drawings carry their own tones as opacities, so a dimmed
+ * `currentColor` compounds and the rig falls under the 3:1 a non-text graphic has to hold.
  */
 .exercise-field .exercise-art {
   color: var(--ink);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
 }
 
 /*
- * Exercise pickers (Log's "add a set", History's progress chart). Shared here rather than
- * duplicated into both files, since the two selects are styled identically.
- *
- * Progressive enhancement, deliberately: `appearance: base-select` opts the control out of
- * native chrome so the equipment suffix inside each option can be de-emphasised. It ships in
- * Chromium; Safari (incl. every iOS browser) and Firefox ignore the whole @supports block and
- * keep the native picker, which still reads "Bench Press · Barbell" as plain text. Don't move
- * the ` · ` separator out of `.option-equipment`: it is what keeps that fallback identical.
+ * Exercise pickers, as progressive enhancement: `appearance: base-select` opts the control out of
+ * native chrome so the equipment suffix can be de-emphasised. Safari and Firefox ignore the block and
+ * keep the native picker, which still reads "Bench Press · Barbell" — keep the ` · ` inside
+ * `.option-equipment`, it is what keeps that fallback identical.
  */
 @supports (appearance: base-select) {
   .exercise-select,
@@ -1233,7 +1033,7 @@ input[aria-invalid='true'] {
   .exercise-select::picker-icon {
     margin-left: var(--space-2);
     color: var(--ink-2);
-    transition: transform 0.12s;
+    transition: transform 0.15s var(--ease-standard);
   }
 
   .exercise-select:open::picker-icon {
@@ -1243,9 +1043,9 @@ input[aria-invalid='true'] {
   /* Sized to its longest option by default, which ran the list past the edge of a 320px screen. */
   .exercise-select::picker(select) {
     max-width: calc(100vw - 2 * var(--space-4));
-    background: var(--placard);
-    border: 1px solid var(--rule-strong);
-    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow);
     padding: var(--space-1);
   }
@@ -1253,31 +1053,25 @@ input[aria-invalid='true'] {
   .exercise-select optgroup {
     padding: var(--space-3) var(--space-3) var(--space-1);
     color: var(--ink-3);
-    font-family: var(--condensed);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-label);
+    font-family: var(--mono);
+    font-size: var(--text-micro);
+    font-weight: 500;
   }
 
-  /* var(--space-3) top/bottom keeps the row at a ~44px thumb target. The voice is reset here
-     because an option inherits from its <optgroup>, whose label is signage: left alone, every
-     exercise in the list came out in condensed caps. */
+  /* 12px padding keeps the row at a ~44px target. An option inherits its <optgroup>'s mono voice
+     unless it is reset here. */
   .exercise-select option {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     color: var(--ink);
     font-family: var(--sans);
     font-size: var(--text-base);
     font-weight: 400;
-    letter-spacing: normal;
-    text-transform: none;
   }
 
-  /* Selection is carried by weight and fill, so the default checkmark is redundant. */
   .exercise-select option::checkmark {
     display: none;
   }
@@ -1288,13 +1082,14 @@ input[aria-invalid='true'] {
 
   .exercise-select option:hover,
   .exercise-select option:focus {
-    background: var(--placard-raised);
+    background: var(--surface-raised);
   }
 
   .exercise-select .option-equipment {
     margin-left: auto;
     color: var(--ink-3);
-    font-size: var(--text-sm);
+    font-family: var(--mono);
+    font-size: var(--text-xs);
     font-weight: 400;
   }
 }

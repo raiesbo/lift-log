@@ -48,16 +48,16 @@ const SAME_IN_BOTH = new Set<MessageKey>([
 
 /**
  * Character budgets for chrome that cannot reflow — a coarse proxy for the measured pixel widths
- * in the comments below, but enough to stop `HISTORIAL` (219px) replacing `DIARIO` (210px) in a
- * row that holds 216.
+ * in the comments below, but enough to stop a translation silently outgrowing the box it sits in.
  */
 const MAX_CHARS: Partial<Record<MessageKey, number>> = {
-  // Barlow Condensed 700 at 14px, 320px row: EN 215px, ES 210px, ceiling 216px.
+  // Tab bar labels, Geist 500 at 12px under an icon: each tab has ~70px at 320px. `Ejercicios` is the
+  // widest at 54px; `Diario` was chosen when the four shared one 216px strip and is kept as the settled term.
   'nav.log': 4,
   'nav.plan': 4,
   'nav.exercises': 10,
   'nav.history': 7,
-  // ADD SET 51px, AÑADIR 45px, a literal AÑADIR SERIE 83px.
+  // The primary action stays short in both languages: `Añadir`, not a literal `Añadir serie`.
   'log.addSet': 8,
   // Two buttons on one row: EN 160px, ES 154px, and the row has 288px at 320px.
   'history.window.4w': 6,

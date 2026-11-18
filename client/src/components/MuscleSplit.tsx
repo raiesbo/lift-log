@@ -47,13 +47,13 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
   const missingBodyweight = bodyweight === null && slices.some((slice) => slice.trained && slice.volume === 0)
 
   return (
-    <section className="placard trend-placard muscle-split">
+    <section className="card trend-card muscle-split">
       <h2>
         {t('muscleSplit.title')} <span className="title-qualifier">· {t('muscleSplit.subtitle')}</span>
       </h2>
 
       <div className="window-switch">
-        <span className="field-label stencil" id="muscle-split-window-label">
+        <span className="field-label" id="muscle-split-window-label">
           {t('muscleSplit.window')}
         </span>
         <Segmented
@@ -70,7 +70,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
           <ul className="muscle-split-list">
             {trained.map((slice) => (
               <li key={slice.muscleGroup} className="muscle-split-row">
-                <span className="muscle-split-name stencil">{t(muscleKey(slice.muscleGroup))}</span>
+                <span className="muscle-split-name mono">{t(muscleKey(slice.muscleGroup))}</span>
                 <span className="muscle-split-figure">
                   <span className="muscle-split-share tabular">{formatShare(slice.share)}</span>
                   <span className="muscle-split-volume tabular">{formatVolume(slice.volume, unit)}</span>
@@ -99,7 +99,7 @@ function MuscleSplit({ activityByDate }: MuscleSplitProps) {
           */}
           {untrained.length > 0 && (
             <p className="muscle-split-untrained">
-              <span className="stencil field-label">{t('muscleSplit.notTrained')}</span>
+              <span className="field-label">{t('muscleSplit.notTrained')}</span>
               <span>
                 {new Intl.ListFormat(locale, { type: 'conjunction' }).format(
                   untrained.map((slice) => t(muscleKey(slice.muscleGroup))),

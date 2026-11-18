@@ -140,6 +140,7 @@ export const en = {
   'log.announceUpdated': 'Set updated to {load} by {reps}.',
   'log.announceRemoved': 'Set removed.',
 
+  'log.heading': 'Today',
   'log.title': 'Log a set',
   'log.exercise': 'Exercise',
   'log.browseAll': 'Browse all',

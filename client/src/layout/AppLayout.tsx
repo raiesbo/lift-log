@@ -3,6 +3,7 @@ import { Outlet, useNavigate, useNavigationType, useSearchParams } from 'react-r
 import Header from '../components/Header'
 import RouteAnnouncer from '../components/RouteAnnouncer'
 import SettingsDrawer from '../components/SettingsDrawer'
+import TabBar from '../components/TabBar'
 import { warmRoutes } from '../lib/warmRoutes'
 import { useT } from '../store/localeStore'
 import './AppLayout.css'
@@ -61,6 +62,7 @@ function AppLayout() {
         <RouteAnnouncer />
         <Header settingsOpen={settingsOpen} />
         <Outlet />
+        <TabBar />
       </div>
       <SettingsDrawer open={settingsOpen} onClose={closeSettings} />
     </>

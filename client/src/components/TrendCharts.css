@@ -1,13 +1,12 @@
 /*
- * The charts are a run of readings under the calendar, not three more page sections — their
- * headings step down from the page title so the region reads as one block of support.
+ * Axis ticks override the attributes Recharts writes. Tabular Geist rather than mono: the y-axis sits on
+ * the trailing side in a fixed band, and mono's wider digits clipped a five-figure weekly volume.
  */
-.trend-placard h2 {
-  font-size: var(--text-md);
-}
-
-.trend-placard .recharts-cartesian-axis-tick text {
-  fill: var(--ink-2);
+.trend-card .recharts-cartesian-axis-tick text {
+  fill: var(--ink-3);
+  font-family: var(--sans);
+  font-size: var(--text-micro);
+  font-variant-numeric: tabular-nums;
 }
 
 .trend-exercise-select {
@@ -55,14 +54,10 @@ div.trend-empty p {
 }
 
 /*
- * The record board scrolls here and focuses the heading. The margin clears the sticky header —
- * its two gutters and a nav tab's target — plus one more gutter so the strip is not flush under
- * it. The heading is a landing point, not a control, so it takes no ring.
+ * The record board scrolls here and focuses the heading; `html`'s `scroll-padding-top` clears the top
+ * bar for it, so the heading needs no margin of its own (one stacked on the padding counted the inset
+ * twice). It is a landing point, not a control, so it takes no ring.
  */
-.trend-progress h2 {
-  scroll-margin-top: calc(var(--inset-top) + var(--space-10) + 3 * var(--space-4));
-}
-
 .trend-progress h2:focus {
   outline: none;
 }

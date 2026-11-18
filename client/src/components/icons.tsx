@@ -123,7 +123,6 @@ export function ListIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
   )
 }
 
-/* Drawn square-cornered rather than as a rounded triangle: this world's corners are machined. */
 export function AlertIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
   return (
     <Icon size={size} strokeWidth={strokeWidth}>
@@ -137,6 +136,23 @@ export function DumbbellIcon({ size = 32, strokeWidth = 1.75 }: IconProps) {
   return (
     <Icon size={size} strokeWidth={strokeWidth}>
       <path d="M6.5 6.5l11 11M4 9l3-3 2 2-3 3-2-2zM15 20l3-3-2-2-3 3 2 2zM17.5 6.5l-1.6 1.6M6.5 17.5l1.6-1.6" />
+    </Icon>
+  )
+}
+
+export function SquarePlusIcon({ size = 24, strokeWidth = 1.9 }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={strokeWidth}>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5.5" />
+      <path d="M12 8.2v7.6M8.2 12h7.6" />
+    </Icon>
+  )
+}
+
+export function BarChartIcon({ size = 24, strokeWidth = 1.9 }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={strokeWidth}>
+      <path d="M6 19.5v-6M12 19.5V5.5M18 19.5V10" />
     </Icon>
   )
 }

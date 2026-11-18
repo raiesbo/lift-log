@@ -1,5 +1,5 @@
 /*
- * A balance readout: seven channels cut into the placard, one per muscle group, filled to what
+ * A balance readout: seven channels, one per muscle group, filled to what
  * each one carried. ACHROMATIC FIELD rules out a colour per group, and a signal fill on the
  * heaviest or the lightest channel would be the app grading a number it only means to report —
  * so the one yellow here is the active window in the segmented control, where it encodes state.
@@ -19,10 +19,10 @@
  * so the bar claimed the first row and pushed its own label below it, reading as a broken top
  * border on every row. Named areas state the two-line shape outright and cannot regress to that.
  *
- * Full bleed to the placard edges so the tape between rows meets both sides. `box-sizing` is not
+ * Full bleed to the card edges so the hairline between rows meets both sides. `box-sizing` is not
  * optional here and there is no universal reset in this app: content-box would add the 20px
- * padding *on top* of `100% + 40px`, pushing every row 20px past both placard edges and the tape
- * rules out with them. `.today-plan-row` gets away without the line only because it is a
+ * padding *on top* of `100% + 40px`, pushing every row 20px past both card edges and the rules
+ * out with them. `.today-plan-row` gets away without the line only because it is a
  * <button>, and form controls take border-box from the UA stylesheet.
  */
 .muscle-split-row {
@@ -72,28 +72,26 @@
 }
 
 /*
- * A channel machined into the placard, not a bar laid on top of it — the same recessed field
- * `.control` is cut from, `--mat` behind a `--rule-strong` edge, which is how a measure belongs
- * to this world.
+ * A channel recessed into the card, not a bar laid on top of it — the same field `.control` is
+ * cut from, `--ground` behind a `--rule-strong` edge.
  *
- * The edge is load-bearing, not trim. `--mat` alone reads 1.12:1 against the placard in dark and
- * 1.32:1 in light, so the unfilled length of a light group's channel — most of it, for a group at
+ * The edge is load-bearing, not trim. The ground alone reads ~1.1:1 against the card in dark and
+ * ~1.3:1 in light, so the unfilled length of a light group's channel — most of it, for a group at
  * 5% — would be invisible, and the channel would read as a stub rather than as a share of the whole.
  */
 .muscle-split-trough {
   grid-area: trough;
   height: var(--space-3);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   border: 1px solid var(--rule-strong);
-  background: var(--mat);
+  background: var(--ground);
   box-sizing: border-box;
   overflow: hidden;
 }
 
 /*
  * Scaled rather than widthed, so re-lengthing seven channels at once is a compositor job and
- * not seven layout passes. The fill carries no radius of its own: the trough clips it, which
- * rounds the closed end of the channel and leaves the fill's own end a square machined cut.
+ * not seven layout passes. The fill carries no radius of its own: the trough clips it.
  */
 .muscle-split-fill {
   display: block;
@@ -103,7 +101,7 @@
   transform-origin: left center;
   /* The surface's one authored moment: switching the window re-lengths all seven channels at
      once, and seeing which ones grow is the comparison. */
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.2s var(--ease-standard);
 }
 
 /*
