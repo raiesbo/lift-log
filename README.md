@@ -79,3 +79,9 @@ VITE_API_URL= docker compose up --build client
 
 The client talks to the API only when `VITE_API_URL` is set at build time; unset, `bun run dev` gives you the
 offline-only app with no account UI.
+
+More detail in [`client/README.md`](client/README.md) and [`server/README.md`](server/README.md).
+
+## License
+
+[MIT](LICENSE)

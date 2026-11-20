@@ -1,77 +1,61 @@
-# React + TypeScript + Vite
+# Lift Log — client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The app itself: a mobile-first, installable PWA that works fully offline. Every workout, set, routine and setting
+lives in IndexedDB on the device, so the app needs no server to work.
 
-Currently, two official plugins are available:
+## Getting started
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requires [Bun](https://bun.sh) (the version CI uses is pinned in `.bun-version`).
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+bun install
+bun run dev        # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+`bun run dev` serves the app without a service worker. To try installing it or using it offline, run a production
+build instead:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+bun run build && bun run preview
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Scripts
+
+| Command                         | What it does                                                 |
+| ------------------------------- | ------------------------------------------------------------ |
+| `bun run dev`                   | Dev server with hot reload                                   |
+| `bun run build`                 | Type-check (`tsc -b`), then production build                 |
+| `bun run preview`               | Serve the production build locally                           |
+| `bun run lint`                  | ESLint                                                       |
+| `bun run typecheck`             | Type-check without building                                  |
+| `bun run test`                  | Unit tests (Vitest)                                          |
+| `bun run check:pwa`             | Check that `dist/` is a valid PWA build (run after `build`) |
+| `bun run generate-brand-assets` | Regenerate every icon and favicon from `scripts/brand.ts`    |
+
+## Backup sync
+
+Account and backup features only appear when the build is given an API URL:
+
+```bash
+VITE_API_URL=http://localhost:4001 bun run build
+```
+
+Unset, you get the offline-only app with no account UI at all. The URL is fixed at build time because the client is
+a static bundle. The API lives in [`../server`](../server).
+
+## Layout
 
 ```
+src/
+├── pages/        one component per route
+├── components/   shared UI
+├── store/        Zustand stores, which read and write through to Dexie
+├── db.ts         Dexie (IndexedDB) schema: the on-device source of truth
+├── lib/          logic with no UI (records, trends, units, backup format…), mostly unit-tested
+├── lib/i18n/     English and Spanish message catalogs
+├── data/         seeded exercise catalog and routine templates
+└── index.css     global styles and the design tokens
+```
+
+[`DESIGN.md`](DESIGN.md) documents the design system, and [`CLAUDE.md`](CLAUDE.md) goes deeper into the data model,
+the PWA setup and the conventions the codebase follows.
