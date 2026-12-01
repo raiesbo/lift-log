@@ -7,9 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Lift Log is a **client-first, offline-first Progressive Web App**. Most work is in `client/`: a mobile-first,
 installable PWA where all data is stored locally on-device and the app functions with no server at all.
 
-The `server/` Go/Postgres backend is **active again**, with one job: holding an optional remote *copy* of a
-client's database so a log can be restored onto a different device. It is additive — no account, no reachable
-server, and the app behaves exactly as it did before. The device remains the source of truth.
+The `server/` backend syncs a signed-in user's log across their devices, per record. It is additive — no
+account, no reachable server, and the app behaves exactly as it did before, sending nothing at all. Every device
+keeps the whole log.
 
 This is a personal, intentionally-overengineered learning project (see README.md). No AI is used in the app itself.
 
@@ -26,8 +26,12 @@ clearer names and smaller functions over explanatory comments.
 - Server work → see `server/CLAUDE.md`
 
 `client/` and `server/` are independent projects with their own toolchains — day-to-day development commands live
-in each directory's CLAUDE.md. They share only one contract: the backup JSON in `client/src/lib/backup.ts` is also
-the sync wire format, and the server treats it as an opaque document.
+in each directory's CLAUDE.md. They share only one contract: `POST /v1/sync`, whose entries (`SyncEntry` in
+`client/src/lib/sync.ts`) carry an envelope the server reads — `kind`, `id`, `updatedAt`, `deleted` — and a `data`
+payload it treats as opaque — plus `POST /v1/auth/google`, which trades a Google ID token for the app's own session
+token and answers **403 for any account not on the server's allowlist**. There is no sign-up: only accounts you add
+to that allowlist in Google Cloud can sync, and everyone else uses the app locally. See "Sync" in `client/CLAUDE.md`. The server in `server/` still implements the older
+snapshot-backup API and is due a rewrite (Cloud Run + Firestore) against this contract.
 
 The root `docker-compose.yml` runs the whole stack — Postgres, a one-shot migration, the API and the client:
 
@@ -36,6 +40,7 @@ docker compose up --build                      # client on :8080, API on :4001
 VITE_API_URL= docker compose up --build client # just the client, offline-only
 ```
 
-`VITE_API_URL` is a **build arg** for the client image, not a runtime setting — the client is a static bundle, so
-the API URL is baked in at build time. Empty, the build has no account UI at all, which is why the offline-only
-form above overrides it rather than just omitting the other services.
+`VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` are **build args** for the client image, not runtime settings — the
+client is a static bundle, so both are baked in at build time. Sync needs both; with either empty the build has no
+account UI at all, which is why the offline-only form above overrides the URL rather than just omitting the other
+services.

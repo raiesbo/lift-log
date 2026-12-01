@@ -77,8 +77,8 @@ VITE_API_URL= docker compose up --build client
 (cd server && make run)                     # needs Postgres and `make migrate` first
 ```
 
-The client talks to the API only when `VITE_API_URL` is set at build time; unset, `bun run dev` gives you the
-offline-only app with no account UI.
+The client talks to the API only when `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` are both set at build time; with
+either unset, `bun run dev` gives you the offline-only app with no account UI.
 
 More detail in [`client/README.md`](client/README.md) and [`server/README.md`](server/README.md).
 

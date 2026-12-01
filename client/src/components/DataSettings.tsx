@@ -3,6 +3,7 @@ import { backupFilename, BackupError, clearAllData, parseBackup } from '../lib/b
 import type { MessageKey, TParams } from '../lib/i18n'
 import { restoreDevice, snapshotDevice } from '../store/deviceBackup'
 import { useT } from '../store/localeStore'
+import { useSyncStore } from '../store/syncStore'
 import HazardConfirm from './HazardConfirm'
 import './DataSettings.css'
 
@@ -20,6 +21,8 @@ function DataSettings() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [armed, setArmed] = useState<Armed>('none')
+  // Signed in, a restore or a clear is a change like any other, and it reaches every device.
+  const signedIn = useSyncStore((state) => state.session !== null)
 
   async function handleExport() {
     setArmed('none')
@@ -136,10 +139,14 @@ function DataSettings() {
       {/* An export or a failed import otherwise reports itself only in pixels. */}
       <div aria-live="polite">
         {armed === 'import' && status.kind !== 'error' && (
-          <p className="setting-hint is-warning">{t('data.importWarning')}</p>
+          <p className="setting-hint is-warning">
+            {signedIn ? t('data.importWarningSynced') : t('data.importWarning')}
+          </p>
         )}
         {armed === 'clear' && (
-          <p className="setting-hint is-warning">{t('data.clearWarning')}</p>
+          <p className="setting-hint is-warning">
+            {signedIn ? t('data.clearWarningSynced') : t('data.clearWarning')}
+          </p>
         )}
         {armed === 'none' && status.kind === 'idle' && (
           <p className="setting-hint">{t('data.hint')}</p>

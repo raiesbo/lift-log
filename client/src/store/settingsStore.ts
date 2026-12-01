@@ -3,6 +3,7 @@ import type { BackupSettings } from '../lib/backup'
 import { latestBodyweight, parseBodyweightLog, withEntry, withoutEntry, type BodyweightEntry } from '../lib/bodyweight'
 import { toISODate } from '../lib/date'
 import { readPref, writePref } from '../lib/prefs'
+import { trackLocalChange } from '../lib/sync'
 import { isWeightUnit, type WeightUnit } from '../lib/units'
 
 /** The single undated value the log replaced. Read once, to migrate, and then removed. */
@@ -100,9 +101,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     bodyweight: latestBodyweight(initialLog),
     logBodyweight: (entry) => {
       if (!Number.isFinite(entry.weight) || entry.weight <= 0) return false
-      return setLog(withEntry(get().bodyweightLog, entry))
+      if (!setLog(withEntry(get().bodyweightLog, entry))) return false
+      void trackLocalChange('bodyweight', entry.date)
+      return true
     },
-    removeBodyweight: (date) => setLog(withoutEntry(get().bodyweightLog, date)),
+    removeBodyweight: (date) => {
+      if (!setLog(withoutEntry(get().bodyweightLog, date))) return false
+      void trackLocalChange('bodyweight', date)
+      return true
+    },
 
     // The two display preferences apply for this launch even when the write is refused, like the
     // rest timer: a toggle that does nothing is worse than one a reload forgets.
@@ -110,6 +117,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => {
     setUnit: (unit) => {
       writePref(UNIT_KEY, unit)
       set({ unit })
+      void trackLocalChange('pref', 'unit')
     },
 
     restSeconds: getInitialRest(),
@@ -129,8 +137,8 @@ function replaceBodyweightLog(log: BodyweightEntry[]): void {
  * The two halves of "settings travel with the log". They live here rather than in `lib/backup.ts`
  * because that module deliberately knows nothing about stores, and they live *together* because
  * the failure mode is asymmetry: a field added to the export and forgotten in the restore reads
- * as data loss. Both the file export and the sync upload go through this pair — there were two
- * hand-rolled copies of it, which is exactly how the unit would have shipped export-only.
+ * as data loss. The file export and import both go through this pair — there were two hand-rolled
+ * copies of it, which is exactly how the unit would have shipped export-only.
  */
 export function currentBackupSettings(): BackupSettings {
   const { bodyweight, bodyweightLog, unit } = useSettingsStore.getState()
@@ -138,14 +146,40 @@ export function currentBackupSettings(): BackupSettings {
   return { bodyweight, bodyweightLog, unit }
 }
 
-export function applyBackupSettings(settings: BackupSettings | undefined): void {
+/** Resolves once the changes are queued to sync, which a caller about to reload has to wait for. */
+export async function applyBackupSettings(settings: BackupSettings | undefined): Promise<void> {
   if (!settings) return
   // A file from before the log carries one undated value, which restores the way it was written:
   // as the bodyweight for the whole history.
-  replaceBodyweightLog(
+  const previous = useSettingsStore.getState().bodyweightLog
+  const log =
     settings.bodyweightLog ??
-      (settings.bodyweight === null ? [] : [{ date: toISODate(new Date()), weight: settings.bodyweight }]),
-  )
+    (settings.bodyweight === null ? [] : [{ date: toISODate(new Date()), weight: settings.bodyweight }])
+  replaceBodyweightLog(log)
+  const dates = new Set([...previous, ...log].map((entry) => entry.date))
+  const queued = [...dates].map((date) => trackLocalChange('bodyweight', date))
   // Absent means the file predates the setting; leave this device's own choice alone.
-  if (settings.unit) useSettingsStore.getState().setUnit(settings.unit)
+  if (settings.unit) {
+    applyRemoteUnit(settings.unit)
+    queued.push(trackLocalChange('pref', 'unit'))
+  }
+  await Promise.all(queued)
+}
+
+/** Whether the lifter ever picked a unit, as opposed to reading in the default. Only a choice is worth syncing. */
+export function unitChosen(): boolean {
+  return isWeightUnit(readPref(UNIT_KEY))
+}
+
+/** Writes weigh-ins without queueing them to sync — for changes that came from the server. */
+export function applyRemoteBodyweight(changes: { date: string; entry: BodyweightEntry | undefined }[]): void {
+  let log = useSettingsStore.getState().bodyweightLog
+  for (const { date, entry } of changes) log = entry ? withEntry(log, entry) : withoutEntry(log, date)
+  replaceBodyweightLog(log)
+}
+
+/** Writes the unit without queueing it to sync — for a change that came from the server. */
+export function applyRemoteUnit(unit: WeightUnit): void {
+  writePref(UNIT_KEY, unit)
+  useSettingsStore.setState({ unit })
 }

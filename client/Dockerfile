@@ -10,6 +10,9 @@ COPY . .
 # runtime. Left empty, the build ships with no sync UI at all — the offline-only app.
 ARG VITE_API_URL=""
 ENV VITE_API_URL=$VITE_API_URL
+# Sync also needs the Google OAuth web client sign-in runs under; without it the build is offline-only too.
+ARG VITE_GOOGLE_CLIENT_ID=""
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 RUN bun run build
 
 FROM nginx:alpine AS runtime

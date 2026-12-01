@@ -18,7 +18,9 @@ export async function getOrCreateWorkoutForDate(date: string): Promise<Workout> 
     const existing = await db.workouts.where('date').equals(date).first()
     if (existing) return existing
 
-    const workout: Workout = { id: crypto.randomUUID(), date }
+    // The id *is* the date: two devices that start the same day offline then write the same
+    // record, which sync merges, instead of two that collide on the unique `date` index.
+    const workout: Workout = { id: date, date }
     await db.workouts.add(workout)
     return workout
   })

@@ -94,7 +94,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isWorkout(value: unknown): value is Workout {
+export function isWorkout(value: unknown): value is Workout {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -129,7 +129,7 @@ function isRoutineExercise(value: unknown): value is { exerciseTypeId: string } 
  * Deliberately checks neither `exerciseTypeId` against the catalog nor duplicates within a routine:
  * the catalog changes between builds and neither would break a restore or hide data.
  */
-function isRoutine(value: unknown): value is Routine {
+export function isRoutine(value: unknown): value is Routine {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -141,7 +141,7 @@ function isRoutine(value: unknown): value is Routine {
   )
 }
 
-function isWorkoutSet(value: unknown): value is WorkoutSet {
+export function isWorkoutSet(value: unknown): value is WorkoutSet {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -156,7 +156,7 @@ function isWorkoutSet(value: unknown): value is WorkoutSet {
   )
 }
 
-function isCustomExercise(value: unknown): value is CustomExercise {
+export function isCustomExercise(value: unknown): value is CustomExercise {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -305,13 +305,28 @@ function parseSettings(value: unknown): BackupSettings | undefined {
   }
 }
 
-/** Replaces all stored data with the backup's contents. */
+/**
+ * Files written before workouts were keyed by date carry random ids. `parseBackup` has already
+ * refused orphans and repeated dates, so every set finds its day.
+ */
+export function keyWorkoutsByDate(backup: Pick<Backup, 'workouts' | 'sets'>): Pick<Backup, 'workouts' | 'sets'> {
+  const dateOf = new Map(backup.workouts.map((workout) => [workout.id, workout.date]))
+  return {
+    workouts: backup.workouts.map((workout) => ({ ...workout, id: workout.date })),
+    sets: backup.sets.map((workoutSet) => ({ ...workoutSet, workoutId: dateOf.get(workoutSet.workoutId) ?? workoutSet.workoutId })),
+  }
+}
+
+/** Replaces all stored data with the backup's contents. Signed in, that replacement syncs to every device. */
 export async function restoreBackup(backup: Backup): Promise<void> {
+  const { workouts, sets } = keyWorkoutsByDate(backup)
   await db.transaction('rw', [db.workouts, db.sets, db.routines, db.customExercises], async () => {
     await Promise.all([db.workouts.clear(), db.sets.clear(), db.routines.clear(), db.customExercises.clear()])
     await Promise.all([
-      db.workouts.bulkAdd(backup.workouts),
-      db.sets.bulkAdd(backup.sets),
+      // `bulkPut`, not `bulkAdd`: change tracking treats adding a workout as a weak, stamp-0 change
+      // meant for the bare day `loadToday` creates, and a restored plan has to win everywhere.
+      db.workouts.bulkPut(workouts),
+      db.sets.bulkAdd(sets),
       db.routines.bulkAdd(backup.routines),
       db.customExercises.bulkAdd(backup.customExercises),
     ])

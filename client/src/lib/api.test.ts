@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, deleteBackups, latestBackup, login, syncConfigured, uploadBackup } from './api'
-import type { Backup } from './backup'
+import { ApiError, deleteAccount, signInWithGoogle, sync, syncConfigured } from './api'
+import type { SyncEntry } from './sync'
 
 const API_URL = 'https://sync.example.test'
 
-const backup: Backup = {
-  format: 'lift-log-backup',
-  version: 2,
-  exportedAt: '2026-09-03T10:00:00.000Z',
-  workouts: [],
-  sets: [],
-  routines: [],
-  customExercises: [],
+const nothing = { cursor: null, changes: [] }
+
+const entry: SyncEntry = {
+  kind: 'set',
+  id: 'set-1',
+  updatedAt: 1764460800000,
+  deleted: false,
+  data: { id: 'set-1', workoutId: '2026-11-30', exerciseTypeId: 'squat', weight: 100, reps: 5, createdAt: 1 },
 }
 
 function respondWith(status: number, body?: unknown): typeof fetch {
@@ -24,6 +24,7 @@ function respondWith(status: number, body?: unknown): typeof fetch {
 
 beforeEach(() => {
   vi.stubEnv('VITE_API_URL', API_URL)
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-id.apps.googleusercontent.com')
 })
 
 afterEach(() => {
@@ -37,7 +38,12 @@ describe('syncConfigured', () => {
     expect(syncConfigured()).toBe(false)
   })
 
-  it('is true once a base URL is baked in', () => {
+  it('is false without a Google client, since nobody could sign in', () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '')
+    expect(syncConfigured()).toBe(false)
+  })
+
+  it('is true once both are baked in', () => {
     expect(syncConfigured()).toBe(true)
   })
 })
@@ -48,7 +54,7 @@ describe('request', () => {
     const fetchSpy = respondWith(200, {})
     vi.stubGlobal('fetch', fetchSpy)
 
-    await expect(login('a@b.c', 'password11')).rejects.toBeInstanceOf(ApiError)
+    await expect(signInWithGoogle('google-id-token')).rejects.toBeInstanceOf(ApiError)
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
@@ -60,7 +66,7 @@ describe('request', () => {
       }),
     )
 
-    const error = await login('a@b.c', 'password11').catch((thrown: unknown) => thrown)
+    const error = await signInWithGoogle('google-id-token').catch((thrown: unknown) => thrown)
 
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).isOffline).toBe(true)
@@ -68,19 +74,19 @@ describe('request', () => {
   })
 
   it("surfaces the server's own error message", async () => {
-    vi.stubGlobal('fetch', respondWith(409, { error: 'that email is already registered' }))
+    vi.stubGlobal('fetch', respondWith(400, { error: 'that token is not from Google' }))
 
-    const error = await login('a@b.c', 'password11').catch((thrown: unknown) => thrown)
+    const error = await signInWithGoogle('google-id-token').catch((thrown: unknown) => thrown)
 
     expect(error).toBeInstanceOf(ApiError)
-    expect((error as ApiError).status).toBe(409)
-    expect((error as ApiError).message).toBe('that email is already registered')
+    expect((error as ApiError).status).toBe(400)
+    expect((error as ApiError).message).toBe('that token is not from Google')
   })
 
   it('flags a 401 so the caller can sign out instead of retrying', async () => {
     vi.stubGlobal('fetch', respondWith(401, { error: 'authentication required' }))
 
-    const error = await latestBackup('stale-token').catch((thrown: unknown) => thrown)
+    const error = await sync('stale-token', nothing).catch((thrown: unknown) => thrown)
 
     expect((error as ApiError).isUnauthorized).toBe(true)
     expect((error as ApiError).isOffline).toBe(false)
@@ -89,26 +95,26 @@ describe('request', () => {
   it('does not leak a raw 500 body to the user', async () => {
     vi.stubGlobal('fetch', respondWith(500, 'panic: runtime error at handlers.go:118'))
 
-    const error = await latestBackup('token').catch((thrown: unknown) => thrown)
+    const error = await sync('token', nothing).catch((thrown: unknown) => thrown)
 
     expect((error as ApiError).messageKey).toBe('error.serverProblem')
     expect((error as ApiError).message).not.toContain('panic')
   })
 
   it('marks a message the server wrote, so it is not mistaken for one the app can translate', async () => {
-    vi.stubGlobal('fetch', respondWith(409, { error: 'that email is already registered' }))
+    vi.stubGlobal('fetch', respondWith(409, { error: 'that token is not from Google' }))
 
-    const error = await latestBackup('token').catch((thrown: unknown) => thrown)
+    const error = await sync('token', nothing).catch((thrown: unknown) => thrown)
 
     // Null means "the server's own words", shown as they arrived.
     expect((error as ApiError).messageKey).toBeNull()
-    expect((error as ApiError).message).toBe('that email is already registered')
+    expect((error as ApiError).message).toBe('that token is not from Google')
   })
 
   it('names its own failures with a key the app can translate', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
 
-    const error = await latestBackup('token').catch((thrown: unknown) => thrown)
+    const error = await sync('token', nothing).catch((thrown: unknown) => thrown)
 
     expect((error as ApiError).messageKey).toBe('error.network')
     expect((error as ApiError).isOffline).toBe(true)
@@ -116,44 +122,73 @@ describe('request', () => {
 
   it('resolves a 204 without trying to parse a body', async () => {
     vi.stubGlobal('fetch', respondWith(204))
-    await expect(deleteBackups('token')).resolves.toBeUndefined()
+    await expect(deleteAccount('token')).resolves.toBeUndefined()
   })
 
   it('strips a trailing slash off the configured base URL', async () => {
     vi.stubEnv('VITE_API_URL', `${API_URL}/`)
-    const fetchSpy = respondWith(200, [])
+    const fetchSpy = respondWith(200, { cursor: 'c1', changes: [], more: false })
     vi.stubGlobal('fetch', fetchSpy)
 
-    await latestBackup('token')
+    await sync('token', nothing)
 
-    expect(fetchSpy).toHaveBeenCalledWith(`${API_URL}/v1/backups/latest`, expect.anything())
+    expect(fetchSpy).toHaveBeenCalledWith(`${API_URL}/v1/sync`, expect.anything())
   })
 })
 
-describe('uploadBackup', () => {
-  it('sends the backup as the whole body, so the payload is what parseBackup will read back', async () => {
-    const fetchSpy = respondWith(201, { id: 'x', formatVersion: 2, sizeBytes: 1, createdAt: '' })
+describe('signInWithGoogle', () => {
+  it('posts the Google credential to be exchanged for a session', async () => {
+    const fetchSpy = respondWith(200, { token: 't', user: { id: 'u', email: 'a@b.c', createdAt: '' } })
     vi.stubGlobal('fetch', fetchSpy)
 
-    await uploadBackup('token', backup, 'Pixel 8')
+    await signInWithGoogle('google-id-token')
 
     const [url, init] = (fetchSpy as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
-    expect(url).toBe(`${API_URL}/v1/backups/latest`)
-    expect(init.method).toBe('PUT')
-    expect(JSON.parse(init.body as string)).toEqual(backup)
-
-    const headers = init.headers as Record<string, string>
-    expect(headers.Authorization).toBe('Bearer token')
-    expect(headers['X-Device-Label']).toBe('Pixel 8')
+    expect(url).toBe(`${API_URL}/v1/auth/google`)
+    expect(JSON.parse(init.body as string)).toEqual({ credential: 'google-id-token' })
   })
 
-  it('omits the device label header when there is nothing to report', async () => {
-    const fetchSpy = respondWith(201, { id: 'x', formatVersion: 2, sizeBytes: 1, createdAt: '' })
+  it('flags an account the allowlist does not name, so the app can say so rather than retry', async () => {
+    vi.stubGlobal('fetch', respondWith(403, { error: 'not invited' }))
+
+    const error = await signInWithGoogle('google-id-token').catch((thrown: unknown) => thrown)
+
+    expect((error as ApiError).isForbidden).toBe(true)
+    expect((error as ApiError).isUnauthorized).toBe(false)
+  })
+})
+
+describe('sync', () => {
+  it('posts the cursor and the changes with the bearer token', async () => {
+    const fetchSpy = respondWith(200, { cursor: 'c2', changes: [], more: false })
     vi.stubGlobal('fetch', fetchSpy)
 
-    await uploadBackup('token', backup)
+    await sync('token', { cursor: 'c1', changes: [entry] })
 
-    const [, init] = (fetchSpy as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
-    expect(init.headers as Record<string, string>).not.toHaveProperty('X-Device-Label')
+    const [url, init] = (fetchSpy as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`${API_URL}/v1/sync`)
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual({ cursor: 'c1', changes: [entry] })
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer token')
+  })
+
+  it('drops a malformed entry rather than refusing the whole batch', async () => {
+    vi.stubGlobal('fetch', respondWith(200, { cursor: 'c2', changes: [entry, { kind: 'set' }, null], more: true }))
+
+    await expect(sync('token', nothing)).resolves.toEqual({ cursor: 'c2', changes: [entry], more: true })
+  })
+
+  it('reads a missing `more` as the last page', async () => {
+    vi.stubGlobal('fetch', respondWith(200, { cursor: 'c2', changes: [] }))
+
+    await expect(sync('token', nothing)).resolves.toMatchObject({ more: false })
+  })
+
+  it('refuses a response without a cursor, which would restart the next sync from scratch', async () => {
+    vi.stubGlobal('fetch', respondWith(200, { changes: [] }))
+
+    const error = await sync('token', nothing).catch((thrown: unknown) => thrown)
+
+    expect((error as ApiError).messageKey).toBe('error.unreadable')
   })
 })

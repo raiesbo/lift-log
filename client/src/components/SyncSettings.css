@@ -30,3 +30,10 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Google's iframe sets its own size; this only stops a narrow drawer from clipping it. */
+.sync-google {
+  min-height: 44px;
+  max-width: 100%;
+  overflow: hidden;
+}

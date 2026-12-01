@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { readPref, writePref } from '../lib/prefs'
+import { trackLocalChange } from '../lib/sync'
 
 const STORAGE_KEY = 'lift-log:favorites'
 
@@ -41,6 +42,7 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
     if (!next.delete(exerciseTypeId)) next.add(exerciseTypeId)
     if (!writeFavorites(next)) return get().favorites.has(exerciseTypeId)
     set({ favorites: next })
+    void trackLocalChange('pref', 'favorites')
     return next.has(exerciseTypeId)
   },
 }))
@@ -55,10 +57,17 @@ export function currentFavorites(): string[] {
   return [...useFavoritesStore.getState().favorites]
 }
 
-export function applyBackupFavorites(ids: string[] | undefined): void {
+/** Resolves once the change is queued to sync, which a caller about to reload has to wait for. */
+export async function applyBackupFavorites(ids: string[] | undefined): Promise<void> {
   // Absent means the file predates the feature; leave this device's own list alone. An empty array is
   // a real value meaning "none", and does clear it.
   if (ids === undefined) return
+  applyRemoteFavorites(ids)
+  await trackLocalChange('pref', 'favorites')
+}
+
+/** A remote change, applied without being queued to sync straight back. */
+export function applyRemoteFavorites(ids: string[]): void {
   const next = new Set(ids)
   writeFavorites(next)
   useFavoritesStore.setState({ favorites: next })

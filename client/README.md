@@ -34,14 +34,14 @@ bun run build && bun run preview
 
 ## Backup sync
 
-Account and backup features only appear when the build is given an API URL:
+Sync only appears when the build is given an API URL and the Google OAuth web client ID that sign-in runs under:
 
 ```bash
-VITE_API_URL=http://localhost:4001 bun run build
+VITE_API_URL=http://localhost:4001 VITE_GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com bun run build
 ```
 
-Unset, you get the offline-only app with no account UI at all. The URL is fixed at build time because the client is
-a static bundle. The API lives in [`../server`](../server).
+With either unset, you get the offline-only app with no account UI at all. Both are fixed at build time because the
+client is a static bundle. Signing in works only for Google accounts on the server's allowlist; there is no sign-up. The API lives in [`../server`](../server).
 
 ## Layout
 

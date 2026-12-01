@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import { ROUTINE_TEMPLATES } from './data/routineTemplates'
+import { changeTracking, type OutboxRow } from './lib/changeTracking'
 import { groupBy } from './lib/groupBy'
 import type { CustomExercise, Routine, Workout, WorkoutSet } from './types/workout'
 
@@ -30,9 +31,11 @@ class LiftLogDB extends Dexie {
   sets!: EntityTable<WorkoutSet, 'id'>
   routines!: EntityTable<Routine, 'id'>
   customExercises!: EntityTable<CustomExercise, 'id'>
+  outbox!: EntityTable<OutboxRow, 'key'>
 
   constructor() {
     super('lift-log')
+    this.use(changeTracking)
     this.version(1).stores({
       workouts: 'id, date',
       sets: 'id, workoutId, exerciseTypeId, createdAt',
@@ -93,6 +96,27 @@ class LiftLogDB extends Dexie {
       routines: 'id',
       customExercises: 'id',
     })
+
+    // The outbox, and a workout's id becomes its date — see `getOrCreateWorkoutForDate`. Upgrades
+    // are not change-tracked, so nothing here is queued; the first sign-in seeds what exists.
+    this.version(8)
+      .stores({
+        workouts: 'id, &date, routineId',
+        sets: 'id, workoutId, exerciseTypeId, createdAt, [exerciseTypeId+createdAt]',
+        routines: 'id',
+        customExercises: 'id',
+        outbox: 'key',
+      })
+      .upgrade(async (tx) => {
+        const workouts = tx.table<Workout, string>('workouts')
+        const sets = tx.table<WorkoutSet, string>('sets')
+        const legacy = (await workouts.toArray()).filter((workout) => workout.id !== workout.date)
+        for (const workout of legacy) {
+          await sets.where('workoutId').equals(workout.id).modify({ workoutId: workout.date })
+          await workouts.delete(workout.id)
+          await workouts.add({ ...workout, id: workout.date })
+        }
+      })
 
     this.on('populate', (tx) => seedStarterRoutines(tx.table<Routine, string>('routines')))
   }

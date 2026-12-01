@@ -59,6 +59,9 @@ services:
         # variable. Override it with an empty value to build the offline-only app, which has
         # no account UI at all: VITE_API_URL= docker compose build client
         VITE_API_URL: ${VITE_API_URL-http://localhost:4001}
+        # The Google OAuth web client sign-in runs under. Unset, there is no way to sign in, so the
+        # build is offline-only as well.
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID-}
     ports:
       - "8080:80"
     restart: unless-stopped
