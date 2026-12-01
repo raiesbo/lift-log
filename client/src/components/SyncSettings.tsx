@@ -1,150 +1,98 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { syncConfigured } from '../lib/api'
 import { formatTimestamp } from '../lib/formatDate'
-import type { Locale, MessageKey, TFunction } from '../lib/i18n'
+import { googleClientId, loadGoogleIdentity, type GoogleIdentity } from '../lib/googleSignIn'
+import type { Locale, TFunction } from '../lib/i18n'
 import { useLocale, useT } from '../store/localeStore'
 import { useSyncStore } from '../store/syncStore'
+import { useThemeStore } from '../store/themeStore'
 import HazardConfirm from './HazardConfirm'
 import './SyncSettings.css'
 
-type Mode = 'signIn' | 'register'
+type ButtonState = 'loading' | 'ready' | 'failed'
 
-/** The one rule the server enforces on a new password, stated here so the form can say it first. */
-const MIN_PASSWORD = 10
+let initializedWith: GoogleIdentity | null = null
 
+/**
+ * Google draws its own button: the ID token it hands back is the only credential the app ever sees.
+ * There is no sign-up anywhere — an account the server's allowlist doesn't name is refused with 403.
+ */
 function SignedOut() {
-  const [mode, setMode] = useState<Mode>('signIn')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  /*
-   * The product validates, not the platform. `required`, `type="email"` and `minLength` raised the
-   * browser's own bubble here — the only place in the app that still did, and on the one form a
-   * stranger meets first. `type="email"` stays for the keyboard it summons on a phone; `noValidate`
-   * is what stops it also being the check.
-   */
-  const [fieldError, setFieldError] = useState<{ field: 'email' | 'password'; messageKey: MessageKey } | null>(null)
   const t = useT()
-
+  const locale = useLocale()
+  const theme = useThemeStore((state) => state.theme)
   const busy = useSyncStore((state) => state.busy)
-  const register = useSyncStore((state) => state.register)
-  const signIn = useSyncStore((state) => state.signIn)
-  const clearMessage = useSyncStore((state) => state.clearMessage)
+  const button = useRef<HTMLDivElement>(null)
+  const [state, setState] = useState<ButtonState>('loading')
+  const [attempt, setAttempt] = useState(0)
 
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-
-    // Shape only, and deliberately not a pattern that tries to be clever: the server is the
-    // authority on whether an address exists, and a regex that rejects a valid address is worse
-    // than one that lets a typo through to a real answer.
-    if (!email.trim() || !email.includes('@')) {
-      setFieldError({ field: 'email', messageKey: 'sync.emailRequired' })
-      return
+  useEffect(() => {
+    let cancelled = false
+    loadGoogleIdentity().then(
+      (identity) => {
+        if (cancelled || !button.current) return
+        if (initializedWith !== identity) {
+          identity.initialize({
+            client_id: googleClientId(),
+            callback: ({ credential }) => void useSyncStore.getState().signInWithGoogle(credential),
+          })
+          initializedWith = identity
+        }
+        button.current.replaceChildren()
+        identity.renderButton(button.current, {
+          theme: theme === 'dark' ? 'filled_black' : 'outline',
+          size: 'large',
+          shape: 'pill',
+          text: 'signin_with',
+          locale,
+        })
+        setState('ready')
+      },
+      () => {
+        if (!cancelled) setState('failed')
+      },
+    )
+    return () => {
+      cancelled = true
     }
-    if (!password) {
-      setFieldError({ field: 'password', messageKey: 'sync.passwordRequired' })
-      return
-    }
-    if (mode === 'register' && password.length < MIN_PASSWORD) {
-      setFieldError({ field: 'password', messageKey: 'sync.passwordTooShort' })
-      return
-    }
-
-    setFieldError(null)
-    if (mode === 'register') void register(email, password)
-    else void signIn(email, password)
-  }
+  }, [attempt, locale, theme])
 
   return (
-    <form className="sync-form" noValidate onSubmit={handleSubmit}>
-      <label className="sync-field">
-        <span className="setting-row-label">{t('sync.email')}</span>
-        <input
-          className="control"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value)
-            setFieldError(null)
-          }}
-          aria-invalid={fieldError?.field === 'email' || undefined}
-          aria-describedby={fieldError?.field === 'email' ? 'sync-field-error' : undefined}
-        />
-      </label>
+    <div className="sync-form">
+      <div ref={button} className="sync-google" hidden={state !== 'ready' || busy} />
 
-      <label className="sync-field">
-        <span className="setting-row-label">{t('sync.password')}</span>
-        <input
-          className="control"
-          type="password"
-          autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-          // Kept: the server refuses longer, and a field that silently drops the tail of a pasted
-          // password would fail at sign-in with nothing to point at.
-          maxLength={72}
-          value={password}
-          onChange={(event) => {
-            setPassword(event.target.value)
-            setFieldError(null)
-          }}
-          aria-invalid={fieldError?.field === 'password' || undefined}
-          aria-describedby={fieldError?.field === 'password' ? 'sync-field-error' : undefined}
-        />
-      </label>
-
-      {fieldError && (
-        <p className="field-error" role="alert" id="sync-field-error">
-          {t(fieldError.messageKey, { min: MIN_PASSWORD })}
-        </p>
+      {busy && <p className="setting-hint">{t('sync.working')}</p>}
+      {state === 'loading' && !busy && <p className="setting-hint">{t('sync.loadingGoogle')}</p>}
+      {state === 'failed' && (
+        <div className="sync-actions">
+          <p className="setting-hint is-error">{t('sync.googleUnavailable')}</p>
+          <button type="button" className="btn" onClick={() => {
+              setState('loading')
+              setAttempt((count) => count + 1)
+            }}>
+            {t('sync.tryAgain')}
+          </button>
+        </div>
       )}
 
-      <div className="sync-actions">
-        <button type="submit" className="btn is-primary" disabled={busy}>
-          {busy ? t('sync.working') : mode === 'register' ? t('sync.createAccount') : t('sync.signIn')}
-        </button>
-        <button
-          type="button"
-          className="btn is-quiet"
-          onClick={() => {
-            clearMessage()
-            setFieldError(null)
-            setMode(mode === 'register' ? 'signIn' : 'register')
-          }}
-        >
-          {mode === 'register' ? t('sync.haveAccount') : t('sync.createOne')}
-        </button>
-      </div>
-
-      <p className="setting-hint">
-        {mode === 'register' ? t('sync.registerHint', { min: MIN_PASSWORD }) : t('sync.signInHint')}
-      </p>
-    </form>
+      <p className="setting-hint">{t('sync.signInHint')}</p>
+    </div>
   )
 }
 
 function SignedIn() {
   const t = useT()
   const locale = useLocale()
-  const [armedRestore, setArmedRestore] = useState(false)
   const [armedDelete, setArmedDelete] = useState(false)
-  const [chosenBackupId, setChosenBackupId] = useState<string | null>(null)
 
   const session = useSyncStore((state) => state.session)
   const busy = useSyncStore((state) => state.busy)
-  const backups = useSyncStore((state) => state.backups)
-  const backUpNow = useSyncStore((state) => state.backUpNow)
-  const restoreFromServer = useSyncStore((state) => state.restoreFromServer)
-  const deleteServerCopy = useSyncStore((state) => state.deleteServerCopy)
+  const syncing = useSyncStore((state) => state.syncing)
+  const syncNow = useSyncStore((state) => state.syncNow)
+  const deleteAccount = useSyncStore((state) => state.deleteAccount)
   const signOut = useSyncStore((state) => state.signOut)
 
-  const lastBackupAt = backups[0]?.createdAt ?? null
-  // A choice the list no longer holds — pruned by an upload since — falls back to the newest.
-  const restoreId = backups.find((backup) => backup.id === chosenBackupId)?.id ?? backups[0]?.id
-
-  function disarm() {
-    setArmedRestore(false)
-    setArmedDelete(false)
-    setChosenBackupId(null)
-  }
+  const lastSyncedAt = session?.lastSyncedAt ?? null
 
   return (
     <div className="sync-account">
@@ -154,9 +102,9 @@ function SignedIn() {
       </p>
 
       <p className="sync-identity">
-        <span className="setting-row-label">{t('sync.lastBackup')}</span>
+        <span className="setting-row-label">{t('sync.lastSynced')}</span>
         <span className="sync-email tabular">
-          {lastBackupAt === null ? t('sync.noBackupYet') : formatWhen(lastBackupAt, locale, t)}
+          {lastSyncedAt === null ? t('sync.notSyncedYet') : formatWhen(lastSyncedAt, locale, t)}
         </span>
       </p>
 
@@ -164,36 +112,14 @@ function SignedIn() {
         <button
           type="button"
           className="btn is-primary"
-          disabled={busy}
+          disabled={busy || syncing}
           onClick={() => {
-            disarm()
-            void backUpNow()
+            setArmedDelete(false)
+            void syncNow()
           }}
         >
-          {busy ? t('sync.working') : t('sync.backUpNow')}
+          {syncing ? t('sync.syncing') : t('sync.syncNow')}
         </button>
-
-        {armedRestore ? (
-          <HazardConfirm
-            confirmLabel={t('sync.replaceAndRestore')}
-            cancelLabel={t('sync.cancel')}
-            onConfirm={() => void restoreFromServer(restoreId)}
-            onCancel={disarm}
-            disabled={busy}
-          />
-        ) : (
-          <button
-            type="button"
-            className="btn"
-            disabled={busy || lastBackupAt === null}
-            onClick={() => {
-              disarm()
-              setArmedRestore(true)
-            }}
-          >
-            {t('sync.restoreFromServer')}
-          </button>
-        )}
 
         <button type="button" className="btn is-quiet" disabled={busy} onClick={signOut}>
           {t('sync.signOut')}
@@ -201,54 +127,28 @@ function SignedIn() {
 
         {armedDelete ? (
           <HazardConfirm
-            confirmLabel={t('sync.deleteServerCopy')}
+            confirmLabel={t('sync.deleteAccount')}
             cancelLabel={t('sync.cancel')}
-            onConfirm={() => void deleteServerCopy()}
-            onCancel={disarm}
+            onConfirm={() => void deleteAccount()}
+            onCancel={() => setArmedDelete(false)}
             disabled={busy}
           />
         ) : (
           <button
             type="button"
             className="btn is-danger-quiet"
-            disabled={busy || lastBackupAt === null}
-            onClick={() => {
-              disarm()
-              setArmedDelete(true)
-            }}
+            disabled={busy}
+            onClick={() => setArmedDelete(true)}
           >
-            {t('sync.deleteServerCopy')}
+            {t('sync.deleteAccount')}
           </button>
         )}
       </div>
 
-      {armedRestore && backups.length > 1 && (
-        <label className="sync-field">
-          <span className="setting-row-label">{t('sync.snapshot')}</span>
-          <select
-            className="control"
-            value={restoreId}
-            disabled={busy}
-            onChange={(event) => setChosenBackupId(event.target.value)}
-          >
-            {backups.map((backup) => (
-              <option key={backup.id} value={backup.id}>
-                {backup.deviceLabel
-                  ? t('sync.snapshotFrom', { when: formatWhen(backup.createdAt, locale, t), device: backup.deviceLabel })
-                  : formatWhen(backup.createdAt, locale, t)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {armedRestore && (
-        <p className="setting-hint is-warning">{t('sync.restoreWarning')}</p>
-      )}
-      {armedDelete && (
+      {armedDelete ? (
         <p className="setting-hint is-warning">{t('sync.deleteWarning')}</p>
-      )}
-      {!armedRestore && !armedDelete && (
-        <p className="setting-hint">{t('sync.backUpHint')}</p>
+      ) : (
+        <p className="setting-hint">{t('sync.syncHint')}</p>
       )}
     </div>
   )
@@ -258,11 +158,6 @@ function SyncSettings() {
   const t = useT()
   const session = useSyncStore((state) => state.session)
   const message = useSyncStore((state) => state.message)
-  const verifySession = useSyncStore((state) => state.verifySession)
-
-  useEffect(() => {
-    void verifySession()
-  }, [verifySession])
 
   return (
     <div className="sync-settings">

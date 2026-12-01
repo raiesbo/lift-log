@@ -191,7 +191,7 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   that means — a weigh-in (typed data) is refused back to its form, while a display preference applies for
   the launch, like the rest timer. `settingsStore` also exports `currentBackupSettings` /
   `applyBackupSettings`, and `favoritesStore` its own pair; `store/deviceBackup.ts` (`snapshotDevice` /
-  `restoreDevice`) is the one place that calls both halves, for the file export and the sync upload alike.
+  `restoreDevice`) is the one place that calls both halves, for the file export and import.
   They live together because the failure mode is asymmetry: a settings field added to the export and
   forgotten in the restore reads as data loss, and there were two hand-rolled copies of this before the unit
   setting nearly shipped export-only.
@@ -204,16 +204,19 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   Giving those responses a stable code, so they could be translated too, is a **server** change and is
   deliberately not part of the client's i18n work. `syncConfigured()` reads `VITE_API_URL` *lazily* rather than at module load,
   so tests can stub it.
-- `src/store/syncStore.ts` — the account session and the backup/restore actions. Reuses the file backup wholesale:
-  `snapshotDevice` produces the upload body and a download goes back through `parseBackup` before
-  `restoreDevice`, so a snapshot from a newer build is refused by the same gate a file import hits. Restore
-  ends in `window.location.reload()` (inside `restoreDevice`) for the same reason the file import does — three
-  stores cache the replaced data.
-  `backups` holds the server's retained snapshots, and the armed restore offers a picker over them: the history
-  is the undo for a stale device's upload, and it is only an undo if it can be reached.
+- `src/store/syncStore.ts` — the account session, the single-flight sync runner and its triggers (`startSync`,
+  called from `main.tsx`). `src/lib/sync.ts` is the engine (no network), `src/lib/changeTracking.ts` the outbox
+  middleware, and `src/store/syncAdapters.ts` binds the `localStorage` stores to the engine — see "Sync".
 - `src/components/SyncSettings.tsx` — the Account section of the settings drawer, rendered only when
-  `syncConfigured()`. Restore and delete are `.hazard-zone`-armed; **backing up is never automatic**, because under
-  last-write-wins a silent upload from a stale device destroys the other device's session.
+  `syncConfigured()`. Signed out it renders **Google's own sign-in button** and nothing else — there is no sign-up
+  and no password. The ID token Google hands back goes to `POST /v1/auth/google` once, in exchange for the app's own
+  30-day session token; a **403** means the account is not on the server's allowlist (`sync.noAccess`), and a 403
+  during a later sync means it was taken off (`sync.accessRevoked`, signed out). Signed in: last synced, Sync now,
+  sign out, and a `.hazard-zone`-armed delete account.
+- `src/lib/googleSignIn.ts` — injects Google Identity Services **only when the signed-out Account section mounts**,
+  so a device that never opens it never contacts Google. Not IAP, deliberately: IAP accepts only Google's own
+  hour-long ID token on every request, and an installed iPhone PWA cannot renew that silently, so background sync
+  would stop an hour after each sign-in.
 - `src/pages/Plan.tsx` — the routine library and the schedule. `src/pages/RoutineEditor.tsx`
   (`/plan/routines/:routineId`) edits one routine; there's deliberately no `/plan/routines/new` route — a routine is
   created from a single name field on the Plan page, which then navigates into the editor, so backing out of a
@@ -340,6 +343,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   for "your bodyweight today". Analytics read the log via `useSettingsStore.getState()` at compute time rather than
   subscribing, so callers must refetch when it changes (History keys its reload on `bodyweightLog`). The backup
   carries both `bodyweightLog` and the latest `bodyweight` — the latter is all a pre-log build can read.
+- **A workout's id is its date** (since Dexie v8, which re-keyed older rows and their sets). Two devices that
+  start the same day offline then write the same record, which sync merges, instead of two that collide on the
+  unique `date` index. `restoreBackup` re-keys files written before it (`keyWorkoutsByDate`).
 - `getOrCreateWorkoutForDate()` in `src/lib/workoutDay.ts` is the only place that should create a `Workout` —
   route new "log a set for day X" features through it rather than creating `Workout` rows ad hoc. `workouts.date`
   is a unique index, so a second creation path doesn't produce a duplicate, it throws a raw Dexie
@@ -699,7 +705,8 @@ the value is the user's own choice rather than an inferred recency, and it carri
   catalog it keys off is not in Dexie either. State is a single `Set<string>` rather than a list plus a
   lookup, so membership and order cannot disagree. `currentFavorites` / `applyBackupFavorites` are exported
   together for the same reason `settingsStore`'s pair is — a field added to the export and forgotten in the
-  restore reads as data loss — and both backup paths (`DataSettings`, `syncStore`) call both halves.
+  restore reads as data loss — and both file paths go through `deviceBackup`, which calls both halves.
+  Sync carries the list as one `pref:favorites` entry, so the whole set is last-write-wins.
 - **`favoriteExercises` (`lib/exerciseCatalog.ts`) orders them by the catalog, not by when they were
   starred.** A shortcut list that reshuffles itself is not a shortcut. Both surfaces go through it so their
   order cannot drift, and filtering the catalog is also what drops an unknown id.
@@ -830,6 +837,59 @@ rest. It turns into a signal fill when the target is reached.
 `lib/persistentStorage.ts` asks the browser (`navigator.storage.persist()`) to exempt the log from eviction, once
 per launch after a set is written — Firefox answers with a prompt, and a prompt before any data exists asks the
 lifter to protect nothing. `StorageSetting` in the Data section shows the answer and can ask again.
+
+## Sync
+
+Signed in, every change syncs to every device on the account, per record. Signed out, **nothing is sent** —
+`runSync` returns before any request without a session, and a build without sync configured never registers the
+triggers (`syncStore.test.ts` holds both). What syncs is exactly what a backup file carries: the four Dexie tables,
+the bodyweight log, the unit and favorites. Theme, language and the rest timer stay on the device.
+
+- **Changes are recorded by a DBCore middleware** (`changeTracking`), in the same transaction as the write, into an
+  `outbox` table keyed `kind:id`. It widens every read-write transaction that touches a synced table to include the
+  outbox, so no call site has to remember it. **A row holds no data** — a push reads the record as it is then, and
+  a missing record goes up as a deletion — so any number of edits coalesce and a delete needs no tombstone on the
+  device. The `localStorage` stores (`settingsStore`, `favoritesStore`) call `trackLocalChange` by hand, and each
+  has `applyRemote*` writers that don't. Changes are recorded signed out too, so signing in later sends them.
+- **Never `await` a native promise inside the middleware before `table.mutate`.** Dexie's transaction zone does
+  not survive it and the hooks middleware below throws. Only Dexie's own promises are safe there.
+- **Upgrades and populate are not tracked**, nor is a transaction marked with `untrack(tx)` — which is how remote
+  changes are applied without echoing straight back.
+- **Stamps decide conflicts: the server keeps the newest `updatedAt` per record, and a tie keeps what it has.**
+  Two stamps are deliberately weak, at 0: records that predate tracking, which `seedOutbox` queues on a device's
+  first sync with an account (so a joining device adopts what is shared and contributes what is new), and *adding*
+  a workout (`WEAK_ADDS`). The second is load-bearing — `loadToday` creates a bare row for today on every launch,
+  and at full strength a device that had not pulled yet would erase the routine another device planned for today.
+  A weak add never lowers a stamp already queued. Untouched starter routines are not seeded at all: every install
+  has its own copy, and offering it would bring back one another device deleted before tracking existed.
+- **The protocol is one endpoint**: `POST /v1/sync` with `{ cursor, changes }` returns
+  `{ cursor, changes, more }` — everything stored since the cursor, this device's own writes included. The cursor
+  is the server's, never a device clock. The client pushes 200 entries per round, holds every pulled page until the
+  last, then applies them in one transaction (`applyRemote`), so a set is never written before the day or exercise
+  on a later page. The cursor is saved only after that apply.
+- **Echoes are dropped only after picking the newest entry per record, and only when identical to the push**
+  (`sameEntry`, key-order-blind, since a document store doesn't keep key order). Filtered first, an older entry
+  from another device pulled in an early round outlived the echo of this device's newer push. Matched on the stamp
+  alone, a tie the server resolved in *its* favour — two devices' stamp-0 records with one id — read as an echo and
+  the devices never converged.
+- **A sync checks the session is still the one it started under before acknowledging or applying anything.**
+  Signed out or switched accounts mid-request, the old account's records would otherwise land on the device and be
+  uploaded into the new account by its first sync.
+- **`applyRemote` keeps the invariants `parseBackup` enforces.** A record with a newer change queued here keeps it.
+  A deletion that would strand live rows — a day with sets, a routine a day is planned from, a custom exercise with
+  sets — is refused and the record is queued to go back up, so the account converges on keeping it. A set whose day
+  never reached this device rebuilds the day from its id. A day planned from a routine this device lacks loses the
+  plan **here only** — the routine may be one this build refused as invalid, so pushing the loss would erase a plan
+  that is fine everywhere else.
+- **Restoring a file or clearing data while signed in reaches every device**, because both are ordinary tracked
+  writes. The Data section's warnings say so when signed in. Two details keep that true: `restoreBackup` writes days
+  with `bulkPut`, since an *add* is the weak stamp-0 change, and `restoreDevice` awaits the preferences' queued
+  outbox writes before it reloads — a reload aborts an IndexedDB write still in flight.
+- **Sync triggers**: launch, five seconds after a local change (flushed early when the app is hidden — a suspended
+  PWA runs no timers), returning to the foreground, and coming back online. Background syncs are silent apart
+  from a 401, which signs out; only Sync now reports.
+- After a pull that changed anything, `refreshAfterRemoteChanges` re-reads only the stores that have loaded, and
+  the open day through `historyStore.refreshDay`, which unlike `loadDay` does not blank the page first.
 
 ## Accessibility contract
 
@@ -1065,15 +1125,17 @@ means adding a split route, not an import at the top of `router.tsx`.
     changes, over a live page.
 - Keep offline-first/installable PWA properties in mind for every feature — service worker caching strategy and
   manifest correctness matter as much as the UI.
-- **A sync server now exists (`../server/CLAUDE.md`), and it changes nothing about the rules above.** It holds an
-  optional *copy*; the device is still the source of truth. Three constraints follow, and they are not negotiable:
-  - **Network calls live only in `src/lib/api.ts` and `src/store/syncStore.ts`.** No feature, page or store may
-    fetch. If a new feature seems to need one, it belongs behind those two modules or it doesn't belong.
+- **A sync server exists (`../server/CLAUDE.md`), and it changes nothing about the rules above.** Every device keeps
+  the whole log, so the server is how devices meet, not where the log lives. Three constraints follow, and they are not negotiable:
+  - **Network calls live only in `src/lib/api.ts` and `src/store/syncStore.ts`** — plus `src/lib/googleSignIn.ts`,
+    which loads Google's sign-in script and nothing else. No feature, page or store may fetch. If a new feature
+    seems to need one, it belongs behind those modules or it doesn't belong.
   - **Every call fails soft.** Offline is the normal state, not an error path. A failed request produces a message
-    and nothing else — never a blocked UI, never a thrown rejection, never a signed-out user. `verifySession` is
+    and nothing else — never a blocked UI, never a thrown rejection, never a signed-out user. A background sync is
     the sharpest case: it signs out on a 401 and stays *silent* on a network failure, because signing someone out
     for training in a basement would be the worst possible reading of that failure.
-  - **`VITE_API_URL` gates the whole feature.** Unset, `syncConfigured()` is false and no account UI renders — the
+  - **`VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` gate the whole feature.** With either unset, `syncConfigured()` is
+    false and no account UI renders — the
     app is exactly the offline-only one. The component code is still bundled (the check is a runtime one, kept that
     way so `api.test.ts` can stub the environment), so "unset" means *unreachable*, not *absent from the build*.
 
@@ -1096,7 +1158,7 @@ bun run preview              # preview the production build
 bun run lint                 # eslint .
 bun run typecheck            # tsc -b on its own, without the vite build
 bun run test                 # vitest run (unit tests over src/lib/, node environment)
-VITE_API_URL=http://localhost:4001 bun run build   # build with sync enabled (unset = offline-only)
+VITE_API_URL=http://localhost:4001 VITE_GOOGLE_CLIENT_ID=<id> bun run build   # sync enabled (either unset = offline-only)
 bun run test:watch           # vitest in watch mode
 bun run check:pwa            # assert dist/ is a correct PWA build (run after `bun run build`)
 bun run generate-brand-assets # regenerate every icon/favicon/mark from scripts/brand.ts
@@ -1131,9 +1193,12 @@ that it is still finding what it is meant to be finding.
 
 `localeStore` is the one preference store with a test, because two of its rules are decisions rather
 than plumbing: a *detected* language must never be written to storage as if it were chosen, and a
-catalog that will not load must report English rather than leave the app in a half-Spanish state. The stores and `workoutDay.ts` are uncovered because they talk to Dexie or
-`localStorage` and would need `fake-indexeddb`; `syncStore` is uncovered for that reason too, which
-is why the failure handling it depends on lives in `api.ts` where it *can* be tested. Use explicit `import { describe, it, expect } from 'vitest'` rather than
+catalog that will not load must report English rather than leave the app in a half-Spanish state.
+`fake-indexeddb` (a dev dependency, imported as `fake-indexeddb/auto` at the top of a test) now covers the sync
+path: `lib/sync.test.ts` exercises the middleware, the v8 migration and `applyRemote`'s merge rules, and
+`store/syncStore.test.ts` holds the signed-out-sends-nothing promise. Under fake timers there, fake only
+`setTimeout`/`clearTimeout` — fake-indexeddb schedules on `setImmediate`. The other stores and `workoutDay.ts`
+are still uncovered. Use explicit `import { describe, it, expect } from 'vitest'` rather than
 `globals: true` — `tsconfig.app.json` restricts ambient `types`, and test files are type-checked by
 `tsc -b` along with the rest of `src/`.
 

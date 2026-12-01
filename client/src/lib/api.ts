@@ -1,5 +1,6 @@
-import type { Backup } from './backup'
+import { googleClientId } from './googleSignIn'
 import type { MessageKey } from './i18n'
+import type { SyncEntry } from './sync'
 
 /**
  * Read lazily rather than captured at module load so tests can stub the environment, and so
@@ -9,9 +10,9 @@ function baseUrl(): string {
   return (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 }
 
-/** False in a build with no server configured, which is the app exactly as it was before sync. */
+/** False in a build without a server or a Google client, which is the app exactly as it was before sync. */
 export function syncConfigured(): boolean {
-  return baseUrl() !== ''
+  return baseUrl() !== '' && googleClientId() !== ''
 }
 
 /**
@@ -41,6 +42,11 @@ export class ApiError extends Error {
   get isUnauthorized(): boolean {
     return this.status === 401
   }
+
+  /** A real Google account the server does not grant sync to. Accounts are invited, never created here. */
+  get isForbidden(): boolean {
+    return this.status === 403
+  }
 }
 
 export interface AuthUser {
@@ -54,16 +60,19 @@ export interface AuthResponse {
   user: AuthUser
 }
 
-export interface BackupMeta {
-  id: string
-  formatVersion: number
-  sizeBytes: number
-  deviceLabel?: string
-  createdAt: string
+export interface SyncRequest {
+  /** Null on a device's first sync with this account, which asks for everything. */
+  cursor: string | null
+  changes: SyncEntry[]
 }
 
-export interface StoredBackup extends BackupMeta {
-  payload: unknown
+export interface SyncResponse {
+  /** Opaque, and the server's own: device clocks never decide what a pull returns. */
+  cursor: string
+  /** Everything stored since the request's cursor, this device's own just-pushed entries included. */
+  changes: SyncEntry[]
+  /** True when the server held back the rest of the changes for another round. */
+  more: boolean
 }
 
 interface RequestOptions {
@@ -131,35 +140,51 @@ async function errorMessage(response: Response): Promise<FailureMessage> {
     : { message: 'The server rejected that request.', messageKey: 'error.rejected' }
 }
 
-export function register(email: string, password: string): Promise<AuthResponse> {
-  return request<AuthResponse>('/v1/auth/register', { method: 'POST', body: { email, password } })
+/**
+ * Trades a Google ID token, which lives an hour, for the app's own session token. The server
+ * verifies the token and answers 403 for an account not on its allowlist — there is no sign-up.
+ */
+export function signInWithGoogle(credential: string): Promise<AuthResponse> {
+  return request<AuthResponse>('/v1/auth/google', { method: 'POST', body: { credential } })
 }
 
-export function login(email: string, password: string): Promise<AuthResponse> {
-  return request<AuthResponse>('/v1/auth/login', { method: 'POST', body: { email, password } })
+/** Pushes `changes` and pulls whatever is newer than `cursor`, in one round trip. */
+export async function sync(token: string, body: SyncRequest): Promise<SyncResponse> {
+  const response = await request<unknown>('/v1/sync', { method: 'POST', token, body })
+  return parseSyncResponse(response)
 }
 
-export function uploadBackup(token: string, backup: Backup, deviceLabel?: string): Promise<BackupMeta> {
-  return request<BackupMeta>('/v1/backups/latest', {
-    method: 'PUT',
-    token,
-    body: backup,
-    headers: deviceLabel ? { 'X-Device-Label': deviceLabel } : {},
-  })
+/**
+ * Deletes the synced data and the session behind every device's token. Access itself is the
+ * allowlist's, so signing in again later starts an empty account rather than being refused.
+ */
+export function deleteAccount(token: string): Promise<void> {
+  return request<void>('/v1/account', { method: 'DELETE', token })
 }
 
-export function latestBackup(token: string): Promise<StoredBackup> {
-  return request<StoredBackup>('/v1/backups/latest', { token })
+function isSyncEntry(value: unknown): value is SyncEntry {
+  if (value === null || typeof value !== 'object') return false
+  const { kind, id, updatedAt, deleted } = value as Record<string, unknown>
+  return (
+    typeof kind === 'string' &&
+    typeof id === 'string' &&
+    typeof updatedAt === 'number' &&
+    Number.isFinite(updatedAt) &&
+    typeof deleted === 'boolean'
+  )
 }
 
-export function getBackup(token: string, backupId: string): Promise<StoredBackup> {
-  return request<StoredBackup>(`/v1/backups/${encodeURIComponent(backupId)}`, { token })
-}
-
-export function listBackups(token: string): Promise<BackupMeta[]> {
-  return request<BackupMeta[]>('/v1/backups', { token })
-}
-
-export function deleteBackups(token: string): Promise<void> {
-  return request<void>('/v1/backups', { method: 'DELETE', token })
+/**
+ * The envelope only. Each entry's `data` is checked against its kind where it is applied, and a
+ * malformed entry is dropped there rather than refusing the batch — one bad record must not stop a
+ * device from ever syncing again.
+ */
+function parseSyncResponse(value: unknown): SyncResponse {
+  if (value !== null && typeof value === 'object') {
+    const { cursor, changes, more } = value as Record<string, unknown>
+    if (typeof cursor === 'string' && Array.isArray(changes)) {
+      return { cursor, changes: changes.filter(isSyncEntry), more: more === true }
+    }
+  }
+  throw new ApiError(200, 'The server sent a response the app could not read.', 'error.unreadable')
 }

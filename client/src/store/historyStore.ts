@@ -68,6 +68,8 @@ interface HistoryState {
   dayPriorBests: ReadonlyMap<string, PersonalBest | null>
   loadDayPriorBests: (exerciseTypeIds: string[]) => Promise<void>
   loadDay: (date: string) => Promise<void>
+  /** Re-reads the open day in place. `loadDay` blanks it first, which is right on arrival and a flash on a day already on screen. */
+  refreshDay: () => Promise<void>
   /** Resolves with the new set's id so the day page can flash the row, exactly as the Log page does. */
   addDaySet: (exerciseTypeId: string, values: SetValues) => Promise<string | undefined>
   updateDaySet: (id: string, values: SetValues) => Promise<void>
@@ -178,6 +180,23 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     } catch {
       if (requestId !== dayRequestId) return
       set({ dayLoaded: true, dayFailed: true })
+    }
+  },
+
+  refreshDay: async () => {
+    const date = get().dayDate
+    if (date === null) return
+    const requestId = ++dayRequestId
+
+    try {
+      const workout = await findWorkoutByDate(date)
+      const sets = workout ? await db.sets.where('workoutId').equals(workout.id).sortBy('createdAt') : []
+      if (requestId !== dayRequestId) return
+
+      set({ daySets: sets, dayLoaded: true, dayFailed: false })
+      void get().loadDayPriorBests(sets.map((workoutSet) => workoutSet.exerciseTypeId))
+    } catch {
+      // What is on screen is still what this device last read; a failed refresh leaves it.
     }
   },
 
