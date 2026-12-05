@@ -11,12 +11,22 @@ import (
 
 const envDevelopment = "development"
 
+// A signing secret shorter than this can be brute-forced offline from any one token it signed.
+const minJWTSecretBytes = 32
+
+// The emulator accepts any project id; "demo-" ids are the ones it guarantees never reach a real project.
+const developmentProjectId = "demo-lift-log"
+
 type Config struct {
-	Port        int
-	Env         string
-	DatabaseURL string
-	JWTSecret   string
-	CORSOrigins []string
+	Port           int
+	Env            string
+	JWTSecret      string
+	CORSOrigins    []string
+	GoogleClientId string
+	// Empty means detect it, which is what Cloud Run provides.
+	ProjectId string
+	// How many proxies in front of the server append to X-Forwarded-For. Cloud Run's front end is one.
+	ProxyHops int
 }
 
 // LoadConfig reads the environment first, then lets flags override it, so a container is
@@ -31,12 +41,22 @@ func LoadConfig(args []string) (Config, error) {
 		return Config{}, err
 	}
 
+	proxyHops, err := envInt("PROXY_HOPS", defaultProxyHops())
+	if err != nil {
+		return Config{}, err
+	}
+	if proxyHops < 0 {
+		return Config{}, fmt.Errorf("PROXY_HOPS must not be negative, got %d", proxyHops)
+	}
+
 	cfg := Config{
-		Port:        port,
-		Env:         envString("ENV", "production"),
-		DatabaseURL: envString("DATABASE_URL", ""),
-		JWTSecret:   envString("JWT_SECRET", ""),
-		CORSOrigins: splitOrigins(envString("CORS_ORIGINS", "")),
+		Port:           port,
+		Env:            envString("ENV", "production"),
+		JWTSecret:      envString("JWT_SECRET", ""),
+		CORSOrigins:    splitOrigins(envString("CORS_ORIGINS", "")),
+		GoogleClientId: envString("GOOGLE_CLIENT_ID", ""),
+		ProjectId:      envString("GOOGLE_CLOUD_PROJECT", ""),
+		ProxyHops:      proxyHops,
 	}
 
 	fs := flag.NewFlagSet("api", flag.ContinueOnError)
@@ -48,18 +68,20 @@ func LoadConfig(args []string) (Config, error) {
 
 	development := cfg.Env == envDevelopment
 
-	if cfg.DatabaseURL == "" {
-		if !development {
-			return cfg, errors.New("DATABASE_URL is required")
-		}
-		cfg.DatabaseURL = "postgres://postgres:postgres@localhost/postgres?sslmode=disable"
+	// No fallback in any environment: without it no sign-in can ever verify, and a server that
+	// starts anyway refuses every user while passing its health check.
+	if cfg.GoogleClientId == "" {
+		return cfg, errors.New("GOOGLE_CLIENT_ID is required")
 	}
 
 	if cfg.JWTSecret == "" {
 		if !development {
 			return cfg, errors.New("JWT_SECRET is required")
 		}
-		cfg.JWTSecret = "development-only-insecure-secret"
+		cfg.JWTSecret = "development-only-insecure-secret-do-not-deploy"
+	}
+	if !development && len(cfg.JWTSecret) < minJWTSecretBytes {
+		return cfg, fmt.Errorf("JWT_SECRET must be at least %d bytes", minJWTSecretBytes)
 	}
 
 	// Missing CORS origins would otherwise start a server that passes its health probe and
@@ -71,7 +93,21 @@ func LoadConfig(args []string) (Config, error) {
 		cfg.CORSOrigins = []string{"http://localhost:5173", "http://localhost:8080"}
 	}
 
+	if cfg.ProjectId == "" && development {
+		cfg.ProjectId = developmentProjectId
+	}
+
 	return cfg, nil
+}
+
+// defaultProxyHops trusts Cloud Run's front end whenever the server is running on Cloud Run, which
+// always sets K_SERVICE. Leaving it to a deploy flag would make forgetting it silently restore one
+// rate-limit bucket shared by every caller.
+func defaultProxyHops() int {
+	if _, onCloudRun := os.LookupEnv("K_SERVICE"); onCloudRun {
+		return 1
+	}
+	return 0
 }
 
 func envString(key, fallback string) string {

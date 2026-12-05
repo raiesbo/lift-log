@@ -23,6 +23,9 @@ func userIdFrom(r *http.Request) string {
 	return userId
 }
 
+// requireAuth admits a request only for an account that still exists *and* is still on the
+// allowlist. A token outlives both: deleting the account turns it into a 401 the client signs out
+// on, and taking someone off the allowlist into a 403 on their very next request.
 func (app *Application) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		header := r.Header.Get("Authorization")
@@ -32,15 +35,14 @@ func (app *Application) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
+		// Signature and expiry first: a forged or stale token costs no datastore read.
 		userId, err := app.Tokens.UserId(strings.TrimSpace(token))
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, "your session has expired — sign in again")
 			return
 		}
 
-		// A token outlives the account it names — this is what turns a deleted account into a
-		// 401 the client signs out on, rather than a foreign-key 500 on the next upload.
-		if _, err := app.UsersSrv.FindById(r.Context(), userId); err != nil {
+		if _, err := app.UsersSrv.Authorize(r.Context(), userId); err != nil {
 			if errors.Is(err, usecases.ErrNotFound) {
 				writeError(w, http.StatusUnauthorized, "your session has expired — sign in again")
 				return
@@ -62,11 +64,11 @@ func (app *Application) cors(next http.Handler) http.Handler {
 
 		if origin != "" && slices.Contains(app.Cfg.CORSOrigins, origin) {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 			// Every non-simple header the client sends must be listed here or the browser
 			// refuses the request before it leaves — and the failure surfaces to the user as
 			// "couldn't reach the server", which points at their network instead of at this line.
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Device-Label")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 			w.Header().Set("Access-Control-Max-Age", "300")
 		}
 		w.Header().Add("Vary", "Origin")

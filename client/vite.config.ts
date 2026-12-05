@@ -1,7 +1,10 @@
-import { defineConfig, type Plugin } from "vite";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { defineConfig, type Plugin, type ResolvedConfig } from "vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { VitePWA } from "vite-plugin-pwa";
+import { headersFile, securityHeaders } from "./scripts/securityHeaders.ts";
 
 // Both variable files: Geist sets every word and figure on the first screen, Geist Mono every
 // label and date on it.
@@ -43,6 +46,31 @@ function preloadFonts(): Plugin {
   };
 }
 
+/**
+ * Writes `dist/_headers` after the build, when the served `index.html` exists to hash. See
+ * scripts/securityHeaders.ts for why it is computed here rather than written down once.
+ */
+function emitSecurityHeaders(): Plugin {
+  let config: ResolvedConfig;
+  return {
+    name: "lift-log:security-headers",
+    apply: "build",
+    configResolved(resolved) {
+      config = resolved;
+    },
+    writeBundle(options) {
+      const outDir = options.dir ?? resolve(config.root, config.build.outDir);
+      const html = readFileSync(join(outDir, "index.html"), "utf8");
+      const headers = securityHeaders({
+        html,
+        apiUrl: config.env.VITE_API_URL ?? "",
+        googleClientId: config.env.VITE_GOOGLE_CLIENT_ID ?? "",
+      });
+      writeFileSync(join(outDir, "_headers"), headersFile(headers));
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   build: {
@@ -80,6 +108,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     preloadFonts(),
+    emitSecurityHeaders(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,

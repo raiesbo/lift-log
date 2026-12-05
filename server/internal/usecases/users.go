@@ -2,88 +2,85 @@ package usecases
 
 import (
 	"context"
-	"errors"
 	"strings"
-	"sync"
-	"unicode/utf8"
 
-	"github.com/raiesbo/lift-log/config"
 	"github.com/raiesbo/lift-log/internal/domain"
 )
 
-const minPasswordLength = 10
+// GoogleIdentity is what a verified Google ID token establishes about its holder.
+type GoogleIdentity struct {
+	Subject string
+	Email   string
+}
 
-// bcrypt refuses input longer than this, so an unbounded passphrase from a password manager
-// would otherwise reach HashPassword and come back as an unexplained 500.
-const maxPasswordBytes = 72
+type GoogleVerifier interface {
+	// Verify returns ErrInvalidCredential for any token that is not a valid, unexpired Google ID
+	// token issued to this app for a verified email address.
+	Verify(ctx context.Context, credential string) (GoogleIdentity, error)
+}
 
-// dummyHash is compared against on an unknown address, so a miss costs the same bcrypt round as
-// a wrong password and response time can't reveal which addresses have accounts.
-var dummyHash = sync.OnceValue(func() string {
-	hash, _ := config.HashPassword("not-a-real-password")
-	return hash
-})
+// Allowlist is who may sync. It lives in the datastore, edited from the Google Cloud console or
+// `cmd/allowlist`, so granting and revoking access never needs a deploy.
+type Allowlist interface {
+	Allows(ctx context.Context, email string) (bool, error)
+}
 
 type UserRepository interface {
-	Create(ctx context.Context, email, emailNorm, passwordHash string) (*domain.User, error)
+	// FindOrCreateByGoogleSubject keys an account by Google's stable subject, not the email, which
+	// a Google account can change. A new account gets a fresh id of its own.
+	FindOrCreateByGoogleSubject(ctx context.Context, subject, email string) (*domain.User, error)
 	FindById(ctx context.Context, userId string) (*domain.User, error)
-	FindByEmailNorm(ctx context.Context, emailNorm string) (*domain.User, error)
+	// Delete removes the account and everything synced to it.
 	Delete(ctx context.Context, userId string) error
 }
 
 type UsersService struct {
-	userRepo UserRepository
+	verifier  GoogleVerifier
+	allowlist Allowlist
+	userRepo  UserRepository
 }
 
-func NewUsersService(repo UserRepository) *UsersService {
-	return &UsersService{userRepo: repo}
+func NewUsersService(verifier GoogleVerifier, allowlist Allowlist, repo UserRepository) *UsersService {
+	return &UsersService{verifier: verifier, allowlist: allowlist, userRepo: repo}
 }
 
-func (us *UsersService) Register(ctx context.Context, email, password string) (*domain.User, error) {
-	email = strings.TrimSpace(email)
-
-	if err := validateEmail(email); err != nil {
-		return nil, err
-	}
-	if utf8.RuneCountInString(password) < minPasswordLength {
-		return nil, invalid("password must be at least 10 characters")
-	}
-	if len(password) > maxPasswordBytes {
-		return nil, invalid("password must be at most 72 bytes")
+// SignIn checks the allowlist **before** anything is written, so an uninvited account leaves no
+// trace: there is no sign-up, and a stranger signing in costs two reads and nothing else.
+func (us *UsersService) SignIn(ctx context.Context, credential string) (*domain.User, error) {
+	if strings.TrimSpace(credential) == "" {
+		return nil, invalid("a Google credential is required")
 	}
 
-	hash, err := config.HashPassword(password)
+	identity, err := us.verifier.Verify(ctx, credential)
 	if err != nil {
 		return nil, err
 	}
 
-	return us.userRepo.Create(ctx, email, normalizeEmail(email), hash)
-}
-
-// Authenticate returns ErrInvalidCredentials for both an unknown address and a wrong password,
-// so the endpoint can't be used to discover which addresses have accounts.
-func (us *UsersService) Authenticate(ctx context.Context, email, password string) (*domain.User, error) {
-	user, err := us.userRepo.FindByEmailNorm(ctx, normalizeEmail(email))
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			config.ValidatePassword(dummyHash(), password)
-			return nil, ErrInvalidCredentials
-		}
+	if err := us.requireAllowed(ctx, identity.Email); err != nil {
 		return nil, err
 	}
 
-	if !config.ValidatePassword(user.PasswordHash, password) {
-		return nil, ErrInvalidCredentials
+	return us.userRepo.FindOrCreateByGoogleSubject(ctx, identity.Subject, NormalizeEmail(identity.Email))
+}
+
+// Authorize runs on every authenticated request. Checking the allowlist here and not only at
+// sign-in is what makes revoking someone take effect on their next request rather than when
+// their 30-day token runs out.
+func (us *UsersService) Authorize(ctx context.Context, userId string) (*domain.User, error) {
+	if userId == "" {
+		return nil, ErrNotFound
+	}
+
+	user, err := us.userRepo.FindById(ctx, userId)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := us.requireAllowed(ctx, user.Email); err != nil {
+		return nil, err
 	}
 
 	return user, nil
-}
-
-func (us *UsersService) FindById(ctx context.Context, userId string) (*domain.User, error) {
-	if userId == "" {
-		return nil, invalid("user id is required")
-	}
-	return us.userRepo.FindById(ctx, userId)
 }
 
 func (us *UsersService) Delete(ctx context.Context, userId string) error {
@@ -93,14 +90,23 @@ func (us *UsersService) Delete(ctx context.Context, userId string) error {
 	return us.userRepo.Delete(ctx, userId)
 }
 
-func normalizeEmail(email string) string {
-	return strings.ToLower(strings.TrimSpace(email))
-}
+func (us *UsersService) requireAllowed(ctx context.Context, email string) error {
+	email = NormalizeEmail(email)
+	if email == "" {
+		return ErrNotAllowed
+	}
 
-func validateEmail(email string) error {
-	at := strings.Index(email, "@")
-	if at < 1 || at == len(email)-1 || strings.ContainsAny(email, " \t\r\n") {
-		return invalid("a valid email address is required")
+	allowed, err := us.allowlist.Allows(ctx, email)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return ErrNotAllowed
 	}
 	return nil
+}
+
+// NormalizeEmail is the allowlist's key: the same address typed with different case must match.
+func NormalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }

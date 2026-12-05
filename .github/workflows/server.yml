@@ -25,22 +25,8 @@ jobs:
       run:
         working-directory: server
 
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-
     env:
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+      FIRESTORE_EMULATOR_HOST: localhost:8085
 
     steps:
       - uses: actions/checkout@v5
@@ -50,21 +36,27 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
 
-      # Applied with golang-migrate rather than psql so the migration files are exercised the
-      # same way `make migrate` and the compose stack apply them.
-      - name: Apply migrations
+      # Started by hand rather than as a service container: a service cannot be given a command,
+      # and this image needs one. The persistence tests skip without it, so this step is what
+      # makes them run at all.
+      - name: Start the Firestore emulator
         run: |
           set -euo pipefail
-          curl -fsSL https://github.com/golang-migrate/migrate/releases/download/v4.19.0/migrate.linux-amd64.tar.gz \
-            | tar xz migrate
-          ./migrate -path=./migrations -database "$TEST_DATABASE_URL" up
+          docker run -d --name firestore -p 8085:8085 \
+            gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators \
+            gcloud emulators firestore start --host-port=0.0.0.0:8085
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:8085/ >/dev/null && exit 0
+            sleep 2
+          done
+          docker logs firestore
+          exit 1
 
       - run: go build ./...
 
       - run: go vet ./...
 
-      # The persistence tests skip themselves unless TEST_DATABASE_URL is set, so this is the
-      # only place the retention prune is actually covered.
+      # The only place the Firestore transactions, the sequence and the paged delete are covered.
       - run: go test -race ./...
 
       - name: Check formatting
@@ -94,8 +86,8 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # The image must fail fast when the database is unreachable rather than starting and
-      # serving errors, or a bad rollout looks healthy.
+      # The image must refuse to start when it can't verify a single sign-in, rather than pass its
+      # health check and turn every user away.
       - name: Smoke-test the image
         shell: bash
         run: |
@@ -103,12 +95,23 @@ jobs:
           docker run -d --name lift-log-server-ci -e ENV=development lift-log-server:ci
           sleep 5
           if [ -n "$(docker ps --filter name=lift-log-server-ci --filter status=running -q)" ]; then
-            echo "::error::server stayed up with no reachable database — it must fail fast instead"
+            echo "::error::server stayed up with no GOOGLE_CLIENT_ID — it must fail fast instead"
             docker logs lift-log-server-ci
             docker rm -f lift-log-server-ci >/dev/null
             exit 1
           fi
-          docker logs lift-log-server-ci 2>&1 | grep -qi 'connecting to database' \
-            || { echo "::error::expected a database connection error in the logs"; docker logs lift-log-server-ci; exit 1; }
+          docker logs lift-log-server-ci 2>&1 | grep -q 'GOOGLE_CLIENT_ID is required' \
+            || { echo "::error::expected the missing client id in the logs"; docker logs lift-log-server-ci; exit 1; }
           docker rm -f lift-log-server-ci >/dev/null
-          echo "server image fails fast without a database, as designed"
+
+          # Configured, it must start and answer its health check without a datastore call. The
+          # emulator address is never dialled at startup; it only spares the Firestore client the
+          # credential lookup, which fails fast outside Google Cloud — also by design.
+          docker run -d --name lift-log-server-ci -p 4001:4001 -e ENV=development \
+            -e GOOGLE_CLIENT_ID=ci.apps.googleusercontent.com -e FIRESTORE_EMULATOR_HOST=localhost:1 lift-log-server:ci
+          for _ in $(seq 1 15); do
+            curl -sf http://localhost:4001/v1/healthcheck && { docker rm -f lift-log-server-ci >/dev/null; exit 0; }
+            sleep 1
+          done
+          docker logs lift-log-server-ci
+          exit 1

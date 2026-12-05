@@ -14,10 +14,17 @@ ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_GOOGLE_CLIENT_ID=""
 ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 RUN bun run build
+# The headers Cloudflare Pages reads from dist/_headers, rewritten as nginx directives so both hosts
+# serve the same CSP. The file is then dropped from what nginx serves.
+RUN awk '/^  [A-Za-z-]+: / { sub(/^  /, ""); name = $0; sub(/: .*/, "", name); sub(/^[^:]+: /, ""); \
+      printf "add_header %s \"%s\" always;\n", name, $0 }' dist/_headers > security-headers.conf \
+    && grep -q Content-Security-Policy security-headers.conf \
+    && rm dist/_headers
 
 FROM nginx:alpine AS runtime
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80

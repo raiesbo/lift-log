@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,12 +11,12 @@ import (
 	"syscall"
 	"time"
 
+	"cloud.google.com/go/firestore"
+
 	"github.com/raiesbo/lift-log/config"
 	"github.com/raiesbo/lift-log/internal/infrastructure"
 	"github.com/raiesbo/lift-log/internal/infrastructure/persistence"
 	"github.com/raiesbo/lift-log/internal/usecases"
-
-	_ "github.com/lib/pq"
 )
 
 func main() {
@@ -33,26 +32,44 @@ func run() error {
 		return err
 	}
 
-	db, err := openDB(cfg.DatabaseURL)
-	if err != nil {
-		return err
+	ctx := context.Background()
+
+	projectId := cfg.ProjectId
+	if projectId == "" {
+		projectId = firestore.DetectProjectID
 	}
-	defer func() { _ = db.Close() }()
+	// Lazy: no connection is made here, so a container starts in milliseconds and costs nothing
+	// until the first request. The client reads FIRESTORE_EMULATOR_HOST itself for local runs.
+	store, err := firestore.NewClient(ctx, projectId)
+	if err != nil {
+		return fmt.Errorf("creating firestore client: %w", err)
+	}
+	defer func() { _ = store.Close() }()
+
+	verifier, err := infrastructure.NewGoogleTokenVerifier(ctx, cfg.GoogleClientId)
+	if err != nil {
+		return fmt.Errorf("creating google token verifier: %w", err)
+	}
 
 	app := &infrastructure.Application{
-		Cfg:        cfg,
-		DB:         db,
-		Tokens:     config.NewTokenService(cfg.JWTSecret),
-		UsersSrv:   usecases.NewUsersService(persistence.NewUsersRepo(db)),
-		BackupsSrv: usecases.NewBackupsService(persistence.NewBackupsRepo(db)),
+		Cfg:    cfg,
+		Tokens: config.NewTokenService(cfg.JWTSecret),
+		UsersSrv: usecases.NewUsersService(
+			verifier,
+			persistence.NewAllowlist(store),
+			persistence.NewUsersRepo(store),
+		),
+		SyncSrv: usecases.NewSyncService(persistence.NewEntriesRepo(store)),
 	}
 
 	server := &http.Server{
-		Addr:         fmt.Sprintf(":%d", cfg.Port),
-		Handler:      app.Router(),
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 30 * time.Second,
-		IdleTimeout:  60 * time.Second,
+		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Handler:           app.Router(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 << 10,
 	}
 
 	shutdownErr := make(chan error, 1)
@@ -61,7 +78,8 @@ func run() error {
 		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 		<-quit
 
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		// Cloud Run sends SIGTERM and allows 10 seconds before SIGKILL.
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 		defer cancel()
 
 		slog.Info("shutting down")
@@ -74,26 +92,4 @@ func run() error {
 	}
 
 	return <-shutdownErr
-}
-
-func openDB(dsn string) (*sql.DB, error) {
-	db, err := sql.Open("postgres", dsn)
-	if err != nil {
-		return nil, err
-	}
-
-	db.SetMaxOpenConns(25)
-	db.SetMaxIdleConns(25)
-	db.SetConnMaxIdleTime(15 * time.Minute)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	// Ping rather than trusting sql.Open, which is lazy and succeeds against a dead database.
-	if err := db.PingContext(ctx); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf("connecting to database: %w", err)
-	}
-
-	return db, nil
 }

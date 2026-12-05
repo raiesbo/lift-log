@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/raiesbo/lift-log/actions/workflows/ci.yml/badge.svg)](https://github.com/raiesbo/lift-log/actions/workflows/ci.yml)
 
+<p align="center">
+  <img src="docs/media/hero.png" alt="Lift Log on three phones: today's log with a weight and reps ready to add, the history calendar, and a progress chart." width="100%">
+</p>
+
 LL, or Lift Log, is a simple app to track your lifts.
 
 After years of training without any kind of tracking system or progression logging, I decided, as a software
@@ -11,9 +15,23 @@ applying certain architectures and patterns purely for learning purposes.
 Lift Log is a mobile-first Progressive Web App: installable on any mobile device and fully usable offline. All data
 is stored locally on-device — there is no server dependency for the app to work.
 
-An **optional** backend handles backup and restore across devices. Creating an account lets you push a copy of your
-log to the server and pull it back down on another device; without one, nothing changes. The device stays the
-source of truth, and the app never needs the network to work.
+An **optional**, invite-only backend keeps your devices in sync. Sign in with Google on each device and every set,
+routine and weigh-in follows you, record by record. Without an account nothing changes, and nothing leaves your
+phone. Every device keeps the whole log, and the app never needs the network to work.
+
+## See it in action
+
+<p align="center">
+  <img src="docs/media/demo.gif" alt="Logging a heavier incline dumbbell press set: it lands as a personal record, the rest timer starts, then the history calendar, record board and progress chart." width="320">
+</p>
+
+<p align="center">
+  <img src="docs/media/screens.png" alt="Four screens: today's plan as a checklist, the record board, the monthly training calendar, and the exercise library with its drawings." width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/media/themes.png" alt="The log screen in light and in dark theme, side by side." width="100%">
+</p>
 
 ## What it does
 
@@ -45,19 +63,21 @@ source of truth, and the app never needs the network to work.
 ### Server
 - Go
 - Go's native HTTP library (no framework)
-- Postgres
+- Firestore, on Cloud Run
+- Sign in with Google, invite-only
 
-The server stores each account's log as a whole-database snapshot — the same JSON the client exports to a backup
-file — rather than as individual workouts and sets. It never interprets the contents. The five most recent
-snapshots per account are kept, so an accidental overwrite from a stale device can be undone.
+The server keeps a signed-in lifter's devices in sync, one record at a time: the newest change wins, and deletions
+are kept so every device hears of them. It never reads what is inside a record. There is no sign-up — only Google
+accounts on an allowlist you keep in Firestore can sync; everyone else uses the app on their own device.
 
 ### Infrastructure
 - Docker / Docker Compose
 
-Run the whole stack — Postgres, migrations, the API and the PWA behind nginx — from the repo root:
+Run the whole stack — the Firestore emulator, the API and the PWA behind nginx — from the repo root:
 
 ```bash
-docker compose up --build
+GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com docker compose up --build
+make -C server allow email=you@example.com   # let yourself in; the emulator starts empty
 ```
 
 The client is served at http://localhost:8080 and the API at http://localhost:4001.
@@ -74,13 +94,14 @@ VITE_API_URL= docker compose up --build client
 
 ```bash
 (cd client && bun install && bun run dev)   # http://localhost:5173, no service worker
-(cd server && make run)                     # needs Postgres and `make migrate` first
+(cd server && make emulator)                # then, elsewhere: GOOGLE_CLIENT_ID=… make -C server run
 ```
 
 The client talks to the API only when `VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` are both set at build time; with
 either unset, `bun run dev` gives you the offline-only app with no account UI.
 
-More detail in [`client/README.md`](client/README.md) and [`server/README.md`](server/README.md).
+More detail in [`client/README.md`](client/README.md) and [`server/README.md`](server/README.md), which also
+walks through deploying to Google Cloud.
 
 ## License
 

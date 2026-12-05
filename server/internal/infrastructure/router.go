@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// Ten attempts, then one every six seconds. Generous for a person mistyping a password, slow
-// enough that guessing one — or tying up CPU with bcrypt — isn't practical.
+// Ten attempts, then one every six seconds. Sign-in is rare, and each attempt with a genuine
+// Google token costs an allowlist read.
 const (
 	authBurst  = 10
 	authRefill = 6 * time.Second
@@ -14,21 +14,14 @@ const (
 
 func (app *Application) Router() http.Handler {
 	mux := http.NewServeMux()
-	authLimit := newRateLimiter(authBurst, authRefill)
+	authLimit := newRateLimiter(authBurst, authRefill, clientAddress(app.Cfg.ProxyHops))
 
 	mux.HandleFunc("GET /v1/healthcheck", app.Healthcheck)
 
-	mux.HandleFunc("POST /v1/auth/register", authLimit.limit(app.Register))
-	mux.HandleFunc("POST /v1/auth/login", authLimit.limit(app.Login))
+	mux.HandleFunc("POST /v1/auth/google", authLimit.limit(app.GoogleSignIn))
 
-	mux.HandleFunc("GET /v1/me", app.requireAuth(app.Me))
-	mux.HandleFunc("DELETE /v1/me", app.requireAuth(app.DeleteMe))
-
-	mux.HandleFunc("PUT /v1/backups/latest", app.requireAuth(app.UploadBackup))
-	mux.HandleFunc("GET /v1/backups/latest", app.requireAuth(app.LatestBackup))
-	mux.HandleFunc("GET /v1/backups", app.requireAuth(app.ListBackups))
-	mux.HandleFunc("GET /v1/backups/{backupId}", app.requireAuth(app.GetBackup))
-	mux.HandleFunc("DELETE /v1/backups", app.requireAuth(app.DeleteBackups))
+	mux.HandleFunc("POST /v1/sync", app.requireAuth(app.Sync))
+	mux.HandleFunc("DELETE /v1/account", app.requireAuth(app.DeleteAccount))
 
 	return recoverPanic(logRequest(app.cors(mux)))
 }

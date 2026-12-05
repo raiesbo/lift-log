@@ -1,15 +1,14 @@
 package infrastructure
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,39 +17,69 @@ import (
 	"github.com/raiesbo/lift-log/internal/usecases"
 )
 
-const validPayload = `{"format":"lift-log-backup","version":2,"exportedAt":"2026-09-03T10:00:00.000Z","workouts":[],"sets":[],"routines":[]}`
+// --- fakes: the same contracts the Firestore repositories keep ----------------------------
 
-// --- fakes -------------------------------------------------------------------------------
-
-type fakeUserRepo struct {
-	users  map[string]*domain.User
-	nextId int
+type fakeVerifier struct {
+	identities map[string]usecases.GoogleIdentity
 }
 
-func newFakeUserRepo() *fakeUserRepo {
-	return &fakeUserRepo{users: map[string]*domain.User{}}
+func (f *fakeVerifier) Verify(_ context.Context, credential string) (usecases.GoogleIdentity, error) {
+	identity, ok := f.identities[credential]
+	if !ok {
+		return usecases.GoogleIdentity{}, usecases.ErrInvalidCredential
+	}
+	return identity, nil
 }
 
-func (f *fakeUserRepo) Create(_ context.Context, email, emailNorm, passwordHash string) (*domain.User, error) {
-	for _, user := range f.users {
-		if strings.ToLower(user.Email) == emailNorm {
-			return nil, usecases.ErrEmailTaken
+type fakeAllowlist struct {
+	emails map[string]bool
+	reads  int
+}
+
+func (f *fakeAllowlist) Allows(_ context.Context, email string) (bool, error) {
+	f.reads++
+	return f.emails[email], nil
+}
+
+type fakeStore struct {
+	mu         sync.Mutex
+	users      map[string]*domain.User
+	identities map[string]string
+	entries    map[string]map[string]domain.Entry
+	seq        map[string]int64
+	nextId     int
+}
+
+func newFakeStore() *fakeStore {
+	return &fakeStore{
+		users:      map[string]*domain.User{},
+		identities: map[string]string{},
+		entries:    map[string]map[string]domain.Entry{},
+		seq:        map[string]int64{},
+	}
+}
+
+func (f *fakeStore) FindOrCreateByGoogleSubject(_ context.Context, subject, email string) (*domain.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if userId, ok := f.identities[subject]; ok {
+		if user, ok := f.users[userId]; ok {
+			user.Email = email
+			return user, nil
 		}
 	}
-
 	f.nextId++
-	user := &domain.User{
-		Id:           fmt.Sprintf("user-%d", f.nextId),
-		Email:        email,
-		PasswordHash: passwordHash,
-		CreatedAt:    time.Now(),
-	}
+	user := &domain.User{Id: fmt.Sprintf("user-%d", f.nextId), Email: email, CreatedAt: time.Now()}
 	f.users[user.Id] = user
-
+	f.identities[subject] = user.Id
 	return user, nil
 }
 
-func (f *fakeUserRepo) FindById(_ context.Context, userId string) (*domain.User, error) {
+func (f *fakeStore) FindById(_ context.Context, userId string) (*domain.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
 	user, ok := f.users[userId]
 	if !ok {
 		return nil, usecases.ErrNotFound
@@ -58,107 +87,108 @@ func (f *fakeUserRepo) FindById(_ context.Context, userId string) (*domain.User,
 	return user, nil
 }
 
-func (f *fakeUserRepo) FindByEmailNorm(_ context.Context, emailNorm string) (*domain.User, error) {
-	for _, user := range f.users {
-		if strings.ToLower(user.Email) == emailNorm {
-			return user, nil
-		}
-	}
-	return nil, usecases.ErrNotFound
-}
+func (f *fakeStore) Delete(_ context.Context, userId string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
-func (f *fakeUserRepo) Delete(_ context.Context, userId string) error {
 	if _, ok := f.users[userId]; !ok {
 		return usecases.ErrNotFound
 	}
 	delete(f.users, userId)
+	delete(f.entries, userId)
+	for subject, id := range f.identities {
+		if id == userId {
+			delete(f.identities, subject)
+		}
+	}
 	return nil
 }
 
-type fakeBackupRepo struct {
-	backups []domain.Backup
-	nextId  int
-}
+func (f *fakeStore) Apply(_ context.Context, userId string, entries []domain.Entry, supersedes func(domain.Entry, *domain.Entry) bool) ([]domain.Entry, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
-func (f *fakeBackupRepo) Create(_ context.Context, backup *domain.Backup) (*domain.Backup, error) {
-	f.nextId++
-	stored := *backup
-	stored.Id = fmt.Sprintf("backup-%d", f.nextId)
-	stored.CreatedAt = time.Now()
-
-	f.backups = append(f.backups, stored)
-	return &stored, nil
-}
-
-func (f *fakeBackupRepo) mine(userId string) []domain.Backup {
-	mine := []domain.Backup{}
-	for _, backup := range f.backups {
-		if backup.UserId == userId {
-			mine = append(mine, backup)
-		}
-	}
-	slices.Reverse(mine)
-	return mine
-}
-
-func (f *fakeBackupRepo) FindLatest(_ context.Context, userId string) (*domain.Backup, error) {
-	mine := f.mine(userId)
-	if len(mine) == 0 {
+	if _, ok := f.users[userId]; !ok {
 		return nil, usecases.ErrNotFound
 	}
-	return &mine[0], nil
+	var refused []domain.Entry
+	if f.entries[userId] == nil {
+		f.entries[userId] = map[string]domain.Entry{}
+	}
+	for _, entry := range entries {
+		key := usecases.EntryKey(entry)
+		var stored *domain.Entry
+		if current, ok := f.entries[userId][key]; ok {
+			stored = &current
+		}
+		if !supersedes(entry, stored) {
+			refused = append(refused, *stored)
+			continue
+		}
+		f.seq[userId]++
+		entry.Seq = f.seq[userId]
+		f.entries[userId][key] = entry
+	}
+	return refused, nil
 }
 
-func (f *fakeBackupRepo) FindById(_ context.Context, userId, backupId string) (*domain.Backup, error) {
-	for _, backup := range f.mine(userId) {
-		if backup.Id == backupId {
-			return &backup, nil
+func (f *fakeStore) Since(_ context.Context, userId string, after int64, limit int) ([]domain.Entry, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	page := []domain.Entry{}
+	for _, entry := range f.entries[userId] {
+		if entry.Seq > after {
+			page = append(page, entry)
 		}
 	}
-	return nil, usecases.ErrNotFound
-}
-
-func (f *fakeBackupRepo) List(_ context.Context, userId string) ([]domain.Backup, error) {
-	return f.mine(userId), nil
-}
-
-func (f *fakeBackupRepo) DeleteAll(_ context.Context, userId string) error {
-	kept := []domain.Backup{}
-	for _, backup := range f.backups {
-		if backup.UserId != userId {
-			kept = append(kept, backup)
-		}
+	slices.SortFunc(page, func(a, b domain.Entry) int { return int(a.Seq - b.Seq) })
+	if len(page) > limit {
+		page = page[:limit]
 	}
-	f.backups = kept
-	return nil
+	return page, nil
 }
 
-// --- harness -----------------------------------------------------------------------------
+// --- harness ----------------------------------------------------------------------------
 
 type harness struct {
-	app     *Application
-	router  http.Handler
-	backups *fakeBackupRepo
+	router    http.Handler
+	store     *fakeStore
+	allowlist *fakeAllowlist
+	tokens    *config.TokenService
 }
+
+const allowedOrigin = "https://lift-log.example"
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 
-	backups := &fakeBackupRepo{}
+	store := newFakeStore()
+	allowlist := &fakeAllowlist{emails: map[string]bool{"lifter@example.com": true, "partner@example.com": true}}
+	verifier := &fakeVerifier{identities: map[string]usecases.GoogleIdentity{
+		"lifter-credential":   {Subject: "100", Email: "Lifter@Example.com"},
+		"partner-credential":  {Subject: "200", Email: "partner@example.com"},
+		"stranger-credential": {Subject: "300", Email: "stranger@example.com"},
+	}}
+	tokens := config.NewTokenService("test-secret-test-secret-test-secret")
+
 	app := &Application{
-		Cfg:        Config{Env: "test", CORSOrigins: []string{"http://localhost:5173"}},
-		Tokens:     config.NewTokenService("test-secret"),
-		UsersSrv:   usecases.NewUsersService(newFakeUserRepo()),
-		BackupsSrv: usecases.NewBackupsService(backups),
+		Cfg:      Config{Env: "test", CORSOrigins: []string{allowedOrigin}},
+		Tokens:   tokens,
+		UsersSrv: usecases.NewUsersService(verifier, allowlist, store),
+		SyncSrv:  usecases.NewSyncService(store),
 	}
 
-	return &harness{app: app, router: app.Router(), backups: backups}
+	return &harness{router: app.Router(), store: store, allowlist: allowlist, tokens: tokens}
 }
 
 func (h *harness) do(t *testing.T, method, path, token, body string) *httptest.ResponseRecorder {
 	t.Helper()
 
-	request := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != "" {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	if token != "" {
 		request.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -168,387 +198,402 @@ func (h *harness) do(t *testing.T, method, path, token, body string) *httptest.R
 	return recorder
 }
 
-// register creates an account and returns its token.
-func (h *harness) register(t *testing.T, email string) string {
+func (h *harness) signIn(t *testing.T, credential string) string {
 	t.Helper()
 
-	body := fmt.Sprintf(`{"email":%q,"password":"a-long-enough-password"}`, email)
-	response := h.do(t, http.MethodPost, "/v1/auth/register", "", body)
-	if response.Code != http.StatusCreated {
-		t.Fatalf("register: expected 201, got %d (%s)", response.Code, response.Body)
+	response := h.do(t, http.MethodPost, "/v1/auth/google", "", fmt.Sprintf(`{"credential":%q}`, credential))
+	if response.Code != http.StatusOK {
+		t.Fatalf("sign-in: expected 200, got %d (%s)", response.Code, response.Body)
 	}
 
 	var decoded struct {
-		Token string `json:"token"`
+		Token string      `json:"token"`
+		User  domain.User `json:"user"`
 	}
-	if err := json.Unmarshal(response.Body.Bytes(), &decoded); err != nil {
-		t.Fatalf("register: could not decode response: %v", err)
+	if err := json.Unmarshal(response.Body.Bytes(), &decoded); err != nil || decoded.Token == "" {
+		t.Fatalf("sign-in: unreadable response %s", response.Body)
 	}
-
 	return decoded.Token
 }
 
-// --- tests -------------------------------------------------------------------------------
+type syncReply struct {
+	Cursor  string         `json:"cursor"`
+	Changes []domain.Entry `json:"changes"`
+	More    bool           `json:"more"`
+}
 
-func TestRegisterThenLogin(t *testing.T) {
-	h := newHarness(t)
-	h.register(t, "lifter@example.com")
+func (h *harness) sync(t *testing.T, token string, cursor *string, changes ...domain.Entry) syncReply {
+	t.Helper()
 
-	response := h.do(t, http.MethodPost, "/v1/auth/login", "",
-		`{"email":"LIFTER@example.com","password":"a-long-enough-password"}`)
-
-	// Uppercase deliberately: the address is matched on its normalized form.
+	body, _ := json.Marshal(map[string]any{"cursor": cursor, "changes": orEmpty(changes)})
+	response := h.do(t, http.MethodPost, "/v1/sync", token, string(body))
 	if response.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d (%s)", response.Code, response.Body)
+		t.Fatalf("sync: expected 200, got %d (%s)", response.Code, response.Body)
+	}
+
+	var reply syncReply
+	if err := json.Unmarshal(response.Body.Bytes(), &reply); err != nil {
+		t.Fatalf("sync: unreadable response %s", response.Body)
+	}
+	return reply
+}
+
+func orEmpty(changes []domain.Entry) []domain.Entry {
+	if changes == nil {
+		return []domain.Entry{}
+	}
+	return changes
+}
+
+func set(id string, updatedAt int64, reps int) domain.Entry {
+	return domain.Entry{
+		Kind:      "set",
+		Id:        id,
+		UpdatedAt: updatedAt,
+		Data:      json.RawMessage(fmt.Sprintf(`{"id":%q,"reps":%d}`, id, reps)),
 	}
 }
 
-func TestRegisterRejectsDuplicateEmail(t *testing.T) {
+func ptr(value string) *string { return &value }
+
+// --- sign-in and access ------------------------------------------------------------------
+
+func TestSignInIssuesASessionForAnAllowlistedAccount(t *testing.T) {
 	h := newHarness(t)
-	h.register(t, "lifter@example.com")
+	token := h.signIn(t, "lifter-credential")
 
-	response := h.do(t, http.MethodPost, "/v1/auth/register", "",
-		`{"email":"lifter@example.com","password":"a-long-enough-password"}`)
-
-	if response.Code != http.StatusConflict {
-		t.Fatalf("expected 409, got %d (%s)", response.Code, response.Body)
+	if _, err := h.tokens.UserId(token); err != nil {
+		t.Fatalf("issued token does not validate: %v", err)
 	}
 }
 
-func TestRegisterRejectsShortPassword(t *testing.T) {
+// There is no sign-up: an uninvited account is refused before anything is written.
+func TestSignInRefusesAnAccountOffTheAllowlistAndStoresNothing(t *testing.T) {
 	h := newHarness(t)
 
-	response := h.do(t, http.MethodPost, "/v1/auth/register", "",
-		`{"email":"lifter@example.com","password":"short"}`)
+	response := h.do(t, http.MethodPost, "/v1/auth/google", "", `{"credential":"stranger-credential"}`)
 
-	if response.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d (%s)", response.Code, response.Body)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("expected 403, got %d (%s)", response.Code, response.Body)
+	}
+	if len(h.store.users) != 0 || len(h.store.identities) != 0 {
+		t.Fatal("a refused sign-in created an account")
 	}
 }
 
-func TestLoginGivesNothingAwayAboutUnknownAccounts(t *testing.T) {
+func TestSignInRefusesACredentialThatDoesNotVerify(t *testing.T) {
 	h := newHarness(t)
-	h.register(t, "lifter@example.com")
 
-	wrongPassword := h.do(t, http.MethodPost, "/v1/auth/login", "",
-		`{"email":"lifter@example.com","password":"the-wrong-password"}`)
-	unknownEmail := h.do(t, http.MethodPost, "/v1/auth/login", "",
-		`{"email":"nobody@example.com","password":"a-long-enough-password"}`)
+	response := h.do(t, http.MethodPost, "/v1/auth/google", "", `{"credential":"forged"}`)
 
-	if wrongPassword.Code != http.StatusUnauthorized || unknownEmail.Code != http.StatusUnauthorized {
-		t.Fatalf("expected both to be 401, got %d and %d", wrongPassword.Code, unknownEmail.Code)
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d (%s)", response.Code, response.Body)
 	}
-	if wrongPassword.Body.String() != unknownEmail.Body.String() {
-		t.Fatalf("responses differ, which reveals whether an account exists:\n%s\n%s",
-			wrongPassword.Body, unknownEmail.Body)
+	if h.allowlist.reads != 0 {
+		t.Fatal("an unverified credential cost an allowlist read")
 	}
 }
 
-func TestProtectedRoutesRequireAToken(t *testing.T) {
+func TestSignInRejectsMalformedBodies(t *testing.T) {
 	h := newHarness(t)
 
-	for _, route := range []struct{ method, path string }{
-		{http.MethodGet, "/v1/me"},
-		{http.MethodDelete, "/v1/me"},
-		{http.MethodPut, "/v1/backups/latest"},
-		{http.MethodGet, "/v1/backups/latest"},
-		{http.MethodGet, "/v1/backups"},
-		{http.MethodDelete, "/v1/backups"},
-	} {
-		t.Run(route.method+" "+route.path, func(t *testing.T) {
-			if response := h.do(t, route.method, route.path, "", ""); response.Code != http.StatusUnauthorized {
-				t.Fatalf("expected 401, got %d", response.Code)
-			}
-		})
-	}
-}
-
-func TestUploadThenDownloadRoundTrip(t *testing.T) {
-	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
-
-	if response := h.do(t, http.MethodPut, "/v1/backups/latest", token, validPayload); response.Code != http.StatusCreated {
-		t.Fatalf("upload: expected 201, got %d (%s)", response.Code, response.Body)
-	}
-
-	response := h.do(t, http.MethodGet, "/v1/backups/latest", token, "")
-	if response.Code != http.StatusOK {
-		t.Fatalf("download: expected 200, got %d (%s)", response.Code, response.Body)
-	}
-
-	var decoded struct {
-		FormatVersion int             `json:"formatVersion"`
-		SizeBytes     int             `json:"sizeBytes"`
-		Payload       json.RawMessage `json:"payload"`
-	}
-	if err := json.Unmarshal(response.Body.Bytes(), &decoded); err != nil {
-		t.Fatalf("could not decode response: %v", err)
-	}
-
-	if decoded.FormatVersion != 2 {
-		t.Fatalf("expected format version 2, got %d", decoded.FormatVersion)
-	}
-	if decoded.SizeBytes != len(validPayload) {
-		t.Fatalf("expected %d bytes, got %d", len(validPayload), decoded.SizeBytes)
-	}
-	// Semantic, not byte, equality: the payload column is JSONB, so Postgres reorders keys
-	// and drops insignificant whitespace. That's fine because the client only ever JSON.parses
-	// the payload — but it means "the bytes come back unchanged" is not a property to assert.
-	var got, want any
-	if err := json.Unmarshal(decoded.Payload, &got); err != nil {
-		t.Fatalf("payload isn't valid JSON: %v", err)
-	}
-	if err := json.Unmarshal([]byte(validPayload), &want); err != nil {
-		t.Fatalf("fixture isn't valid JSON: %v", err)
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("payload came back changed:\n%s", decoded.Payload)
-	}
-}
-
-func TestLatestBackupIsNotFoundBeforeAnyUpload(t *testing.T) {
-	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
-
-	if response := h.do(t, http.MethodGet, "/v1/backups/latest", token, ""); response.Code != http.StatusNotFound {
-		t.Fatalf("expected 404, got %d (%s)", response.Code, response.Body)
-	}
-}
-
-func TestOneUserCannotReadAnothersBackup(t *testing.T) {
-	h := newHarness(t)
-
-	owner := h.register(t, "owner@example.com")
-	intruder := h.register(t, "intruder@example.com")
-
-	h.do(t, http.MethodPut, "/v1/backups/latest", owner, validPayload)
-
-	ownersBackupId := h.backups.backups[0].Id
-	response := h.do(t, http.MethodGet, "/v1/backups/"+ownersBackupId, intruder, "")
-
-	if response.Code != http.StatusNotFound {
-		t.Fatalf("expected 404, got %d (%s)", response.Code, response.Body)
-	}
-}
-
-func TestUploadRejectsMalformedPayloads(t *testing.T) {
-	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
-
-	for name, payload := range map[string]string{
-		"not json":       `{not json at all`,
-		"empty body":     ``,
-		"wrong format":   `{"format":"some-other-app","version":2}`,
-		"no format":      `{"version":2}`,
-		"no version":     `{"format":"lift-log-backup"}`,
-		"version zero":   `{"format":"lift-log-backup","version":0}`,
-		"version float":  `{"format":"lift-log-backup","version":2.5}`,
-		"absurd version": `{"format":"lift-log-backup","version":1000}`,
+	for name, body := range map[string]string{
+		"empty credential": `{"credential":""}`,
+		"not JSON":         `credential=lifter`,
+		"unknown field":    `{"credential":"lifter-credential","admin":true}`,
+		"trailing value":   `{"credential":"lifter-credential"}{}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			response := h.do(t, http.MethodPut, "/v1/backups/latest", token, payload)
-			if response.Code != http.StatusBadRequest {
+			if response := h.do(t, http.MethodPost, "/v1/auth/google", "", body); response.Code != http.StatusBadRequest {
 				t.Fatalf("expected 400, got %d (%s)", response.Code, response.Body)
 			}
 		})
 	}
 }
 
-func TestUploadRejectsOversizedPayload(t *testing.T) {
+func TestSignInRefusesAnOversizedBody(t *testing.T) {
 	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
 
-	oversized := `{"format":"lift-log-backup","version":2,"padding":"` +
-		strings.Repeat("x", maxBackupBytes) + `"}`
-
-	response := h.do(t, http.MethodPut, "/v1/backups/latest", token, oversized)
-	if response.Code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("expected 413, got %d (%s)", response.Code, response.Body)
+	body := fmt.Sprintf(`{"credential":%q}`, strings.Repeat("x", maxSignInBytes))
+	if response := h.do(t, http.MethodPost, "/v1/auth/google", "", body); response.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413, got %d", response.Code)
 	}
 }
 
-func TestDeleteBackupsRemovesEveryCopy(t *testing.T) {
+// The same Google account signing in on a second device reaches the same account.
+func TestSignInTwiceIsTheSameAccount(t *testing.T) {
 	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
 
-	h.do(t, http.MethodPut, "/v1/backups/latest", token, validPayload)
-	h.do(t, http.MethodPut, "/v1/backups/latest", token, validPayload)
+	first, _ := h.tokens.UserId(h.signIn(t, "lifter-credential"))
+	second, _ := h.tokens.UserId(h.signIn(t, "lifter-credential"))
 
-	if response := h.do(t, http.MethodDelete, "/v1/backups", token, ""); response.Code != http.StatusNoContent {
-		t.Fatalf("expected 204, got %d (%s)", response.Code, response.Body)
-	}
-	if response := h.do(t, http.MethodGet, "/v1/backups/latest", token, ""); response.Code != http.StatusNotFound {
-		t.Fatalf("expected 404 after delete, got %d", response.Code)
+	if first != second {
+		t.Fatalf("expected one account, got %q and %q", first, second)
 	}
 }
+
+func TestProtectedRoutesRequireAValidToken(t *testing.T) {
+	h := newHarness(t)
+	forged, _ := config.NewTokenService("another-secret-another-secret-12").Create("user-1")
+
+	for _, route := range []struct{ method, path string }{
+		{http.MethodPost, "/v1/sync"},
+		{http.MethodDelete, "/v1/account"},
+	} {
+		for name, token := range map[string]string{"no token": "", "garbage": "not-a-jwt", "wrong key": forged} {
+			t.Run(route.path+" "+name, func(t *testing.T) {
+				response := h.do(t, route.method, route.path, token, `{"cursor":null,"changes":[]}`)
+				if response.Code != http.StatusUnauthorized {
+					t.Fatalf("expected 401, got %d (%s)", response.Code, response.Body)
+				}
+			})
+		}
+	}
+}
+
+// Revoking access must not wait for a 30-day token to run out.
+func TestTakingSomeoneOffTheAllowlistRefusesTheirNextRequest(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+	h.sync(t, token, nil)
+
+	delete(h.allowlist.emails, "lifter@example.com")
+
+	response := h.do(t, http.MethodPost, "/v1/sync", token, `{"cursor":null,"changes":[]}`)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("expected 403, got %d (%s)", response.Code, response.Body)
+	}
+}
+
+func TestADeletedAccountsTokenStopsWorking(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+	h.sync(t, token, nil, set("a", 10, 5))
+
+	if response := h.do(t, http.MethodDelete, "/v1/account", token, ""); response.Code != http.StatusNoContent {
+		t.Fatalf("delete: expected 204, got %d (%s)", response.Code, response.Body)
+	}
+	if response := h.do(t, http.MethodPost, "/v1/sync", token, `{"cursor":null,"changes":[]}`); response.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 after deletion, got %d (%s)", response.Code, response.Body)
+	}
+
+	// Signing in again is a new, empty account — not the old data under a new token.
+	fresh := h.signIn(t, "lifter-credential")
+	if reply := h.sync(t, fresh, nil); len(reply.Changes) != 0 {
+		t.Fatalf("a re-created account still sees %d old entries", len(reply.Changes))
+	}
+}
+
+// --- sync --------------------------------------------------------------------------------
+
+func TestSyncRoundTripsBetweenTwoDevices(t *testing.T) {
+	h := newHarness(t)
+	phone := h.signIn(t, "lifter-credential")
+	laptop := h.signIn(t, "lifter-credential")
+
+	pushed := h.sync(t, phone, nil, set("a", 10, 5), domain.Entry{Kind: "pref", Id: "unit", UpdatedAt: 10, Data: json.RawMessage(`"lb"`)})
+	if len(pushed.Changes) != 2 {
+		t.Fatalf("expected the push echoed back, got %d entries", len(pushed.Changes))
+	}
+
+	pulled := h.sync(t, laptop, nil)
+	if len(pulled.Changes) != 2 || pulled.More {
+		t.Fatalf("expected both entries on the second device, got %+v", pulled)
+	}
+	if string(pulled.Changes[1].Data) != `"lb"` {
+		t.Fatalf("data came back changed: %s", pulled.Changes[1].Data)
+	}
+
+	again := h.sync(t, laptop, ptr(pulled.Cursor))
+	if len(again.Changes) != 0 || again.Cursor != pulled.Cursor {
+		t.Fatalf("expected nothing new and the same cursor, got %+v", again)
+	}
+}
+
+func TestNewestStampWinsAndATieKeepsWhatIsStored(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+
+	h.sync(t, token, nil, set("a", 20, 5))
+	h.sync(t, token, nil, set("a", 10, 1)) // older: refused
+	h.sync(t, token, nil, set("a", 20, 2)) // tie: refused
+
+	reply := h.sync(t, token, nil)
+	if len(reply.Changes) != 1 || !strings.Contains(string(reply.Changes[0].Data), `"reps":5`) {
+		t.Fatalf("expected the first stamp-20 write to stand, got %s", reply.Changes[0].Data)
+	}
+
+	h.sync(t, token, nil, set("a", 21, 9))
+	reply = h.sync(t, token, nil)
+	if !strings.Contains(string(reply.Changes[0].Data), `"reps":9`) {
+		t.Fatalf("expected the newer write to win, got %s", reply.Changes[0].Data)
+	}
+}
+
+// A device whose clock runs behind pulls a newer version, edits it, and pushes an older stamp. The
+// server refuses it; unless it hands the winner back, that device keeps its losing edit for ever.
+func TestARefusedPushComesBackAsTheStoredWinner(t *testing.T) {
+	h := newHarness(t)
+	ahead := h.signIn(t, "lifter-credential")
+	behind := h.signIn(t, "lifter-credential")
+
+	h.sync(t, ahead, nil, set("a", 100, 5))
+	cursor := h.sync(t, behind, nil).Cursor
+
+	reply := h.sync(t, behind, ptr(cursor), set("a", 90, 7))
+
+	if len(reply.Changes) != 1 || reply.Changes[0].UpdatedAt != 100 || !strings.Contains(string(reply.Changes[0].Data), `"reps":5`) {
+		t.Fatalf("expected the stored winner back, got %+v", reply.Changes)
+	}
+	if reply.Cursor != cursor {
+		t.Fatalf("a refused push moved the cursor from %s to %s", cursor, reply.Cursor)
+	}
+}
+
+func TestResponsesAreNeverCached(t *testing.T) {
+	h := newHarness(t)
+	response := h.do(t, http.MethodPost, "/v1/auth/google", "", `{"credential":"lifter-credential"}`)
+
+	if response.Header().Get("Cache-Control") != "no-store" || response.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("missing cache or sniffing headers: %v", response.Header())
+	}
+}
+
+func TestADeletionTravelsWithoutData(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+	h.sync(t, token, nil, set("a", 10, 5))
+
+	gone := domain.Entry{Kind: "set", Id: "a", UpdatedAt: 11, Deleted: true, Data: json.RawMessage(`{"stale":true}`)}
+	reply := h.sync(t, token, nil, gone)
+
+	response := h.do(t, http.MethodPost, "/v1/sync", token, `{"cursor":null,"changes":[]}`)
+	if strings.Contains(response.Body.String(), "stale") || !reply.Changes[0].Deleted {
+		t.Fatalf("expected a bare deletion, got %s", response.Body)
+	}
+}
+
+func TestOneAccountNeverSeesAnothersEntries(t *testing.T) {
+	h := newHarness(t)
+	owner := h.signIn(t, "lifter-credential")
+	other := h.signIn(t, "partner-credential")
+
+	h.sync(t, owner, nil, set("private", 10, 5))
+
+	if reply := h.sync(t, other, nil); len(reply.Changes) != 0 {
+		t.Fatalf("another account's entries leaked: %+v", reply.Changes)
+	}
+	// Writing the same record id from the other account must not touch the owner's.
+	h.sync(t, other, nil, set("private", 99, 1))
+	if reply := h.sync(t, owner, nil); !strings.Contains(string(reply.Changes[0].Data), `"reps":5`) {
+		t.Fatalf("another account overwrote this one: %s", reply.Changes[0].Data)
+	}
+}
+
+func TestSyncPagesAndTheCursorResumesWhereItStopped(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+
+	total := usecases.PullPageSize + 50
+	for start := 0; start < total; start += usecases.MaxChangesPerRequest {
+		batch := []domain.Entry{}
+		for i := start; i < min(start+usecases.MaxChangesPerRequest, total); i++ {
+			batch = append(batch, set(fmt.Sprintf("s%d", i), 1, 1))
+		}
+		h.sync(t, token, ptr("999999"), batch...)
+	}
+
+	first := h.sync(t, token, nil)
+	if len(first.Changes) != usecases.PullPageSize || !first.More {
+		t.Fatalf("expected a full first page with more, got %d more=%v", len(first.Changes), first.More)
+	}
+	second := h.sync(t, token, ptr(first.Cursor))
+	if len(second.Changes) != 50 || second.More {
+		t.Fatalf("expected the remaining 50, got %d more=%v", len(second.Changes), second.More)
+	}
+}
+
+// The client checks `Array.isArray(changes)`; a nil slice would serialise as null and fail it.
+func TestAnEmptyPullIsAnEmptyListNotNull(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+
+	response := h.do(t, http.MethodPost, "/v1/sync", token, `{"cursor":null,"changes":[]}`)
+	if !strings.Contains(response.Body.String(), `"changes":[]`) {
+		t.Fatalf("expected an empty list, got %s", response.Body)
+	}
+}
+
+func TestSyncRejectsMalformedChanges(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+
+	tooMany := make([]string, usecases.MaxChangesPerRequest+1)
+	for i := range tooMany {
+		tooMany[i] = fmt.Sprintf(`{"kind":"set","id":"s%d","updatedAt":1,"deleted":false,"data":{}}`, i)
+	}
+
+	for name, body := range map[string]string{
+		"kind with a slash":      `{"cursor":null,"changes":[{"kind":"set/x","id":"a","updatedAt":1,"deleted":false,"data":{}}]}`,
+		"kind reserved":          `{"cursor":null,"changes":[{"kind":"__x","id":"a","updatedAt":1,"deleted":false,"data":{}}]}`,
+		"id with a slash":        `{"cursor":null,"changes":[{"kind":"set","id":"a/../b","updatedAt":1,"deleted":false,"data":{}}]}`,
+		"empty id":               `{"cursor":null,"changes":[{"kind":"set","id":"","updatedAt":1,"deleted":false,"data":{}}]}`,
+		"negative stamp":         `{"cursor":null,"changes":[{"kind":"set","id":"a","updatedAt":-1,"deleted":false,"data":{}}]}`,
+		"fractional stamp":       `{"cursor":null,"changes":[{"kind":"set","id":"a","updatedAt":1.5,"deleted":false,"data":{}}]}`,
+		"live without data":      `{"cursor":null,"changes":[{"kind":"set","id":"a","updatedAt":1,"deleted":false}]}`,
+		"live with null data":    `{"cursor":null,"changes":[{"kind":"set","id":"a","updatedAt":1,"deleted":false,"data":null}]}`,
+		"unknown envelope field": `{"cursor":null,"changes":[{"kind":"set","id":"a","updatedAt":1,"deleted":false,"data":{},"seq":5}]}`,
+		"cursor not a number":    `{"cursor":"abc","changes":[]}`,
+		"negative cursor":        `{"cursor":"-1","changes":[]}`,
+		"too many changes":       `{"cursor":null,"changes":[` + strings.Join(tooMany, ",") + `]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if response := h.do(t, http.MethodPost, "/v1/sync", token, body); response.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d (%s)", response.Code, response.Body)
+			}
+		})
+	}
+}
+
+func TestSyncRefusesAnOversizedRecord(t *testing.T) {
+	h := newHarness(t)
+	token := h.signIn(t, "lifter-credential")
+
+	big := fmt.Sprintf(`{"cursor":null,"changes":[{"kind":"set","id":"a","updatedAt":1,"deleted":false,"data":%q}]}`, strings.Repeat("x", 70<<10))
+	if response := h.do(t, http.MethodPost, "/v1/sync", token, big); response.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}
+
+// --- CORS --------------------------------------------------------------------------------
 
 func TestCORSEchoesOnlyAllowlistedOrigins(t *testing.T) {
 	h := newHarness(t)
 
-	for origin, want := range map[string]string{
-		"http://localhost:5173": "http://localhost:5173",
-		"https://evil.example":  "",
-	} {
-		t.Run(origin, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodOptions, "/v1/backups/latest", nil)
-			request.Header.Set("Origin", origin)
-
-			recorder := httptest.NewRecorder()
-			h.router.ServeHTTP(recorder, request)
-
-			if got := recorder.Header().Get("Access-Control-Allow-Origin"); got != want {
-				t.Fatalf("expected allow-origin %q, got %q", want, got)
-			}
-			if recorder.Code != http.StatusNoContent {
-				t.Fatalf("expected preflight 204, got %d", recorder.Code)
-			}
-		})
+	preflight := func(origin string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodOptions, "/v1/sync", nil)
+		request.Header.Set("Origin", origin)
+		request.Header.Set("Access-Control-Request-Method", http.MethodPost)
+		request.Header.Set("Access-Control-Request-Headers", "authorization, content-type")
+		recorder := httptest.NewRecorder()
+		h.router.ServeHTTP(recorder, request)
+		return recorder
 	}
-}
 
-// Every non-simple header the client sends has to be allowlisted or the browser drops the
-// request before it is sent — and the client reports that as "couldn't reach the server",
-// so the bug reads as a network fault. curl never reproduces it, which is why this is a test.
-func TestCORSPreflightAllowsEveryHeaderTheClientSends(t *testing.T) {
-	h := newHarness(t)
-
-	request := httptest.NewRequest(http.MethodOptions, "/v1/backups/latest", nil)
-	request.Header.Set("Origin", "http://localhost:5173")
-	request.Header.Set("Access-Control-Request-Method", http.MethodPut)
-	request.Header.Set("Access-Control-Request-Headers", "authorization,content-type,x-device-label")
-
-	recorder := httptest.NewRecorder()
-	h.router.ServeHTTP(recorder, request)
-
-	allowed := strings.ToLower(recorder.Header().Get("Access-Control-Allow-Headers"))
-	for _, header := range strings.Split(request.Header.Get("Access-Control-Request-Headers"), ",") {
-		if !strings.Contains(allowed, strings.TrimSpace(header)) {
-			t.Fatalf("preflight does not allow %q; allow-headers is %q", header, allowed)
-		}
+	allowed := preflight(allowedOrigin)
+	if allowed.Header().Get("Access-Control-Allow-Origin") != allowedOrigin {
+		t.Fatalf("expected the allowlisted origin echoed, got %q", allowed.Header().Get("Access-Control-Allow-Origin"))
 	}
-}
-
-func TestRegisterRejectsAPasswordBcryptCannotHash(t *testing.T) {
-	h := newHarness(t)
-
-	// bcrypt errors past 72 bytes; unguarded that surfaced as an unexplained 500.
-	body := fmt.Sprintf(`{"email":"lifter@example.com","password":%q}`, strings.Repeat("a", 73))
-
-	response := h.do(t, http.MethodPost, "/v1/auth/register", "", body)
-	if response.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d (%s)", response.Code, response.Body)
-	}
-}
-
-func TestRegisterAcceptsAPasswordAtTheBcryptLimit(t *testing.T) {
-	h := newHarness(t)
-
-	body := fmt.Sprintf(`{"email":"lifter@example.com","password":%q}`, strings.Repeat("a", 72))
-
-	response := h.do(t, http.MethodPost, "/v1/auth/register", "", body)
-	if response.Code != http.StatusCreated {
-		t.Fatalf("expected 201, got %d (%s)", response.Code, response.Body)
-	}
-}
-
-func TestCredentialEndpointsRejectAnOversizedBody(t *testing.T) {
-	h := newHarness(t)
-
-	body := fmt.Sprintf(`{"email":%q,"password":"a-long-enough-password"}`,
-		strings.Repeat("x", maxCredentialsBytes))
-
-	for _, path := range []string{"/v1/auth/register", "/v1/auth/login"} {
-		t.Run(path, func(t *testing.T) {
-			// Unauthenticated, so an unbounded body is buffered before anything is validated.
-			if response := h.do(t, http.MethodPost, path, "", body); response.Code == http.StatusCreated {
-				t.Fatalf("expected the oversized body to be refused, got %d", response.Code)
-			}
-		})
-	}
-}
-
-func TestHealthcheckReportsDegradedRatherThanPanicking(t *testing.T) {
-	h := newHarness(t) // no DB handle, exactly as an Application built by hand can be
-
-	response := h.do(t, http.MethodGet, "/v1/healthcheck", "", "")
-	if response.Code != http.StatusServiceUnavailable {
-		t.Fatalf("expected 503, got %d (%s)", response.Code, response.Body)
-	}
-	if !strings.Contains(response.Body.String(), "degraded") {
-		t.Fatalf("expected a degraded status, got %s", response.Body)
-	}
-}
-
-func TestAuthEndpointsAreRateLimitedPerClient(t *testing.T) {
-	h := newHarness(t)
-	body := `{"email":"nobody@example.com","password":"a-long-enough-password"}`
-
-	for i := range authBurst {
-		if response := h.do(t, http.MethodPost, "/v1/auth/login", "", body); response.Code != http.StatusUnauthorized {
-			t.Fatalf("attempt %d: expected 401, got %d (%s)", i+1, response.Code, response.Body)
+	// Every non-simple header the client sends must be listed, or the browser drops the request
+	// before it is sent and the user is told to check their connection.
+	headers := strings.ToLower(allowed.Header().Get("Access-Control-Allow-Headers"))
+	for _, header := range []string{"authorization", "content-type"} {
+		if !strings.Contains(headers, header) {
+			t.Fatalf("preflight does not allow %q: %q", header, headers)
 		}
 	}
 
-	response := h.do(t, http.MethodPost, "/v1/auth/login", "", body)
-	if response.Code != http.StatusTooManyRequests {
-		t.Fatalf("expected 429 past the burst, got %d (%s)", response.Code, response.Body)
-	}
-
-	other := httptest.NewRequest(http.MethodPost, "/v1/auth/login", bytes.NewBufferString(body))
-	other.RemoteAddr = "198.51.100.7:4000"
-	recorder := httptest.NewRecorder()
-	h.router.ServeHTTP(recorder, other)
-	if recorder.Code != http.StatusUnauthorized {
-		t.Fatalf("another client was limited too: got %d", recorder.Code)
-	}
-}
-
-func TestRateLimiterRefillsOverTime(t *testing.T) {
-	now := time.Now()
-	limiter := newRateLimiter(1, time.Second)
-	limiter.now = func() time.Time { return now }
-
-	if !limiter.allow("a") {
-		t.Fatal("first request refused")
-	}
-	if limiter.allow("a") {
-		t.Fatal("second request allowed with an empty bucket")
-	}
-
-	now = now.Add(time.Second)
-	if !limiter.allow("a") {
-		t.Fatal("request refused after a full refill interval")
-	}
-}
-
-func TestTokenForADeletedAccountIsUnauthorized(t *testing.T) {
-	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
-
-	if response := h.do(t, http.MethodDelete, "/v1/me", token, ""); response.Code != http.StatusNoContent {
-		t.Fatalf("delete: expected 204, got %d (%s)", response.Code, response.Body)
-	}
-
-	if response := h.do(t, http.MethodPut, "/v1/backups/latest", token, validPayload); response.Code != http.StatusUnauthorized {
-		t.Fatalf("upload after delete: expected 401, got %d (%s)", response.Code, response.Body)
-	}
-}
-
-func TestUploadCapsTheDeviceLabel(t *testing.T) {
-	h := newHarness(t)
-	token := h.register(t, "lifter@example.com")
-
-	request := httptest.NewRequest(http.MethodPut, "/v1/backups/latest", bytes.NewBufferString(validPayload))
-	request.Header.Set("Authorization", "Bearer "+token)
-	request.Header.Set("X-Device-Label", strings.Repeat("é", 500))
-	recorder := httptest.NewRecorder()
-	h.router.ServeHTTP(recorder, request)
-
-	if recorder.Code != http.StatusCreated {
-		t.Fatalf("upload: expected 201, got %d (%s)", recorder.Code, recorder.Body)
-	}
-	label := h.backups.backups[0].DeviceLabel
-	if label == nil || len([]rune(*label)) != 60 {
-		t.Fatalf("expected a 60-rune label, got %v", label)
+	if refused := preflight("https://evil.example"); refused.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatal("an unlisted origin was allowed")
 	}
 }

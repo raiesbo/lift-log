@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { MARK, GROUND, SAFE_RADIUS, maxInkRadius } from './brand.ts'
+import { inlineScriptHashes } from './securityHeaders.ts'
 
 const dist = join(import.meta.dirname, '..', 'dist')
 const failures: string[] = []
@@ -134,6 +135,24 @@ if (failures.length === 0) {
     entry !== undefined && readFileSync(join(dist, entry), 'utf8').includes('__bootTimer'),
     'the entry chunk never clears __bootTimer — the boot-failure message would fire on every healthy launch',
   )
+
+  /*
+   * The CSP is what stands between an injected script and the sync token in localStorage. A hash
+   * that no longer matches the inline boot script is the quiet failure: the policy blocks it, and
+   * the one recovery path for a launch that never reaches React stops working.
+   */
+  const headersPath = join(dist, '_headers')
+  check(existsSync(headersPath), 'dist/_headers is missing — the build serves the app with no Content-Security-Policy')
+  if (existsSync(headersPath)) {
+    const headers = readFileSync(headersPath, 'utf8')
+    const csp = headers.match(/^ {2}Content-Security-Policy: (.+)$/m)?.[1] ?? ''
+    check(csp !== '', 'dist/_headers has no Content-Security-Policy')
+    check(csp.includes("frame-ancestors 'none'"), "the CSP has no frame-ancestors 'none'")
+    check(!/script-src[^;]*'unsafe-inline'/.test(csp), "the CSP allows 'unsafe-inline' scripts, which is the attack it exists to stop")
+    for (const hash of inlineScriptHashes(html)) {
+      check(csp.includes(hash), `the CSP does not allow index.html's inline script (${hash}) — the boot-failure fallback would be blocked`)
+    }
+  }
 
   // The one-illuminant rule, checked rather than described: every neutral must hold R >= B.
   for (const [source, text] of [

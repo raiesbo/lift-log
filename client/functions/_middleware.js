@@ -30,14 +30,13 @@ export async function onRequest(context) {
   const accept = request.headers.get('Accept') ?? ''
   if (request.method !== 'GET' || !accept.includes('text/html')) return response
 
+  // ASSETS.fetch applies `_headers`, so the copy carries the CSP; a Response built from scratch here
+  // would serve the app's document with no policy at all.
   const index = await env.ASSETS.fetch(new URL('/index.html', request.url))
-  return new Response(index.body, {
-    status: 200,
-    headers: {
-      'content-type': 'text/html; charset=utf-8',
-      // Same reason nginx.conf gives it `no-cache`: this document names the hashed chunks and
-      // gates every service-worker update.
-      'cache-control': 'public, max-age=0, must-revalidate',
-    },
-  })
+  const headers = new Headers(index.headers)
+  headers.set('content-type', 'text/html; charset=utf-8')
+  // Same reason nginx.conf gives it `no-cache`: this document names the hashed chunks and gates
+  // every service-worker update.
+  headers.set('cache-control', 'public, max-age=0, must-revalidate')
+  return new Response(index.body, { status: 200, headers })
 }

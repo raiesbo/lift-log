@@ -98,6 +98,13 @@ jobs:
               || fail "$path is not served no-cache — installed clients would strand on a stale build"
           done
 
+          # The CSP keeps an injected script from reading the sync token, and nginx only sends it
+          # if the Dockerfile's generated include made it into the image.
+          for path in / /plan "$(curl -fsS http://localhost:8080/ | grep -o '/assets/[^"]*\.js' | head -n1)"; do
+            curl -fsS -D - -o /dev/null "http://localhost:8080$path" | grep -qi "content-security-policy:.*frame-ancestors 'none'" \
+              || fail "$path is served without the Content-Security-Policy"
+          done
+
           status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/plan)
           [ "$status" = "200" ] || fail "SPA fallback is broken: /plan returned $status"
 

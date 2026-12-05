@@ -121,13 +121,16 @@ translated literally — each tab label has about 70px of the bottom tab bar at 
 
 **Settled decisions**
 
-- **The backend is revived and repurposed** (September 2026). The Go/Postgres server in `server/` stores
-  whole-database snapshots, not individual workouts — it never interprets what it holds. The old
-  exercise/set/workout schema, which predated the client and never matched it, was deleted rather than adapted.
-- **Accounts are email and password, and they buy exactly one thing: backup and restore.** They coexist with
-  local-first ownership by being optional and by holding a copy rather than the original. Uploading is a button,
-  never automatic, because the model is last-write-wins and a silent upload from a stale device would destroy
-  the other device's session.
+- **Sync replaced backup, and accounts became invite-only** (December 2026). Every change on one device reaches
+  the others, record by record, automatically — the newest change to a record wins, and deletions are kept so a
+  stale device can't bring a record back. That is what made automatic safe where the September design's
+  whole-database snapshots were not. Accounts are Sign in with Google, with **no sign-up**: only accounts on an
+  allowlist kept in Google Cloud can sync, and everyone else uses the app on their device exactly as before. The
+  server (Go on Cloud Run, Firestore) never interprets a record, and is built to stay inside the free tiers.
+  Signed out, the app sends nothing anywhere.
+  *Superseded:* the September 2026 backend — Go/Postgres, email-and-password accounts, whole-database snapshots
+  uploaded by a button and never automatically, because under snapshot last-write-wins a silent upload from a
+  stale device would have destroyed the other device's session.
 
 - **Server error prose is still English** (September 2026). The Go service's ~13 user-facing messages
   reach the account panel verbatim, because the API carries no stable error code to map them by. The

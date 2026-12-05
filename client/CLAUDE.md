@@ -863,7 +863,8 @@ the bodyweight log, the unit and favorites. Theme, language and the rest timer s
   A weak add never lowers a stamp already queued. Untouched starter routines are not seeded at all: every install
   has its own copy, and offering it would bring back one another device deleted before tracking existed.
 - **The protocol is one endpoint**: `POST /v1/sync` with `{ cursor, changes }` returns
-  `{ cursor, changes, more }` — everything stored since the cursor, this device's own writes included. The cursor
+  `{ cursor, changes, more }` — everything stored since the cursor, this device's own writes included, plus the
+  stored winner of any push the server refused (so a device whose clock runs behind still converges). The cursor
   is the server's, never a device clock. The client pushes 200 entries per round, holds every pulled page until the
   last, then applies them in one transaction (`applyRemote`), so a set is never written before the day or exercise
   on a later page. The cursor is saved only after that apply.
@@ -1102,6 +1103,24 @@ means adding a split route, not an import at the top of `router.tsx`.
 - Built and run from the repo root via `docker-compose.yml` (`docker compose up --build client`), not from
   `client/` directly — the compose file's `build.context` is `./client`.
 
+## Security headers
+
+- **The CSP is what keeps an injected script from reading the 30-day sync token out of `localStorage`.**
+  `scripts/securityHeaders.ts` is the one list of response headers; the `lift-log:security-headers` plugin in
+  `vite.config.ts` writes it to `dist/_headers` after every build, which Cloudflare Pages serves as-is and the
+  Dockerfile rewrites into the `security-headers.conf` that `nginx.conf` includes in **every** location (a
+  location with its own `add_header` inherits none from the server block).
+- **It is generated, not written down, because two inputs only exist at build time**: the API origin
+  (`VITE_API_URL`) for `connect-src`, and the hash of `index.html`'s inline boot script for `script-src`. That
+  script stays inline on purpose — it is the recovery path when no other script arrived — so **edit it freely;
+  the hash follows**. Google Identity Services' origins are allowed only in a build that can sign in.
+- `check:pwa` fails if `_headers` is missing, allows `'unsafe-inline'` scripts, or no longer matches the inline
+  script; CI's docker job asserts nginx actually sends the policy. `functions/_middleware.js` copies the headers
+  `env.ASSETS.fetch` returns rather than building its fallback response from scratch, which would drop them.
+- `'unsafe-inline'` stays in `style-src`: the boot fallback carries its own styles because the stylesheet may be
+  what failed, and Google's button injects some. Screen wake lock is deliberately not in `Permissions-Policy` —
+  the rest timer uses it.
+
 ## Architecture direction
 
 - All data lives on-device (IndexedDB via Dexie); the app must function with zero network connectivity. Don't
@@ -1172,8 +1191,9 @@ changes). Two parallel jobs:
 - **client** — `bun install --frozen-lockfile`, then `lint` → `test` → `build` → `check:pwa`, and uploads
   `dist/` as an artifact. Bun is pinned by `client/.bun-version`; the install cache is keyed on `bun.lock`.
 - **docker** — builds `client/Dockerfile` and smoke-tests the running nginx: `/`, `/sw.js` and
-  `/manifest.webmanifest` must be `no-cache`, `/assets/*` must be `immutable`, and an unknown client
-  route must fall back to `index.html`. Those are `nginx.conf` properties nothing else exercises.
+  `/manifest.webmanifest` must be `no-cache`, `/assets/*` must be `immutable`, every response must carry the
+  Content-Security-Policy, and an unknown client route must fall back to `index.html`. Those are `nginx.conf`
+  properties nothing else exercises.
 
 **Tests are Vitest, configured in `vitest.config.ts` — deliberately separate from `vite.config.ts`,**
 which carries VitePWA and the React Compiler babel pass that a node-environment unit run doesn't want.

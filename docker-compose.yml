@@ -1,50 +1,32 @@
 services:
-  postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: postgres
+  # Firestore, locally: nothing persists between runs, and no Google account is involved.
+  firestore:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: ["gcloud", "emulators", "firestore", "start", "--host-port=0.0.0.0:8085"]
     ports:
-      - "5432:5432"
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - "8085:8085"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/ >/dev/null"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
     restart: unless-stopped
-
-  # One-shot: brings a fresh volume up to the current schema so `docker compose up` is the
-  # only command needed to get a working stack.
-  migrate:
-    image: migrate/migrate:v4.19.0
-    depends_on:
-      postgres:
-        condition: service_healthy
-    volumes:
-      - ./server/migrations:/migrations:ro
-    command:
-      - "-path=/migrations"
-      - "-database=postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable"
-      - "up"
-    restart: on-failure
 
   server:
     build:
       context: ./server
       dockerfile: Dockerfile
     depends_on:
-      postgres:
+      firestore:
         condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
     environment:
       PORT: 4001
       ENV: development
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
-      JWT_SECRET: development-only-insecure-secret
+      FIRESTORE_EMULATOR_HOST: firestore:8085
+      GOOGLE_CLOUD_PROJECT: demo-lift-log
+      # Your OAuth web client id; the server refuses to start without one. The emulator's
+      # allowlist starts empty: `make -C server allow email=you@example.com` adds you.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID-}
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
     ports:
       - "4001:4001"
@@ -61,10 +43,7 @@ services:
         VITE_API_URL: ${VITE_API_URL-http://localhost:4001}
         # The Google OAuth web client sign-in runs under. Unset, there is no way to sign in, so the
         # build is offline-only as well.
-        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID-}
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID-}
     ports:
       - "8080:80"
     restart: unless-stopped
-
-volumes:
-  postgres-data:

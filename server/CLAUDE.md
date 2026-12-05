@@ -4,143 +4,150 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Active. This Go/Postgres backend gives the offline-first client an **optional** remote copy of its database, so a
-log can be restored onto a different device. It is not a source of truth and nothing in the client depends on it
-being reachable — see `../client/CLAUDE.md`.
+Active. This Go service syncs a signed-in lifter's log between their devices, one record at a time, on Cloud Run
+and Firestore. It is not a source of truth and nothing in the client depends on it being reachable — every device
+keeps the whole log (see `../client/CLAUDE.md`, "Sync"). **Access is invite-only**: there is no sign-up, and only
+Google accounts on the allowlist can sync.
 
-The exercise/set/workout schema this directory used to carry was written before the client existed and never
-matched it (an `exercises` join entity, `SERIAL` ids, no `reps`, no workout `date`, no routines). It was deleted
-rather than adapted. Don't reintroduce domain tables for workout data: the server stores snapshots, not records.
+The design goal beside correctness is cost: as close to zero as the free tiers allow. Cloud Run scales to zero and
+is capped at one instance; every Firestore read is counted (see "Cost").
 
 ## The sync model, and what follows from it
 
-**A snapshot is the client's whole database as one JSON document.** The wire format *is* `client/src/lib/backup.ts`
-— the same document the Settings drawer exports to a file. The client gains no serialization code and the server
-gains no knowledge of workouts.
+The client pushes changed records and pulls what is newer than its cursor in one call, `POST /v1/sync`. Each
+record is an **entry**: an envelope the server reads — `kind`, `id`, `updatedAt`, `deleted` — and `data`, which it
+never reads.
 
-Consequences that are easy to get wrong:
+- **`data` is opaque, and stored as the client's JSON text** (`entryDoc.Data string`), not a Firestore map. A string
+  round-trips exactly; a map would turn integers into floats and refuse arrays nested in arrays. Validation of what
+  is inside belongs to the client, which checks every pulled entry before it touches Dexie — duplicating it here
+  would couple the server to every client schema change.
+- **The conflict rule is `usecases.Supersedes`: the newest `updatedAt` wins, and a tie keeps what is stored.** Ties
+  are common by design — the client stamps records that predate change tracking `0` — and keeping the stored copy
+  is what lets two devices with the same stamp-0 record converge. The client's echo handling depends on this rule;
+  change it only together with `client/src/store/syncStore.ts`.
+- **Stamps are clamped to the server clock plus five minutes.** A device whose clock runs years ahead would
+  otherwise make its edits unbeatable for ever.
+- **The cursor is a per-user sequence number, never a time.** `EntriesRepo.Apply` reads the user document's `seq`,
+  writes each winning entry with the next number and updates the counter, all in one transaction. Every write to a
+  user's entries therefore goes through one document, so Firestore serialises them: sequence order is commit order,
+  and a pull can never see seq 12 while seq 11 is still to commit. A timestamp cursor has exactly that hole.
+  `TestConcurrentAppliesGetDistinctGaplessSequenceNumbers` is the guard.
+- **A refused push comes back as the stored winner** (`withWinners`). The page holds only what is newer than the
+  device's cursor, so a winner the device pulled before — the usual case when its clock runs behind another
+  device's — would otherwise never return, and the device would keep its losing edit for ever. It costs nothing:
+  the transaction already read those documents. The cursor does not move for it.
+- **Deletions are kept as entries** (`deleted: true`, no data), so a device that syncs months later still learns
+  of them. They are never pruned: a pruned deletion is a record a stale device brings back.
+- **A pull-only sync opens no write transaction.** Most syncs push nothing.
+- **`changes` is always a list, never `null`** — the client refuses anything else.
+- Limits: 200 changes per request (`MaxChangesPerRequest`, the client's push size, well inside one transaction),
+  500 per pulled page (`PullPageSize`, with `more`), 64 KiB of data per entry, 4 MiB per request.
 
-- **Validation here is deliberately shallow.** `BackupsService.Store` checks the envelope only: valid JSON,
-  `format == "lift-log-backup"`, a sane integer `version`, and a size cap. It does **not** check workouts, sets or
-  routines. That validation already exists in the client's `parseBackup`, which runs on download *before* anything
-  touches Dexie. Duplicating it here would couple the server to every future client schema change and give the two
-  places to disagree.
-- **The version range is a sanity check, not a compatibility gate** (`maxFormatVersion = 99`). A client shipping a
-  new backup format must not require a server deploy. Refusing a snapshot for being *too new* is the downloading
-  client's job.
-- **Last write wins, so history is the safety net.** Each upload inserts a row and prunes the user's history to
-  `usecases.MaxRetained` (5) in the same transaction. Without it, one upload from a stale device would be an
-  unrecoverable loss. `GET /v1/backups` lists them and `GET /v1/backups/{id}` fetches an older one.
-- **`payload` is JSONB, so bytes are not preserved** — Postgres reorders keys and normalizes whitespace. That's
-  fine because the client only ever `JSON.parse`s it, but don't write a test asserting the bytes round-trip.
+## Auth and access
+
+`POST /v1/auth/google` takes the ID token from the client's Sign in with Google button and returns the app's own
+30-day HS256 token. Not IAP, deliberately: IAP would demand Google's hour-long token on every request, and an
+installed iPhone PWA cannot renew that silently, so background sync would stop an hour after each sign-in.
+
+- **`GoogleTokenVerifier` checks what `idtoken` doesn't.** `idtoken.Validator` verifies the signature against
+  Google's cached keys, the expiry and the audience (`GOOGLE_CLIENT_ID`, so a token minted for another app is
+  refused) — **but not the issuer, and not `email_verified`**. `identityFrom` checks both; the allowlist is keyed on
+  the email, so an unverified one is no identity at all. `google_test.go` pins each refusal.
+- **The allowlist is the access control.** `allowedUsers/{email}` documents in Firestore; the document existing is
+  the grant. Emails are normalised (`usecases.NormalizeEmail`) on both sides. Edit it in the Firestore console or
+  with `cmd/allowlist`.
+- **`SignIn` checks the allowlist before writing anything**, so an uninvited account leaves no trace.
+- **`requireAuth` checks the token, then the account, then the allowlist — on every request.** Signature and expiry
+  first, so a forged token costs no read. Checking the allowlist per request is what makes revoking someone a 403 on
+  their next sync rather than when their token expires; the client signs out on it with "access removed".
+- **Accounts are keyed by Google's `sub`, through `identities/{sub}` → `users/{random id}`.** The email can change
+  and is followed on sign-in. The user id is random rather than the subject so a deleted account's tokens name an
+  id that no longer exists: signing in again starts a new account, and an old device cannot read it with a cursor
+  from the last one.
+- **`UsersRepo.Delete` removes the user and identity first, in one transaction, then sweeps the entries.** From the
+  first step every token is a 401 and `Apply` refuses to write (it requires the user document), so the sweep cannot
+  race a device still syncing.
+- `JWT_SECRET` must be at least 32 bytes outside development; a short HS256 secret can be brute-forced offline from
+  any one token. A token's only claim is `sub`, the user id.
+- `POST /v1/auth/google` keeps the per-IP token bucket (`ratelimit.go`). **It must not key on `RemoteAddr` behind a
+  proxy:** on Cloud Run that is Google's front end, so every caller would share one bucket and ten junk requests a
+  minute would lock everyone out of signing in. It keys on the X-Forwarded-For entry `PROXY_HOPS` from the right —
+  the one the outermost trusted proxy appended — which defaults to 1 when `K_SERVICE` says it is on Cloud Run and 0
+  elsewhere. Entries further left are the caller's own and spoofable. IPv6 callers are bucketed by /64.
+
+## Cost
+
+Per request, in Firestore operations:
+
+- an unauthenticated or forged request: none;
+- sign-in: one allowlist read, plus a transaction (two reads, up to two writes) for an allowed account;
+- a sync: two reads in `requireAuth` (user, allowlist), one read per pulled entry (at least one for an empty pull),
+  and for a push one read for the user, one per pushed entry, one write per winning entry plus the counter.
+
+`/v1/healthcheck` deliberately touches nothing. The Firestore client is lazy, so a cold start costs no reads either.
+Deploy with `--max-instances=1` (see README) so no bug or burst can scale the bill.
 
 ## Architecture
 
-Uses **only the standard library `net/http`** (Go 1.22+ routing patterns, e.g. `"POST /v1/auth/login"`) — no web
-framework. Hexagonal/clean-architecture split:
+Only the standard library `net/http` (Go 1.22+ routing patterns), no framework. Hexagonal split:
 
-- `internal/domain` — plain structs (`User`, `Backup`) with no persistence or transport concerns. `User.PasswordHash`
-  is tagged `json:"-"`; the old code serialized the hash into API responses.
-- `internal/usecases` — one service per aggregate (`UsersService`, `BackupsService`), each defining its own narrow
-  repository interface. Input validation lives here. `errors.go` holds the sentinels (`ErrNotFound`, `ErrEmailTaken`,
-  `ErrInvalidCredentials`, `ValidationError`) that the transport layer maps onto status codes — a service never
-  knows an HTTP code.
-- `internal/infrastructure/persistence` — Postgres implementations using `database/sql` + `lib/pq`, no ORM. Repos
-  take an injected `*sql.DB`; they do not open their own. Postgres error codes are translated at this boundary
-  (`23505` → `ErrEmailTaken`, `22P02` invalid-UUID → `ErrNotFound`, so a malformed id is a miss, not a 500).
-- `internal/infrastructure` — wiring and transport:
-  - `application.go` — `Application` holds config, the DB handle, the token service and the usecase services, and is
-    the receiver for every handler.
-  - `router.go` — all routes in one `ServeMux`, wrapped `recoverPanic(logRequest(cors(mux)))`.
-  - `middleware.go` — `requireAuth` (puts the user id on the request context), `cors`, `logRequest`, `recoverPanic`.
-  - `response.go` — `writeJSON` / `writeError` / `writeServiceError` / `readJSON`. **Every handler responds through
-    these.** Handlers used to `panic(err)` on bad input; that pattern is gone and must not return.
-  - `handlers.go` — one method per endpoint on `*Application`.
-- `cmd/api/main.go` — composition root: config → `*sql.DB` (opened once, pinged, pool-tuned) → repos → services →
-  `Application` → an `http.Server` with timeouts and graceful shutdown.
-- `config/` (top-level, `github.com/raiesbo/lift-log/config`) — auth helpers independent of `internal`: `bcrypt.go`
-  and `jwt.go`'s `TokenService`.
+- `internal/domain` — `User`, `Entry`. No persistence or transport concerns.
+- `internal/usecases` — `UsersService` (sign-in, per-request authorisation, delete) and `SyncService` (validation,
+  the conflict rule, paging). Each defines its narrow ports: `GoogleVerifier`, `Allowlist`, `UserRepository`,
+  `EntryRepository`. Sentinels in `errors.go`: `ErrNotFound` (→ 404, or 401 for the session's own user),
+  `ErrInvalidCredential` (401), `ErrNotAllowed` (403), `ValidationError` (400). A service never knows an HTTP code.
+- `internal/infrastructure/persistence` — Firestore adapters. The layout is documented at the top of
+  `firestore.go`. **`safeDocId` guards every `Doc()` call**: an id with a `/` would address a different path, and
+  `Doc()` returns nil for one, which is a panic on the next call. Ids are validated before they get here; this is the
+  last line, not the first.
+- `internal/infrastructure` — `google.go` (the verifier), `config.go`, `router.go`, `middleware.go` (`requireAuth`,
+  `cors`, `logRequest`, `recoverPanic`), `response.go` (`writeJSON`, `writeError`, `writeServiceError`,
+  `writeBodyError`, `readJSON` — **every handler responds through these**, and decoder errors never reach the
+  client), `handlers.go`.
+- `cmd/api` — composition root. `cmd/allowlist` — grant, revoke and list access.
+- `config/` — `TokenService` (HS256 JWT).
 
-New endpoints follow the chain: domain struct → repository interface + service method in `usecases` → implementation
-in `persistence` → handler in `handlers.go` → route in `router.go`.
-
-## Auth
-
-Email + password, HS256 JWT. **The signing secret comes from `JWT_SECRET`** — `config.NewTokenService(secret)`, not
-a package global. A token's only claim about the user is `sub` (their UUID); the email is deliberately absent
-because it is mutable and identifying, and a handler that needs it can load the user.
-
-`TokenTTL` is **30 days**. This is an installed PWA that is suspended and resumed rather than opened fresh, and an
-expired token only pauses backup — the app keeps working offline. A short expiry buys friction, not safety, at this
-scale. There are no refresh tokens.
-
-Passwords are 10 characters minimum and **72 bytes maximum** — bcrypt refuses anything longer, and unguarded that
-reached `HashPassword` and came back as an unexplained 500 for exactly the passphrase a password manager generates.
-
-`Authenticate` returns `ErrInvalidCredentials` for both an unknown address and a wrong password, so the login
-endpoint can't be used to discover which addresses have accounts. `TestLoginGivesNothingAwayAboutUnknownAccounts`
-asserts the two responses are byte-identical, and an unknown address still pays for a bcrypt compare against a
-dummy hash, so the timing doesn't give it away either.
-
-`requireAuth` loads the user as well as checking the signature: a token outlives a deleted account, and without
-the lookup its next upload hit the foreign key and came back as a 500 instead of the 401 the client signs out on.
-
-Register and login share a **per-IP token bucket** (`ratelimit.go`: 10 attempts, then one per 6s), in memory. It
-keys on `RemoteAddr`, so **behind a reverse proxy every client shares one bucket** — trusting `X-Forwarded-For`
-needs to know which proxy to trust, and that is a deployment decision not yet made.
+New endpoints follow the chain: domain → port + service method in `usecases` → adapter in `persistence` → handler →
+route.
 
 ## Configuration
 
-Environment first, flags override. `PORT`, `ENV`, `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` (see `.env.example`).
+Environment first, flags override: `PORT`, `ENV`, `GOOGLE_CLIENT_ID`, `JWT_SECRET`, `CORS_ORIGINS`,
+`GOOGLE_CLOUD_PROJECT`, `FIRESTORE_EMULATOR_HOST` (see `.env.example`).
 
-**`ENV` defaults to `production`, and that direction is deliberate.** `DATABASE_URL`, `JWT_SECRET` and
-`CORS_ORIGINS` fall back to development defaults *only* when `ENV` is exactly `development`; anywhere else a missing
-value is a startup failure. The fallback secret is committed to this repository, so the permissive mode has to be
-asked for — a default of `development` would hand it to any deployment that merely forgot to set `ENV`, and anyone
-could then mint a valid 30-day token for any user id. `make run` and `docker-compose.yml` both set it explicitly.
-`config_test.go` covers this in both directions.
-
-A malformed `PORT` is a startup error rather than a silent fall back to 4001: binding a different port than the
-operator asked for, and saying nothing, is worse than not starting.
-
-CORS is not optional here. The client is served from a different origin in every environment, and — this is the
-part that bites — **`Access-Control-Allow-Headers` must name every non-simple header the client sends**, currently
-`X-Device-Label` alongside `Authorization` and `Content-Type`. Miss one and the browser drops the request before it
-is sent, which `lib/api.ts` reports as "couldn't reach the server", pointing the user at their own network. curl
-never reproduces it unless you hand-write the preflight, so
-`TestCORSPreflightAllowsEveryHeaderTheClientSends` is the guard.
+- **`ENV` defaults to `production`, and that direction is deliberate.** `JWT_SECRET` and `CORS_ORIGINS` fall back
+  to development values only when `ENV` is exactly `development` — the fallback secret is committed here, and anyone
+  holding it could mint a token for any user id.
+- **`GOOGLE_CLIENT_ID` has no fallback anywhere.** Without it no sign-in can verify; a server that started anyway
+  would pass its health check and refuse every user.
+- **Outside Google Cloud, without `FIRESTORE_EMULATOR_HOST`, the server exits at startup** — the Firestore client
+  finds no credentials. That is the fail-fast we want, and the CI smoke test relies on both halves of it.
+- **CORS is not optional**, and `Access-Control-Allow-Headers` must name every non-simple header the client sends —
+  today `Authorization` and `Content-Type`. Miss one and the browser drops the request before sending it, which the
+  client reports as "couldn't reach the server". `TestCORSEchoesOnlyAllowlistedOrigins` is the guard.
 
 ## Commands
 
 ```bash
-make build                   # go build ./...
-make vet                     # go vet ./...
-make test                    # go test ./...
-make run                     # run the API (listens on :4001 by default)
-go run ./cmd/api -Port=4002 -Environment=production
-go test ./config/ -run TestCreate_SubjectIsTheUserId   # a single test
+make build | vet | test
+make emulator                          # Firestore emulator on :8085 (gcloud component)
+make test-emulator                     # every test, the Firestore ones included
+GOOGLE_CLIENT_ID=… make run            # API on :4001 against the emulator
+make allow email=you@example.com       # grant access in the emulator
 ```
-
-Migrations (via [golang-migrate](https://github.com/golang-migrate/migrate)) read `DATABASE_URL`, defaulting to
-local Postgres:
-
-```bash
-make migrate                            # apply
-make migrate-drop                       # roll back
-make create_migration name=add_thing    # scaffold a pair
-```
-
-The whole stack — Postgres, migrations, API, client — comes up from the repo root with `docker compose up --build`.
 
 ## Testing
 
-- `internal/infrastructure/handlers_test.go` — `httptest` against the real router with in-memory fakes satisfying
-  the narrow repository interfaces. Covers the auth round-trip, that every protected route 401s without a token,
-  that one user cannot read another's snapshot, envelope rejection, the size cap, and the CORS allowlist.
-- `internal/infrastructure/persistence/*_test.go` — **skipped unless `TEST_DATABASE_URL` points at a migrated
-  database.** The retention prune is SQL, so a fake repo cannot exercise it; this is the only place it is covered.
-  CI sets the variable, a bare `go test ./...` skips them.
-- `config/jwt_test.go` — token creation and rejection (tampered, expired, wrong key, `alg: none`, no subject).
+- `internal/infrastructure/handlers_test.go` — `httptest` against the real router with in-memory fakes that keep
+  the repositories' contracts: sign-in and the allowlist, revocation, deleted accounts, isolation between accounts,
+  the conflict rule, paging, envelope validation, body limits and CORS.
+- `internal/infrastructure/google_test.go` — the claims `idtoken` leaves unchecked.
+- `internal/usecases/sync_test.go` — clamping, de-duplication, the pull-only path, `Supersedes`.
+- `internal/infrastructure/persistence/firestore_test.go` — **skipped unless `FIRESTORE_EMULATOR_HOST` is set.** The
+  transactions, the gapless sequence under concurrency, concurrent first sign-ins and the paged delete are
+  Firestore behaviour no fake can show. CI runs them against the emulator; each test uses its own `demo-` project.
+- `config/jwt_test.go` — token creation and rejection.
 
 `.github/workflows/server.yml` is a **separate workflow** from `ci.yml`, whose `paths-ignore` excludes `server/**` —
 a server job added to that file would never run.

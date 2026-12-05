@@ -1,2 +1,0 @@
-DROP TABLE IF EXISTS backups;
-DROP TABLE IF EXISTS users;

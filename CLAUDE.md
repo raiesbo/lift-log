@@ -30,17 +30,22 @@ in each directory's CLAUDE.md. They share only one contract: `POST /v1/sync`, wh
 `client/src/lib/sync.ts`) carry an envelope the server reads — `kind`, `id`, `updatedAt`, `deleted` — and a `data`
 payload it treats as opaque — plus `POST /v1/auth/google`, which trades a Google ID token for the app's own session
 token and answers **403 for any account not on the server's allowlist**. There is no sign-up: only accounts you add
-to that allowlist in Google Cloud can sync, and everyone else uses the app locally. See "Sync" in `client/CLAUDE.md`. The server in `server/` still implements the older
-snapshot-backup API and is due a rewrite (Cloud Run + Firestore) against this contract.
+to that allowlist in Google Cloud can sync, and everyone else uses the app locally. See "Sync" in `client/CLAUDE.md`
+and `server/CLAUDE.md`. The conflict rule — newest `updatedAt` wins, a tie keeps what is stored — is shared by both
+sides, and the client's echo handling depends on it: change it in both or neither.
 
-The root `docker-compose.yml` runs the whole stack — Postgres, a one-shot migration, the API and the client:
+The server runs on Cloud Run with Firestore, built to stay inside the free tiers.
+
+The root `docker-compose.yml` runs the whole stack — the Firestore emulator, the API and the client:
 
 ```bash
-docker compose up --build                      # client on :8080, API on :4001
-VITE_API_URL= docker compose up --build client # just the client, offline-only
+GOOGLE_CLIENT_ID=<id> docker compose up --build   # client on :8080, API on :4001
+make -C server allow email=you@example.com        # the emulator's allowlist starts empty
+VITE_API_URL= docker compose up --build client    # just the client, offline-only
 ```
 
-`VITE_API_URL` and `VITE_GOOGLE_CLIENT_ID` are **build args** for the client image, not runtime settings — the
+`GOOGLE_CLIENT_ID` feeds both the server and the client's `VITE_GOOGLE_CLIENT_ID`. `VITE_API_URL` and
+`VITE_GOOGLE_CLIENT_ID` are **build args** for the client image, not runtime settings — the
 client is a static bundle, so both are baked in at build time. Sync needs both; with either empty the build has no
 account UI at all, which is why the offline-only form above overrides the URL rather than just omitting the other
 services.
