@@ -15,4 +15,5 @@ dist/
 .vscode/*
 !.vscode/extensions.json
 
-.impeccable/questions/
+.impeccable/
+.claude/
