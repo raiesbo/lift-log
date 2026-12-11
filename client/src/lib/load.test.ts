@@ -26,6 +26,12 @@ describe('effectiveLoad', () => {
     expect(effectiveLoad(set('pull-up', 10), 80)).toBe(10)
   })
 
+  it('subtracts assistance from bodyweight on an assisted machine', () => {
+    expect(effectiveLoad(set('assisted-pull-up', 30), 80)).toBe(50)
+    expect(effectiveLoad(set('assisted-pull-up', 90), 80)).toBe(0)
+    expect(effectiveLoad(set('assisted-pull-up', 30), null)).toBe(0)
+  })
+
   it('treats an id missing from the catalog as loaded', () => {
     expect(effectiveLoad(set('not-in-catalog', 60), 80)).toBe(60)
   })

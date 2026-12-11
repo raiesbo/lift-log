@@ -33,7 +33,7 @@ describe('estimatedOneRepMax', () => {
 })
 
 describe('recordKinds', () => {
-  const prior: PersonalBest = { weight: 100, e1rm: 110, reps: 3 }
+  const prior: PersonalBest = { weight: 100, e1rm: 110, reps: 3, repsAtHeaviest: 3, lightest: 60, repsAtLightest: 10, unloadedReps: 0 }
 
   it('credits a heavier set with both records', () => {
     expect(recordKinds(set('a', 105, 3), prior)).toEqual(['weight', 'e1rm'])
@@ -47,10 +47,44 @@ describe('recordKinds', () => {
     expect(recordKinds(set('a', 100, 3), prior)).toEqual([])
   })
 
-  it('measures a bodyweight exercise in reps only', () => {
-    const pushUps: PersonalBest = { weight: 0, e1rm: 0, reps: 20 }
+  it('measures a bodyweight exercise in reps and in added load', () => {
+    const pushUps: PersonalBest = { weight: 0, e1rm: 0, reps: 20, repsAtHeaviest: 20, lightest: 0, repsAtLightest: 20, unloadedReps: 20 }
     expect(recordKinds(set('a', 0, 21, 'push-up'), pushUps)).toEqual(['reps'])
-    expect(recordKinds(set('a', 10, 12, 'push-up'), pushUps)).toEqual([])
+    expect(recordKinds(set('a', 10, 12, 'push-up'), pushUps)).toEqual(['weight'])
+    expect(recordKinds(set('a', 0, 20, 'push-up'), pushUps)).toEqual([])
+  })
+
+  it('compares bodyweight reps at the heaviest added load, and unloaded reps against unloaded sets', () => {
+    const pushUps = bestOf([set('a', 0, 20, 'push-up'), set('b', 10, 8, 'push-up')])
+    expect(recordKinds(set('c', 10, 10, 'push-up'), pushUps)).toEqual(['reps'])
+    expect(recordKinds(set('c', 0, 21, 'push-up'), pushUps)).toEqual(['reps'])
+    expect(recordKinds(set('c', 5, 15, 'push-up'), pushUps)).toEqual([])
+    expect(recordKinds(set('c', 10, 8, 'push-up'), pushUps)).toEqual([])
+  })
+
+  it('credits an unloaded pull-up with more reps than any earlier unloaded set', () => {
+    const pullUps = bestOf([set('a', 0, 8, 'pull-up'), set('b', 10, 5, 'pull-up')])
+    expect(recordKinds(set('c', 0, 9, 'pull-up'), pullUps)).toEqual(['reps'])
+    expect(recordKinds(set('c', 0, 8, 'pull-up'), pullUps)).toEqual([])
+    expect(recordKinds(set('c', 12.5, 5, 'pull-up'), pullUps)).toEqual(['weight', 'e1rm'])
+  })
+
+  it('treats the first unloaded day of a loaded exercise as a baseline', () => {
+    const weightedOnly = bestOf([set('a', 10, 5, 'pull-up')])
+    expect(recordKinds(set('b', 0, 12, 'pull-up'), weightedOnly)).toEqual([])
+  })
+
+  it('credits less assistance, never more, on an assisted machine', () => {
+    const assisted = bestOf([set('a', 40, 8, 'assisted-pull-up'), set('b', 30, 5, 'assisted-pull-up')])
+    expect(recordKinds(set('c', 25, 3, 'assisted-pull-up'), assisted)).toEqual(['weight'])
+    expect(recordKinds(set('c', 50, 12, 'assisted-pull-up'), assisted)).toEqual([])
+    expect(recordKinds(set('c', 30, 5, 'assisted-pull-up'), assisted)).toEqual([])
+  })
+
+  it('compares assisted reps only against sets at the least assistance', () => {
+    const assisted = bestOf([set('a', 50, 12, 'assisted-pull-up'), set('b', 30, 6, 'assisted-pull-up')])
+    expect(assisted?.repsAtLightest).toBe(6)
+    expect(recordKinds(set('c', 30, 8, 'assisted-pull-up'), assisted)).toEqual(['reps'])
   })
 
   it('has nothing to beat without history', () => {
@@ -68,6 +102,20 @@ describe('markRecords', () => {
     const marks = markRecords([set('a', 102.5, 5), set('b', 102.5, 5), set('c', 105, 5)], prior)
 
     expect([...marks.keys()]).toEqual(['a', 'c'])
+  })
+
+  it('keeps a whole first unloaded day as the baseline for a loaded exercise', () => {
+    const prior = bestOf([set('p', 10, 5, 'pull-up')])
+    const day = [set('a', 0, 8, 'pull-up'), set('b', 0, 10, 'pull-up')]
+    expect(markRecords(day, prior).size).toBe(0)
+  })
+
+  it('marks more reps after the first set of a day that sets a new least assistance', () => {
+    const prior = bestOf([set('p', 40, 8, 'assisted-dip')])
+    const day = [set('a', 30, 5, 'assisted-dip'), set('b', 30, 7, 'assisted-dip')]
+    const marks = markRecords(day, prior)
+    expect(marks.get('a')).toEqual(['weight'])
+    expect(marks.get('b')).toEqual(['reps'])
   })
 
   it('reads the day in the order it was lifted, whatever order it arrives in', () => {
@@ -144,6 +192,16 @@ describe('recordBoard', () => {
     expect(board.map((entry) => entry.exerciseTypeId)).toEqual(['squat', 'deadlift'])
     expect(board[0].best.date).toBe('2026-03-02')
     expect(board[0].latest).toBe('2026-03-16')
+  })
+
+  it('ranks an assisted exercise by its least assistance, with no estimate', () => {
+    const board = recordBoard(
+      [set('a', 50, 12, 'assisted-dip', 'w1'), set('b', 30, 6, 'assisted-dip', 'w2'), set('c', 30, 8, 'assisted-dip', 'w3')],
+      workouts,
+    )
+
+    expect(board[0].best).toEqual({ date: '2026-03-16', weight: 30, reps: 8 })
+    expect(board[0].e1rm).toBeNull()
   })
 
   it('leaves out sets whose day no longer exists', () => {

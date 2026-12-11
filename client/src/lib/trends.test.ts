@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Workout, WorkoutSet } from '../types/workout'
 import type { DailyActivity } from './dailyActivity'
-import { oneRepMaxSeries, progressSeries, weekStartFor, weeklyTrend, weeklyTrendWeeks } from './trends'
+import {
+  oneRepMaxSeries,
+  progressMetricFor,
+  progressSeries,
+  weekStartFor,
+  weeklyTrend,
+  weeklyTrendWeeks,
+} from './trends'
 
 function workout(id: string, date: string): Workout {
   return { id, date }
@@ -73,6 +80,19 @@ describe('progressSeries', () => {
 
   it('returns nothing for no sets', () => {
     expect(progressSeries([], workouts, 'weight', [])).toEqual([])
+  })
+})
+
+describe('progressMetricFor', () => {
+  it('charts reps for bodyweight and assisted exercises', () => {
+    expect(progressMetricFor('push-up', [{ weight: 10 }])).toBe('reps')
+    expect(progressMetricFor('assisted-pull-up', [{ weight: 30 }])).toBe('reps')
+  })
+
+  it('charts reps for a loaded exercise only while nothing has been logged with weight', () => {
+    expect(progressMetricFor('pull-up', [{ weight: 0 }, { weight: 0 }])).toBe('reps')
+    expect(progressMetricFor('pull-up', [{ weight: 0 }, { weight: 10 }])).toBe('weight')
+    expect(progressMetricFor('squat', [])).toBe('weight')
   })
 })
 

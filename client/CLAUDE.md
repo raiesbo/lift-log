@@ -133,8 +133,8 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `formatWeight` / `formatVolume` / `weightStep`, plus `roundTo`, which exists because `72.3 * 7` is
   `506.09999999999997` and the heatmap label used to print exactly that. See "Units" below.
 - `src/lib/trends.ts` — `progressSeries` charts the best set per day by `ProgressMetric` (`'weight'` or
-  `'reps'`). The store picks `'reps'` for bodyweight exercises, since their load is a constant and
-  charting it draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
+  `'reps'`). `progressMetricFor` picks `'reps'` for bodyweight and assisted exercises, and for a loaded one
+  whose history holds no weight above 0 (unloaded pull-ups), since charting a constant draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
   `weeklyTrend` is History's weekly bars: **every week of the last twelve is present, the untrained ones
   as zeros** — it used to return only weeks with activity on a category axis, so a two-week break drew
   as an unbroken run and the old Frequency chart could never show a zero. Weeks start on Monday, like
@@ -311,6 +311,13 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `settingsStore` so these sets contribute real volume; when that setting is `null` they contribute 0.
   Note this keys strictly off `equipment === 'bodyweight'` — pull-ups, dips and other
   tagged-by-apparatus exercises are deliberately excluded, since people genuinely load those.
+- **Every exercise has a load model** (`loadModelOf` in `lib/exerciseCatalog.ts`): `'bodyweight'` (added load,
+  as above), `'assisted'` (`assisted-dip`, `assisted-pull-up`: the logged weight is the counterweight, so **less is
+  stronger**) and `'external'` for everything else, the apparatus-tagged exercises included. A pull-up's weight may
+  be added or total, so it stays external: heavier is stronger either way, and reading it as added would re-read
+  every set already logged. `effectiveLoad` gives an assisted set `bodyweight − assistance` (0 with no
+  bodyweight), so a heavier counterweight no longer counts as more volume. Records, the board, the progress
+  metric and the Log page's best line all branch on the model.
 - **Units: weights are stored in kilograms, always.** `WorkoutSet.weight`, `Routine` targets when they arrive,
   `settingsStore.bodyweight` and every number in `dailyActivity`/`trends` are kilograms. The unit is a *display*
   preference on `settingsStore`, and `src/lib/units.ts` is the only module that converts. Three consequences:
@@ -791,8 +798,11 @@ transaction as those sets.
 ## Records
 
 A set is a record (`src/lib/records.ts`) when it beats **every set of that exercise on earlier days and every
-earlier set that day** — heavier weight or a higher Epley estimated 1RM for a weighted exercise, more reps for a
-bodyweight one. Strictly beating, with a tolerance on the estimate so float noise cannot split a tie.
+earlier set that day**, by the exercise's load model: heavier weight or a higher Epley estimated 1RM for a
+loaded exercise; more added load, or more reps at the heaviest added load or with none, for a bodyweight one; less assistance, or more reps at the least
+assistance yet, on an assisted machine (reps at other settings are not comparable). A loaded exercise logged at 0 (an unloaded pull-up) has no
+estimate, so it is a reps record against earlier unloaded sets, and its first unloaded day is a baseline.
+Strictly beating, with a tolerance on the estimate so float noise cannot split a tie.
 
 - **No history, no records.** The day that establishes a baseline marks nothing, or every warm-up ramp would read
   as a string of PRs.

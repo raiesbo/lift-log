@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { equipmentKeyFor, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { equipmentKeyFor, isBodyweightExercise, loadModelOf } from '../lib/exerciseCatalog'
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { weightFieldLabel } from '../lib/fieldLabels'
@@ -150,13 +150,16 @@ function RecordTag({ kinds }: { kinds: readonly RecordKind[] }) {
   )
 }
 
-/** The set a finished exercise is remembered by: heaviest, and on a tie the longest. */
+/**
+ * The set a finished exercise is remembered by: heaviest, and on a tie the longest. On an assisted
+ * machine the heaviest is the most help, so there it is the lightest.
+ */
 function topSet(sets: WorkoutSet[]): WorkoutSet {
-  return sets.reduce((best, candidate) =>
-    candidate.weight > best.weight || (candidate.weight === best.weight && candidate.reps > best.reps)
-      ? candidate
-      : best,
-  )
+  const lighterWins = loadModelOf(sets[0].exerciseTypeId) === 'assisted'
+  return sets.reduce((best, candidate) => {
+    const better = lighterWins ? candidate.weight < best.weight : candidate.weight > best.weight
+    return better || (candidate.weight === best.weight && candidate.reps > best.reps) ? candidate : best
+  })
 }
 
 interface SessionSetsProps {

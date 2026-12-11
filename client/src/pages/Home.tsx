@@ -8,7 +8,7 @@ import RestTimer from '../components/RestTimer'
 import SessionSets from '../components/SessionSets'
 import TodayPlan from '../components/TodayPlan'
 import { ChevronRightIcon, DumbbellIcon } from '../components/icons'
-import { defaultExerciseId, getExercise, isBodyweightExercise } from '../lib/exerciseCatalog'
+import { defaultExerciseId, getExercise, isBodyweightExercise, loadModelOf } from '../lib/exerciseCatalog'
 import { weightFieldTerm } from '../lib/fieldLabels'
 import type { MessageKey } from '../lib/i18n'
 import { formatPlanDate, formatShortDate } from '../lib/formatDate'
@@ -136,6 +136,7 @@ function Home() {
    * the baseline session has nothing to beat, and says nothing.
    */
   const priorBest = todayPriorBests.get(exerciseTypeId)
+  const loadModel = loadModelOf(exerciseTypeId)
   const toBeat = useMemo(
     () =>
       priorBest ? bestOf(todaySets.filter((entry) => entry.exerciseTypeId === exerciseTypeId), priorBest) : null,
@@ -313,8 +314,20 @@ function Home() {
                       <div className="last-session">
                         <span className="last-session-label">{t('log.best')}</span>
                         <ul className="last-session-sets">
-                          {isBodyweight ? (
-                            <li>{t('session.repCount', { count: toBeat.reps })}</li>
+                          {loadModel === 'bodyweight' ? (
+                            <>
+                              {toBeat.weight > 0 && (
+                                <li>{formatLoad(exerciseTypeId, toBeat.weight, unit, t('load.bodyweightTerm'))}</li>
+                              )}
+                              <li>{t('session.repCount', { count: toBeat.repsAtHeaviest })}</li>
+                            </>
+                          ) : loadModel === 'assisted' ? (
+                            <>
+                              <li>{formatWeight(toBeat.lightest, unit)}</li>
+                              <li>{t('session.repCount', { count: toBeat.repsAtLightest })}</li>
+                            </>
+                          ) : toBeat.weight === 0 ? (
+                            <li>{t('session.repCount', { count: toBeat.unloadedReps })}</li>
                           ) : (
                             <>
                               <li>{formatWeight(toBeat.weight, unit)}</li>

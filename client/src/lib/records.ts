@@ -1,5 +1,5 @@
 import type { Workout, WorkoutSet } from '../types/workout'
-import { isBodyweightExercise } from './exerciseCatalog'
+import { loadModelOf } from './exerciseCatalog'
 import { groupBy } from './groupBy'
 
 /**
@@ -16,9 +16,10 @@ export function estimatedOneRepMax(weight: number, reps: number): number | null 
 }
 
 /**
- * What a set can beat. A weighted exercise is measured by the load on the bar and by the estimate,
- * which is what credits 100×5 over a previous 100×3. A bodyweight exercise is measured in reps —
- * the same call `trends.ts` makes, since its load is a constant.
+ * What a set can beat, which depends on the exercise's load model. A loaded exercise is measured
+ * by the load on the bar and by the estimate, which is what credits 100×5 over a previous 100×3.
+ * A bodyweight exercise is measured in reps and in added load. On an assisted machine `'weight'`
+ * means *less* assistance, since the logged figure is the help, not the load.
  */
 export type RecordKind = 'weight' | 'e1rm' | 'reps'
 
@@ -27,15 +28,39 @@ export interface PersonalBest {
   weight: number
   e1rm: number
   reps: number
+  /** Most reps at `weight`, the heaviest load. Reps at a lighter load are not comparable, so they reset here. */
+  repsAtHeaviest: number
+  /** The lightest set: the least help, on an assisted machine. */
+  lightest: number
+  /** Most reps at `lightest`. Reps done with more help are not comparable, so they reset here. */
+  repsAtLightest: number
+  /** Most reps in a set with no weight logged, which the estimate cannot see. 0 when there is none. */
+  unloadedReps: number
 }
 
 type SetFigures = Pick<WorkoutSet, 'exerciseTypeId' | 'weight' | 'reps'>
+
+function repsAtHeaviest(best: PersonalBest | null, workoutSet: SetFigures): number {
+  if (!best || workoutSet.weight > best.weight) return workoutSet.reps
+  if (workoutSet.weight === best.weight) return Math.max(best.repsAtHeaviest, workoutSet.reps)
+  return best.repsAtHeaviest
+}
+
+function repsAtLightest(best: PersonalBest | null, workoutSet: SetFigures): number {
+  if (!best || workoutSet.weight < best.lightest) return workoutSet.reps
+  if (workoutSet.weight === best.lightest) return Math.max(best.repsAtLightest, workoutSet.reps)
+  return best.repsAtLightest
+}
 
 function withSet(best: PersonalBest | null, workoutSet: SetFigures): PersonalBest {
   return {
     weight: Math.max(best?.weight ?? 0, workoutSet.weight),
     e1rm: Math.max(best?.e1rm ?? 0, estimatedOneRepMax(workoutSet.weight, workoutSet.reps) ?? 0),
     reps: Math.max(best?.reps ?? 0, workoutSet.reps),
+    repsAtHeaviest: repsAtHeaviest(best, workoutSet),
+    lightest: Math.min(best?.lightest ?? Infinity, workoutSet.weight),
+    repsAtLightest: repsAtLightest(best, workoutSet),
+    unloadedReps: workoutSet.weight === 0 ? Math.max(best?.unloadedReps ?? 0, workoutSet.reps) : (best?.unloadedReps ?? 0),
   }
 }
 
@@ -50,16 +75,49 @@ export function bestOf(sets: SetFigures[], start: PersonalBest | null = null): P
  */
 const TIE_TOLERANCE = 1e-6
 
-/** Strictly beating, so repeating last week's best is not a record. */
-export function recordKinds(workoutSet: SetFigures, best: PersonalBest | null): RecordKind[] {
+/**
+ * Strictly beating, so repeating last week's best is not a record. `best` folds in the sets before
+ * this one that day; `prior` is earlier days alone, which is what decides whether a kind of set has
+ * a baseline yet.
+ */
+export function recordKinds(
+  workoutSet: SetFigures,
+  best: PersonalBest | null,
+  prior: PersonalBest | null = best,
+): RecordKind[] {
   if (!best) return []
-  if (isBodyweightExercise(workoutSet.exerciseTypeId)) return workoutSet.reps > best.reps ? ['reps'] : []
-
   const kinds: RecordKind[] = []
-  if (workoutSet.weight > best.weight) kinds.push('weight')
-  const e1rm = estimatedOneRepMax(workoutSet.weight, workoutSet.reps)
-  if (e1rm !== null && e1rm > best.e1rm + TIE_TOLERANCE) kinds.push('e1rm')
-  return kinds
+  const unloadedRepsRecord =
+    workoutSet.weight === 0 && (prior?.unloadedReps ?? 0) > 0 && workoutSet.reps > best.unloadedReps
+
+  switch (loadModelOf(workoutSet.exerciseTypeId)) {
+    case 'bodyweight':
+      // Reps compare at the heaviest added load, or with none added: 20 unloaded must not hide 10
+      // with a plate, and a plate once must not stop unloaded reps from counting.
+      if (workoutSet.weight > best.weight) kinds.push('weight')
+      else if ((workoutSet.weight === best.weight && workoutSet.reps > best.repsAtHeaviest) || unloadedRepsRecord) {
+        kinds.push('reps')
+      }
+      return kinds
+
+    case 'assisted':
+      // Reps only compare at the same help: 12 on the heaviest counterweight must neither beat
+      // nor hide 8 on the lightest.
+      if (workoutSet.weight < best.lightest) kinds.push('weight')
+      else if (workoutSet.weight === best.lightest && workoutSet.reps > best.repsAtLightest) kinds.push('reps')
+      return kinds
+
+    case 'external': {
+      if (workoutSet.weight > best.weight) kinds.push('weight')
+      const e1rm = estimatedOneRepMax(workoutSet.weight, workoutSet.reps)
+      if (e1rm !== null && e1rm > best.e1rm + TIE_TOLERANCE) kinds.push('e1rm')
+      // A pull-up or an ab-wheel rollout with nothing added is logged at 0, which no estimate
+      // reads. Against earlier unloaded sets, more reps is the record. The first unloaded day is
+      // a baseline, like the first day of all.
+      if (unloadedRepsRecord) kinds.push('reps')
+      return kinds
+    }
+  }
 }
 
 /**
@@ -77,7 +135,7 @@ export function markRecords(sets: WorkoutSet[], prior: PersonalBest | null): Map
 
   let best = prior
   for (const workoutSet of [...sets].sort((a, b) => a.createdAt - b.createdAt)) {
-    const kinds = recordKinds(workoutSet, best)
+    const kinds = recordKinds(workoutSet, best, prior)
     if (kinds.length > 0) marks.set(workoutSet.id, kinds)
     best = withSet(best, workoutSet)
   }
@@ -95,10 +153,12 @@ export interface ExerciseRecords {
   heaviest: DatedRecord | null
   e1rm: (DatedRecord & { value: number }) | null
   mostReps: DatedRecord | null
+  /** The least weight logged, most reps breaking a tie: an assisted machine's best. */
+  lightest: DatedRecord | null
 }
 
 export function exerciseRecords(sets: WorkoutSet[], workoutsById: Map<string, Workout>): ExerciseRecords {
-  const records: ExerciseRecords = { heaviest: null, e1rm: null, mostReps: null }
+  const records: ExerciseRecords = { heaviest: null, e1rm: null, mostReps: null, lightest: null }
 
   const dated = sets
     .map((workoutSet) => ({ workoutSet, date: workoutsById.get(workoutSet.workoutId)?.date }))
@@ -107,7 +167,7 @@ export function exerciseRecords(sets: WorkoutSet[], workoutsById: Map<string, Wo
 
   for (const { workoutSet, date } of dated) {
     const entry = { date, weight: workoutSet.weight, reps: workoutSet.reps }
-    const { heaviest, e1rm, mostReps } = records
+    const { heaviest, e1rm, mostReps, lightest } = records
 
     if (
       !heaviest ||
@@ -127,6 +187,14 @@ export function exerciseRecords(sets: WorkoutSet[], workoutsById: Map<string, Wo
     ) {
       records.mostReps = entry
     }
+
+    if (
+      !lightest ||
+      workoutSet.weight < lightest.weight ||
+      (workoutSet.weight === lightest.weight && workoutSet.reps > lightest.reps)
+    ) {
+      records.lightest = entry
+    }
   }
 
   return records
@@ -140,7 +208,10 @@ export function isEstimateOnly(kinds: readonly RecordKind[]): boolean {
 /** One exercise's line on the record board. */
 export interface BoardRecord {
   exerciseTypeId: string
-  /** What the exercise is ranked by: its heaviest set, or its most reps for a bodyweight exercise — what its chart plots. */
+  /**
+   * The exercise's best set: the heaviest, the most reps for a bodyweight exercise, or the least
+   * assistance on an assisted machine.
+   */
   best: DatedRecord
   e1rm: (DatedRecord & { value: number }) | null
   /** The latest day either figure was set, which is what the board is ordered by. */
@@ -152,11 +223,11 @@ export function recordBoard(sets: WorkoutSet[], workoutsById: Map<string, Workou
   const board: BoardRecord[] = []
   for (const [exerciseTypeId, exerciseSets] of groupBy(sets, (workoutSet) => workoutSet.exerciseTypeId)) {
     const records = exerciseRecords(exerciseSets, workoutsById)
-    const isBodyweight = isBodyweightExercise(exerciseTypeId)
-    const best = isBodyweight ? records.mostReps : records.heaviest
+    const model = loadModelOf(exerciseTypeId)
+    const best = model === 'bodyweight' ? records.mostReps : model === 'assisted' ? records.lightest : records.heaviest
     if (!best) continue
 
-    const e1rm = isBodyweight ? null : records.e1rm
+    const e1rm = model === 'external' ? records.e1rm : null
     const latest = e1rm && e1rm.date > best.date ? e1rm.date : best.date
     board.push({ exerciseTypeId, best, e1rm, latest })
   }

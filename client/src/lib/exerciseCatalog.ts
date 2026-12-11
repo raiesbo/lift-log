@@ -65,6 +65,24 @@ export function isBodyweightExercise(id: string): boolean {
   return getExercise(id)?.equipment === 'bodyweight'
 }
 
+/**
+ * What a set's weight measures, which decides what counts as progress. `'external'` is load on
+ * the bar or stack, and also the apparatus-tagged exercises — a logged pull-up weight may be added
+ * load or total, but heavier is stronger either way. `'bodyweight'` is added load on top of the
+ * body. `'assisted'` is the counterweight a machine takes off, so **less is stronger**, and a
+ * record or a volume read the plain way would credit the lifter for needing more help.
+ */
+export type LoadModel = 'external' | 'bodyweight' | 'assisted'
+
+/** Catalog ids only: a custom exercise has no way to say it is assisted, so it reads as external. */
+const ASSISTED_EXERCISES: ReadonlySet<string> = new Set(['assisted-dip', 'assisted-pull-up'])
+
+export function loadModelOf(id: string): LoadModel {
+  if (isBodyweightExercise(id)) return 'bodyweight'
+  if (ASSISTED_EXERCISES.has(id)) return 'assisted'
+  return 'external'
+}
+
 /** Always returns something: an unknown id falls back to a plain body, a known one to its muscle group. */
 export function getExerciseArt(id: string): ExerciseArt {
   const muscleGroup = getExercise(id)?.muscleGroup

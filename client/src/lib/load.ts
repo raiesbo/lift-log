@@ -1,11 +1,21 @@
 import type { WorkoutSet } from '../types/workout'
-import { isBodyweightExercise } from './exerciseCatalog'
+import { isBodyweightExercise, loadModelOf } from './exerciseCatalog'
 import { formatWeight, type WeightUnit } from './units'
 
-/** Total load moved by a set, in kg. Bodyweight sets add the user's bodyweight (0 if unset). */
+/**
+ * Total load moved by a set, in kg. Bodyweight sets add the user's bodyweight; assisted sets are
+ * the bodyweight less the help. Either reads as 0 bodyweight when none is set, so an assisted set
+ * then moves nothing rather than crediting the counterweight as load.
+ */
 export function effectiveLoad(workoutSet: WorkoutSet, bodyweight: number | null): number {
-  if (!isBodyweightExercise(workoutSet.exerciseTypeId)) return workoutSet.weight
-  return (bodyweight ?? 0) + workoutSet.weight
+  switch (loadModelOf(workoutSet.exerciseTypeId)) {
+    case 'bodyweight':
+      return (bodyweight ?? 0) + workoutSet.weight
+    case 'assisted':
+      return Math.max(0, (bodyweight ?? 0) - workoutSet.weight)
+    case 'external':
+      return workoutSet.weight
+  }
 }
 
 /**

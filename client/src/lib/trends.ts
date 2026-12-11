@@ -2,6 +2,7 @@ import type { Workout, WorkoutSet } from '../types/workout'
 import { addDays, parseISODate } from './date'
 import type { DailyActivity } from './dailyActivity'
 import { bodyweightOn, type BodyweightEntry } from './bodyweight'
+import { loadModelOf } from './exerciseCatalog'
 import { effectiveLoad } from './load'
 import { estimatedOneRepMax } from './records'
 
@@ -78,6 +79,15 @@ export function weeklyTrend(activities: DailyActivity[], today: string, weeks = 
  * their load is a constant, so charting it draws a flat, meaningless line.
  */
 export type ProgressMetric = 'weight' | 'reps'
+
+/**
+ * Reps for a bodyweight or assisted exercise, and for a loaded one never logged with any weight —
+ * a lifter's unloaded pull-ups would otherwise chart as a flat line at 0. `sets` is the exercise's history.
+ */
+export function progressMetricFor(exerciseTypeId: string, sets: readonly Pick<WorkoutSet, 'weight'>[]): ProgressMetric {
+  if (loadModelOf(exerciseTypeId) !== 'external') return 'reps'
+  return sets.length > 0 && sets.every((workoutSet) => workoutSet.weight === 0) ? 'reps' : 'weight'
+}
 
 export interface ProgressPoint {
   date: string

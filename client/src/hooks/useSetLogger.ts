@@ -134,7 +134,7 @@ export function useSetLogger({
     })
     // Measured the way `markRecords` marks the row, so the sentence and the tag cannot disagree.
     const prior = priorBests.get(exerciseTypeId) ?? null
-    const kinds = prior === null ? [] : recordKinds({ exerciseTypeId, ...result.values }, bestOf(earlierSets, prior))
+    const kinds = prior === null ? [] : recordKinds({ exerciseTypeId, ...result.values }, bestOf(earlierSets, prior), prior)
     if (kinds.length === 0) announce(logged)
     else if (isEstimateOnly(kinds)) announce(`${logged} ${t('records.announceEstimate')}`)
     else announce(`${logged} ${t('records.announce')}`)
