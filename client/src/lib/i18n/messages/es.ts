@@ -156,6 +156,7 @@ export const es: LocaleCatalog = {
     'equipment.dumbbell': 'Mancuerna',
     'equipment.kettlebell': 'Pesa rusa',
     'equipment.machine': 'Máquina',
+    'equipment.assisted-machine': 'Máquina asistida',
     'equipment.smith-machine': 'Multipower',
     'equipment.cable': 'Polea',
     'equipment.bodyweight': 'Peso corporal',
@@ -205,6 +206,7 @@ export const es: LocaleCatalog = {
     'trends.date': 'Fecha',
     'trends.noSets': 'Todavía no hay series registradas de este ejercicio.',
     'trends.noSetsInWindow': 'Nada registrado de este ejercicio en las últimas {weeks} semanas.',
+    'trends.onlyUnloadedInWindow': 'En las últimas {weeks} semanas solo hay series sin peso añadido, así que no hay peso que mostrar.',
     'trends.showAllTime': 'Ver todo',
     'trends.perDayCaption': '{metric} por día, {exercise}',
     'trends.workoutCount': { one: '{count} entreno', other: '{count} entrenos' },
@@ -290,6 +292,8 @@ export const es: LocaleCatalog = {
     'customExercises.equipment': 'Material',
     'customExercises.bodyweightHint':
       'Peso corporal significa que el peso que registras es carga añadida, como un chaleco o un disco: tu peso corporal se cuenta solo.',
+    'customExercises.assistedHint':
+      'Máquina asistida significa que el peso que registras es la ayuda de la máquina, así que menos cuenta como más fuerza.',
     'customExercises.create': 'Añadir ejercicio',
     'customExercises.save': 'Guardar',
     'customExercises.cancel': 'Cancelar',
@@ -308,8 +312,8 @@ export const es: LocaleCatalog = {
     'customExercises.nameTooLong': 'El nombre no puede pasar de 60 caracteres.',
     'customExercises.duplicateName': 'Ya tienes un ejercicio con ese nombre.',
     'customExercises.gone': 'Ese ejercicio ya no existe en este dispositivo.',
-    'customExercises.bodyweightLocked':
-      'No puede pasar a peso corporal ni dejar de serlo una vez registradas series: los pesos ya registrados cambiarían de significado.',
+    'customExercises.loadLocked':
+      'No puede pasar a peso corporal o máquina asistida, ni dejar de serlo, una vez registradas series: los pesos ya registrados cambiarían de significado.',
 
     'plan.title': 'Plan',
     'plan.intro': 'Los días a los que te has comprometido, y las rutinas con las que los construyes.',

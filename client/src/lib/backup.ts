@@ -14,10 +14,21 @@ const FORMAT = 'lift-log-backup'
 // reference them, drop the exercises themselves, and on its next export lose them for good — the
 // "reads the data wrongly" a bump exists for. A file without any is still written as 2, so a device
 // on an older build keeps accepting every backup that it can read correctly.
+//
+// 4 when one of those uses `assisted-machine` equipment. A v3 build refuses that file either way —
+// its `isEquipment` does not know the value — but as 4 it says the file is from a newer version
+// rather than that it is broken.
 const BASE_VERSION = 2
 const CUSTOM_EXERCISES_VERSION = 3
+const ASSISTED_EQUIPMENT_VERSION = 4
 // The newest this build can read.
-const READABLE_VERSION = CUSTOM_EXERCISES_VERSION
+const READABLE_VERSION = ASSISTED_EQUIPMENT_VERSION
+
+/** The oldest format that can carry these custom exercises, so older builds keep reading what they can. */
+export function backupVersion(customExercises: readonly CustomExercise[]): number {
+  if (customExercises.some((exercise) => exercise.equipment === 'assisted-machine')) return ASSISTED_EQUIPMENT_VERSION
+  return customExercises.length > 0 ? CUSTOM_EXERCISES_VERSION : BASE_VERSION
+}
 
 /**
  * Settings that change how stored sets are interpreted or read. Bodyweight is part of the backup
@@ -75,7 +86,7 @@ export async function createBackup(settings: BackupSettings, favorites: string[]
   )
   return {
     format: FORMAT,
-    version: customExercises.length > 0 ? CUSTOM_EXERCISES_VERSION : BASE_VERSION,
+    version: backupVersion(customExercises),
     exportedAt: new Date().toISOString(),
     workouts,
     sets,

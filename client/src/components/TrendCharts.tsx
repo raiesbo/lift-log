@@ -126,17 +126,21 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
   const isReps = progressMetric === 'reps'
   const progressTitle = isReps ? t('trends.maxReps') : t('trends.maxWeight')
   // Converted here, like `weeklyTrend`: the store holds kilograms whatever the reader has chosen.
+  const windowedTrend = useMemo(
+    () => progressTrend.filter((point) => progressWindow === 'all' || point.date >= windowFrom),
+    [progressTrend, progressWindow, windowFrom],
+  )
   const progressData = useMemo(
     () =>
-      progressTrend
-        .filter((point) => progressWindow === 'all' || point.date >= windowFrom)
+      windowedTrend
+        .filter((point) => !point.unloaded)
         .map((point) => ({
           ...point,
           time: parseISODate(point.date).getTime(),
           value: isReps ? point.value : toDisplayWeight(point.value, unit),
           e1rm: isReps || point.e1rm === undefined ? undefined : toDisplayWeight(point.e1rm, unit),
         })),
-    [progressTrend, progressWindow, windowFrom, isReps, unit],
+    [windowedTrend, isReps, unit],
   )
   /*
    * Scaled by date, not spaced by session. A category axis put every session one step apart, so a
@@ -218,10 +222,14 @@ function TrendCharts({ activityByDate, exerciseTypeId, onExerciseChange, progres
         {progressTrend.length === 0 ? (
           <p className="trend-empty">{t('trends.noSets')}</p>
         ) : progressData.length === 0 ? (
-          /* Trained, just not lately: say so, and offer the window that has the sets, rather than
-             an empty chart that reads like a log that lost them. */
+          /* Trained, just not lately — or lately, but only unloaded: say which, and offer the window
+             that has weight to chart, rather than an empty chart that reads like a log that lost them. */
           <div className="trend-empty">
-            <p>{t('trends.noSetsInWindow', { weeks })}</p>
+            {windowedTrend.length > 0 ? (
+              <p>{t('trends.onlyUnloadedInWindow', { weeks })}</p>
+            ) : (
+              <p>{t('trends.noSetsInWindow', { weeks })}</p>
+            )}
             <button type="button" className="btn" onClick={() => setProgressWindow('all')}>
               {t('trends.showAllTime')}
             </button>

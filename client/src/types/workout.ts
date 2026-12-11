@@ -5,6 +5,7 @@ export type Equipment =
   | 'dumbbell'
   | 'kettlebell'
   | 'machine'
+  | 'assisted-machine'
   | 'smith-machine'
   | 'cable'
   | 'bodyweight'

@@ -83,6 +83,25 @@ describe('progressSeries', () => {
   })
 })
 
+describe('progressSeries on a mixed loaded and unloaded history', () => {
+  it('marks a day of only unloaded sets on the weight chart rather than plotting it at 0', () => {
+    const workouts = new Map([
+      ['w1', workout('w1', '2026-03-02')],
+      ['w2', workout('w2', '2026-03-09')],
+    ])
+    const sets = [set('a', 'w1', 'pull-up', 0, 10), set('b', 'w2', 'pull-up', 10, 5), set('c', 'w2', 'pull-up', 0, 12)]
+
+    expect(progressSeries(sets, workouts, 'weight', [])).toEqual([
+      { date: '2026-03-02', value: 0, unloaded: true },
+      { date: '2026-03-09', value: 10 },
+    ])
+    expect(progressSeries(sets, workouts, 'reps', [])).toEqual([
+      { date: '2026-03-02', value: 10 },
+      { date: '2026-03-09', value: 12 },
+    ])
+  })
+})
+
 describe('progressMetricFor', () => {
   it('charts reps for bodyweight and assisted exercises', () => {
     expect(progressMetricFor('push-up', [{ weight: 10 }])).toBe('reps')

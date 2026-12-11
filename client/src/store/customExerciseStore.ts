@@ -4,6 +4,7 @@ import {
   CUSTOM_EXERCISE_PREFIX,
   allExercises,
   getExercise,
+  loadModelOfEquipment,
   registerCustomExercises,
 } from '../lib/exerciseCatalog'
 import type { MessageKey } from '../lib/i18n'
@@ -101,13 +102,13 @@ export const useCustomExerciseStore = create<CustomExerciseState>((set, get) => 
     if ('messageKey' in checked) return { ok: false, messageKey: checked.messageKey }
 
     /*
-     * A logged weight means total load on one side of the bodyweight boundary and *added* load on
-     * the other, so moving an exercise across it would silently re-read every set already logged
+     * A logged weight means total load, added load or the machine's help depending on the load
+     * model, so moving an exercise between models would silently re-read every set already logged
      * — 80 on a push-up becoming 80 on top of the lifter. Any other equipment change is a label.
      */
-    const crossesBodyweight = (current.equipment === 'bodyweight') !== (input.equipment === 'bodyweight')
-    if (crossesBodyweight && (await get().countSets(id)) > 0) {
-      return { ok: false, messageKey: 'customExercises.bodyweightLocked' }
+    const crossesLoadModel = loadModelOfEquipment(current.equipment) !== loadModelOfEquipment(input.equipment)
+    if (crossesLoadModel && (await get().countSets(id)) > 0) {
+      return { ok: false, messageKey: 'customExercises.loadLocked' }
     }
 
     const updated: CustomExercise = { ...current, name: checked.name, muscleGroup: input.muscleGroup, equipment: input.equipment }

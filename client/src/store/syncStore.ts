@@ -4,7 +4,16 @@ import { ApiError } from '../lib/api'
 import { onLocalChange } from '../lib/changeTracking'
 import type { MessageKey, TParams } from '../lib/i18n'
 import { readPref, writePref } from '../lib/prefs'
-import { acknowledge, applyRemote, collectChanges, newestPerRecord, sameEntry, seedOutbox, type SyncEntry } from '../lib/sync'
+import {
+  RECORD_SCHEMA,
+  acknowledge,
+  applyRemote,
+  collectChanges,
+  newestPerRecord,
+  sameEntry,
+  seedOutbox,
+  type SyncEntry,
+} from '../lib/sync'
 import { localBindings, refreshAfterRemoteChanges } from './syncAdapters'
 
 const STORAGE_KEY = 'lift-log:auth'
@@ -20,6 +29,8 @@ interface StoredSession {
   email: string
   /** Null until the first sync with this account completes, which is what makes the next one a first sync. */
   cursor: string | null
+  /** The `RECORD_SCHEMA` the cursor was pulled under; 0 for a session saved before there was one. */
+  pulledWith: number
   lastSyncedAt: string | null
 }
 
@@ -30,12 +41,13 @@ function readSession(): StoredSession | null {
   try {
     const parsed: unknown = JSON.parse(raw)
     if (parsed !== null && typeof parsed === 'object' && 'token' in parsed && 'email' in parsed) {
-      const { token, email, cursor, lastSyncedAt } = parsed as Record<string, unknown>
+      const { token, email, cursor, pulledWith, lastSyncedAt } = parsed as Record<string, unknown>
       if (typeof token === 'string' && typeof email === 'string') {
         return {
           token,
           email,
           cursor: typeof cursor === 'string' ? cursor : null,
+          pulledWith: typeof pulledWith === 'number' ? pulledWith : 0,
           lastSyncedAt: typeof lastSyncedAt === 'string' ? lastSyncedAt : null,
         }
       }
@@ -81,9 +93,9 @@ function recordKey(entry: SyncEntry): string {
 }
 
 /**
- * Pushes the outbox and pulls everything newer than `cursor`, then applies what came down in one
- * transaction. Pulled pages are held until the last one so a set is never written before the day or
- * the custom exercise it needs, which may be on a later page.
+ * Pushes the outbox and pulls everything newer than `cursor` (everything, when `pullAll`), then
+ * applies what came down in one transaction. Pulled pages are held until the last one so a set is
+ * never written before the day or the custom exercise it needs, which may be on a later page.
  *
  * `isCurrent` is asked before anything is acknowledged or written: a sign-out, or a sign-in as
  * someone else, while a request was out must not land one account's records on a device that the
@@ -93,12 +105,14 @@ async function synchronize(
   token: string,
   cursor: string | null,
   isCurrent: () => boolean,
+  pullAll: boolean,
 ): Promise<{ cursor: string | null; changed: boolean }> {
   if (cursor === null) await seedOutbox(localBindings)
 
   const pulled: SyncEntry[] = []
   const pushed = new Map<string, SyncEntry>()
-  let next = cursor
+  // A re-pull is not a first sync: what this device has was already offered, so nothing is seeded.
+  let next = pullAll ? null : cursor
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const { entries, rows } = await collectChanges(localBindings, PUSH_LIMIT)
@@ -165,9 +179,10 @@ export const useSyncStore = create<SyncState>((set, get) => {
     set({ syncing: true, ...(manual ? { message: null } : {}) })
     try {
       const isCurrent = () => get().session?.token === session.token
-      const { cursor, changed } = await synchronize(session.token, session.cursor, isCurrent)
+      const pullAll = session.pulledWith < RECORD_SCHEMA
+      const { cursor, changed } = await synchronize(session.token, session.cursor, isCurrent, pullAll)
       if (!isCurrent()) return
-      persist({ ...session, cursor, lastSyncedAt: new Date().toISOString() })
+      persist({ ...session, cursor, pulledWith: RECORD_SCHEMA, lastSyncedAt: new Date().toISOString() })
       if (changed) await refreshAfterRemoteChanges()
       if (manual) set({ message: { kind: 'done', messageKey: 'sync.upToDate' } })
     } catch (error) {
@@ -198,7 +213,7 @@ export const useSyncStore = create<SyncState>((set, get) => {
       set({ busy: true, message: null })
       try {
         const { token, user } = await api.signInWithGoogle(credential)
-        persist({ token, email: user.email, cursor: null, lastSyncedAt: null })
+        persist({ token, email: user.email, cursor: null, pulledWith: RECORD_SCHEMA, lastSyncedAt: null })
         set({ busy: false })
         await runSync(true)
       } catch (error) {

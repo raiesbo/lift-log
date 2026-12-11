@@ -336,6 +336,12 @@ function Home() {
                                   {t('records.e1rmShort')} {formatWeight(toBeat.e1rm, unit)}
                                 </li>
                               )}
+                              {/* Unloaded reps are their own record once earlier days have one to beat. */}
+                              {(priorBest?.unloadedReps ?? 0) > 0 && (
+                                <li>
+                                  {formatWeight(0, unit)} × {toBeat.unloadedReps}
+                                </li>
+                              )}
                             </>
                           )}
                         </ul>

@@ -62,6 +62,16 @@ function isLocalKind(kind: string): kind is LocalKind {
   return (LOCAL_KINDS as readonly string[]).includes(kind)
 }
 
+/**
+ * Which records this build's validators accept. **Bump it whenever `IS_VALID` starts accepting a
+ * record an older build refused** — a new `Equipment` value, say. The older build dropped that
+ * record without a word and saved its cursor past it, so nothing would ever pull it again; a device
+ * whose cursor was pulled under a lower number pulls everything once instead (`syncStore`).
+ *
+ * 1: custom exercises on `assisted-machine`.
+ */
+export const RECORD_SCHEMA = 1
+
 const IS_VALID: Record<TableKind, (id: string, data: unknown) => boolean> = {
   // A remote workout keyed by anything but its date would collide with this device's row for that
   // day on the unique `date` index and abort the whole batch.

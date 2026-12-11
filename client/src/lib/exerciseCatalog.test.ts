@@ -9,6 +9,7 @@ import {
   groupExercisesByMuscle,
   isBodyweightExercise,
   isCustomExercise,
+  loadModelOf,
   registerCustomExercises,
 } from './exerciseCatalog'
 
@@ -87,11 +88,30 @@ describe('the custom exercise registry', () => {
     expect(defaultExerciseId(new Set([pausedBench.id]))).toBe(pausedBench.id)
   })
 
+  it('reads its load model from its equipment, like a catalog entry', () => {
+    const assistedRow: CustomExercise = { ...pausedBench, id: 'custom-assisted-row', equipment: 'assisted-machine' }
+    registerCustomExercises([pausedBench, ringPushUp, assistedRow])
+
+    expect(loadModelOf(pausedBench.id)).toBe('external')
+    expect(loadModelOf(ringPushUp.id)).toBe('bodyweight')
+    expect(loadModelOf(assistedRow.id)).toBe('assisted')
+  })
+
   it('forgets one that is no longer registered', () => {
     registerCustomExercises([pausedBench])
     registerCustomExercises([])
 
     expect(getExercise(pausedBench.id)).toBeUndefined()
     expect(isCustomExercise(pausedBench.id)).toBe(false)
+  })
+})
+
+describe('loadModelOf', () => {
+  it('reads the catalog: pull-ups stay external, assisted machines subtract', () => {
+    expect(loadModelOf('push-up')).toBe('bodyweight')
+    expect(loadModelOf('pull-up')).toBe('external')
+    expect(loadModelOf('assisted-pull-up')).toBe('assisted')
+    expect(loadModelOf('assisted-dip')).toBe('assisted')
+    expect(loadModelOf('not-in-catalog')).toBe('external')
   })
 })

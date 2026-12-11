@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Routine, Workout, WorkoutSet } from '../types/workout'
-import { backupFilename, parseBackup } from './backup'
+import type { CustomExercise, Routine, Workout, WorkoutSet } from '../types/workout'
+import { backupFilename, backupVersion, parseBackup } from './backup'
 
 function workout(id: string, date: string, routineId?: string): Workout {
   return routineId === undefined ? { id, date } : { id, date, routineId }
@@ -55,7 +55,7 @@ describe('parseBackup', () => {
   })
 
   it('rejects a backup from a newer version', () => {
-    expect(() => parseBackup(serialize({ version: 4 }))).toThrow('That backup was made by a newer version')
+    expect(() => parseBackup(serialize({ version: 5 }))).toThrow('That backup was made by a newer version')
   })
 
   it.each([
@@ -256,6 +256,19 @@ describe('parseBackup', () => {
 
     it('carries them from a version 3 file', () => {
       expect(parseBackup(serialize({ version: 3, customExercises: [custom] })).customExercises).toEqual([custom])
+    })
+
+    it('carries an assisted one from a version 4 file', () => {
+      const assisted = { ...custom, equipment: 'assisted-machine' }
+      expect(parseBackup(serialize({ version: 4, customExercises: [assisted] })).customExercises).toEqual([assisted])
+    })
+
+    it('writes the oldest version that can carry them', () => {
+      const barbell = custom as CustomExercise
+      const assisted: CustomExercise = { ...barbell, id: 'custom-2', equipment: 'assisted-machine' }
+      expect(backupVersion([])).toBe(2)
+      expect(backupVersion([barbell])).toBe(3)
+      expect(backupVersion([barbell, assisted])).toBe(4)
     })
 
     it('refuses one that could shadow a catalog exercise', () => {

@@ -105,8 +105,9 @@ function CustomExerciseEditor({ initial, submitLabel, onSubmit, onCancel }: Edit
         </label>
       </div>
 
-      {/* The one choice that changes what a logged number means, so it is said before it is made. */}
+      {/* The choices that change what a logged number means, so each is said before it is made. */}
       {draft.equipment === 'bodyweight' && <p className="setting-hint">{t('customExercises.bodyweightHint')}</p>}
+      {draft.equipment === 'assisted-machine' && <p className="setting-hint">{t('customExercises.assistedHint')}</p>}
 
       {error && (
         <p className="field-error" role="alert" id={errorId}>

@@ -104,6 +104,29 @@ describe('syncStore signed in', () => {
     expect(await db.outbox.count()).toBe(0)
   })
 
+  it('pulls everything once when its cursor predates what this build accepts, then resumes from the cursor', async () => {
+    const { db } = await import('../db')
+    await db.delete()
+    await db.open()
+    const { fetchSpy, store } = stubBrowser({ token: 't', email: 'a@b.c', cursor: 'c0' })
+    const { RECORD_SCHEMA } = await import('../lib/sync')
+    const { useSyncStore } = await import('./syncStore')
+    const assistedRow = { id: 'custom-row', name: 'Assisted Row', muscleGroup: 'back', equipment: 'assisted-machine', createdAt: 1 }
+    fetchSpy.mockImplementationOnce(async () =>
+      syncResponse({ cursor: 'c5', changes: [entry('customExercise', 'custom-row', 5, assistedRow)] }),
+    )
+
+    await useSyncStore.getState().syncNow()
+    await useSyncStore.getState().syncNow()
+
+    const cursors = fetchSpy.mock.calls.map(
+      ([, init]) => (JSON.parse((init as RequestInit).body as string) as { cursor: string | null }).cursor,
+    )
+    expect(cursors).toEqual([null, 'c5'])
+    expect(await db.customExercises.get('custom-row')).toMatchObject({ equipment: 'assisted-machine' })
+    expect(JSON.parse(store.get('lift-log:auth') as string)).toMatchObject({ pulledWith: RECORD_SCHEMA })
+  })
+
   it('signs out on a 401 and stays silent when offline', async () => {
     const { fetchSpy } = stubBrowser({ token: 't', email: 'a@b.c', cursor: 'c0' })
     const { startSync, useSyncStore } = await import('./syncStore')
@@ -202,7 +225,7 @@ describe('syncStore signed in', () => {
     expect(await db.outbox.get('set:mine')).toBeDefined()
 
     stubBrowser({ token: 't2', email: 'a@b.c', cursor: 'c0' })
-    useSyncStore.setState({ session: { token: 't2', email: 'a@b.c', cursor: 'c0', lastSyncedAt: null }, message: null })
+    useSyncStore.setState({ session: { token: 't2', email: 'a@b.c', cursor: 'c0', pulledWith: 1, lastSyncedAt: null }, message: null })
     const late = vi.mocked(fetch).mockImplementationOnce(async () => {
       useSyncStore.setState({ session: null, message: { kind: 'done', messageKey: 'sync.accountDeleted' } })
       return new Response(JSON.stringify({ error: 'gone' }), { status: 401 })

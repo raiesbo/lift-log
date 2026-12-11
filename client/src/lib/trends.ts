@@ -94,6 +94,11 @@ export interface ProgressPoint {
   value: number
   /** Best estimated one-rep max that day, weighted exercises only. Absent on a day of only high-rep sets. */
   e1rm?: number
+  /**
+   * A weight-chart day of only unloaded sets (pull-ups with nothing added). It was trained, so it
+   * counts as a session in the window, but a 0kg point would draw a lift nobody did, so it is not plotted.
+   */
+  unloaded?: true
 }
 
 /** Best set per day, by `metric`. `sets` is expected to be a single exercise's history. */
@@ -114,7 +119,7 @@ export function progressSeries(
   }
 
   return [...maxByDate.entries()]
-    .map(([date, value]) => ({ date, value }))
+    .map(([date, value]): ProgressPoint => (metric === 'weight' && value <= 0 ? { date, value, unloaded: true } : { date, value }))
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 

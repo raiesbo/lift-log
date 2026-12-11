@@ -74,13 +74,16 @@ export function isBodyweightExercise(id: string): boolean {
  */
 export type LoadModel = 'external' | 'bodyweight' | 'assisted'
 
-/** Catalog ids only: a custom exercise has no way to say it is assisted, so it reads as external. */
-const ASSISTED_EXERCISES: ReadonlySet<string> = new Set(['assisted-dip', 'assisted-pull-up'])
-
-export function loadModelOf(id: string): LoadModel {
-  if (isBodyweightExercise(id)) return 'bodyweight'
-  if (ASSISTED_EXERCISES.has(id)) return 'assisted'
+export function loadModelOfEquipment(equipment: Equipment): LoadModel {
+  if (equipment === 'bodyweight') return 'bodyweight'
+  if (equipment === 'assisted-machine') return 'assisted'
   return 'external'
+}
+
+/** An id off the catalog reads as external, like everywhere else an exercise is unknown. */
+export function loadModelOf(id: string): LoadModel {
+  const equipment = getExercise(id)?.equipment
+  return equipment ? loadModelOfEquipment(equipment) : 'external'
 }
 
 /** Always returns something: an unknown id falls back to a plain body, a known one to its muscle group. */
@@ -102,6 +105,7 @@ export const EQUIPMENT: Equipment[] = [
   'dumbbell',
   'kettlebell',
   'machine',
+  'assisted-machine',
   'smith-machine',
   'cable',
   'bodyweight',

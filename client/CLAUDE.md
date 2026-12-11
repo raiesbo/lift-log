@@ -134,7 +134,9 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   `506.09999999999997` and the heatmap label used to print exactly that. See "Units" below.
 - `src/lib/trends.ts` — `progressSeries` charts the best set per day by `ProgressMetric` (`'weight'` or
   `'reps'`). `progressMetricFor` picks `'reps'` for bodyweight and assisted exercises, and for a loaded one
-  whose history holds no weight above 0 (unloaded pull-ups), since charting a constant draws a flat line; the chart's title and units follow `historyStore.progressMetric`.
+  whose history holds no weight above 0 (unloaded pull-ups), since charting a constant draws a flat line. On the
+  weight metric a day of only unloaded sets is marked `unloaded` and not plotted, rather than drawn at 0, and a
+  window holding only such days says so (`trends.onlyUnloadedInWindow`) instead of claiming nothing was logged; the chart's title and units follow `historyStore.progressMetric`.
   `weeklyTrend` is History's weekly bars: **every week of the last twelve is present, the untrained ones
   as zeros** — it used to return only weeks with activity on a category axis, so a two-week break drew
   as an unbroken run and the old Frequency chart could never show a zero. Weeks start on Monday, like
@@ -312,8 +314,8 @@ system" before adding UI that hardcodes colors, spacing, or font sizes.
   Note this keys strictly off `equipment === 'bodyweight'` — pull-ups, dips and other
   tagged-by-apparatus exercises are deliberately excluded, since people genuinely load those.
 - **Every exercise has a load model** (`loadModelOf` in `lib/exerciseCatalog.ts`): `'bodyweight'` (added load,
-  as above), `'assisted'` (`assisted-dip`, `assisted-pull-up`: the logged weight is the counterweight, so **less is
-  stronger**) and `'external'` for everything else, the apparatus-tagged exercises included. A pull-up's weight may
+  as above), `'assisted'` (equipment `assisted-machine`, which custom exercises can pick too: the logged weight
+  is the counterweight, so **less is stronger**) and `'external'` for everything else, the apparatus-tagged exercises included. A pull-up's weight may
   be added or total, so it stays external: heavier is stronger either way, and reading it as added would re-read
   every set already logged. `effectiveLoad` gives an assisted set `bodyweight − assistance` (0 with no
   bodyweight), so a heavier counterweight no longer counts as more volume. Records, the board, the progress
@@ -789,11 +791,15 @@ transaction as those sets.
   catalog first, so a collision would silently shadow the lifter's exercise. The backup parser enforces it.
 - **Delete is refused while any set references it**; those sets would read as "Unknown exercise" forever, and
   deleting history with it is not on offer. Routine entries are stripped in the same transaction instead.
-- **Equipment can't cross the bodyweight boundary once sets exist** — a logged weight means total load on one side
-  and added load on the other, so the switch would re-read every set already logged. Any other edit is a label.
+- **Equipment can't cross a load-model boundary once sets exist** (`loadModelOfEquipment`) — a logged weight means
+  total load, added load or a machine's help depending on the model, so the switch would re-read every set already
+  logged. Any other edit is a label. A build older than `assisted-machine` refuses a record carrying it, which is the
+  safe failure: a backup holding one is written as **format 4** so that build says the file is newer rather than
+  broken, and sync recovers what it dropped through `RECORD_SCHEMA` (see "Sync").
 - **Backup format 3 only when the file carries custom exercises.** A v2 build would restore their sets, drop the
   exercises and lose them for good on its next export; a file without any is still written as 2 so older builds keep
-  accepting it. `clearAllData` clears them with the log.
+  accepting it. Format 4 only when one of them is on `assisted-machine` (`backupVersion`). `clearAllData` clears
+  them with the log.
 
 ## Records
 
@@ -863,6 +869,11 @@ the bodyweight log, the unit and favorites. Theme, language and the rest timer s
   has `applyRemote*` writers that don't. Changes are recorded signed out too, so signing in later sends them.
 - **Never `await` a native promise inside the middleware before `table.mutate`.** Dexie's transaction zone does
   not survive it and the hooks middleware below throws. Only Dexie's own promises are safe there.
+- **`RECORD_SCHEMA` (`lib/sync.ts`) is bumped whenever a validator starts accepting a record an older build
+  refused** — a new `Equipment` value, say. An older build drops such a record silently and saves its cursor past
+  it, so nothing would ever pull it again. The session stores the schema its cursor was pulled under
+  (`pulledWith`, 0 when absent), and a device behind the build's number pulls everything once, without seeding the
+  outbox: what it has was already offered, and newest-wins makes the re-pull idempotent.
 - **Upgrades and populate are not tracked**, nor is a transaction marked with `untrack(tx)` — which is how remote
   changes are applied without echoing straight back.
 - **Stamps decide conflicts: the server keeps the newest `updatedAt` per record, and a tie keeps what it has.**

@@ -47,6 +47,7 @@ export const en = {
   'equipment.dumbbell': 'Dumbbell',
   'equipment.kettlebell': 'Kettlebell',
   'equipment.machine': 'Machine',
+  'equipment.assisted-machine': 'Assisted machine',
   'equipment.smith-machine': 'Smith machine',
   'equipment.cable': 'Cable',
   'equipment.bodyweight': 'Bodyweight',
@@ -95,6 +96,7 @@ export const en = {
   'trends.date': 'Date',
   'trends.noSets': 'No sets logged for this exercise yet.',
   'trends.noSetsInWindow': 'Nothing logged for this exercise in the last {weeks} weeks.',
+  'trends.onlyUnloadedInWindow': 'Only sets with no added weight in the last {weeks} weeks, so there is no weight to chart.',
   'trends.showAllTime': 'Show all time',
   'trends.perDayCaption': '{metric} per day, {exercise}',
   'trends.workoutCount': { one: '{count} workout', other: '{count} workouts' },
@@ -181,6 +183,8 @@ export const en = {
   'customExercises.equipment': 'Equipment',
   'customExercises.bodyweightHint':
     'Bodyweight means the weight you log is added load, like a vest or a plate — your bodyweight is counted for you.',
+  'customExercises.assistedHint':
+    'Assisted machine means the weight you log is the help the machine gives, so less counts as stronger.',
   'customExercises.create': 'Add exercise',
   'customExercises.save': 'Save',
   'customExercises.cancel': 'Cancel',
@@ -199,8 +203,8 @@ export const en = {
   'customExercises.nameTooLong': 'Keep the name to 60 characters or fewer.',
   'customExercises.duplicateName': 'You already have an exercise with that name.',
   'customExercises.gone': 'That exercise no longer exists on this device.',
-  'customExercises.bodyweightLocked':
-    "It can't switch to or from Bodyweight once sets are logged: the weights already logged would change meaning.",
+  'customExercises.loadLocked':
+    "It can't switch to or from Bodyweight or Assisted machine once sets are logged: the weights already logged would change meaning.",
 
   'plan.title': 'Plan',
   'plan.intro': "Days you've committed to, and the routines you build them from.",
