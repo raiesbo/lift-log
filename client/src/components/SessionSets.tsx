@@ -3,7 +3,14 @@ import { equipmentKeyFor, isBodyweightExercise, loadModelOf } from '../lib/exerc
 import type { ExerciseGroup } from '../lib/groupSets'
 import { formatLoad } from '../lib/load'
 import { weightFieldLabel } from '../lib/fieldLabels'
-import { isEstimateOnly, markRecords, type PersonalBest, type RecordKind } from '../lib/records'
+import {
+  isEstimateOnly,
+  isRepMaxOnly,
+  markRecords,
+  sharedRepMaxReps,
+  type PersonalBest,
+  type RecordKind,
+} from '../lib/records'
 import { validateSetInput, weightInputValue, type SetInputError, type SetValues } from '../lib/setInput'
 import { weightStep, type WeightUnit } from '../lib/units'
 import { useExerciseName, useT } from '../store/localeStore'
@@ -122,10 +129,14 @@ function SetEditor({ workoutSet, isBodyweight, unit, onSave, onCancel }: SetEdit
   )
 }
 
+/** `reps` is the rep count a rep-max record was set at, or `null` when the marks span several. */
 function useRecordLabel() {
   const t = useT()
-  return (kinds: readonly RecordKind[]) =>
-    isEstimateOnly(kinds) ? t('records.tagLabelEstimate') : t('records.tagLabel')
+  return (kinds: readonly RecordKind[], reps: number | null) => {
+    if (isEstimateOnly(kinds)) return t('records.tagLabelEstimate')
+    if (isRepMaxOnly(kinds) && reps !== null) return t('records.tagLabelRepMax', { count: reps })
+    return t('records.tagLabel')
+  }
 }
 
 /**
@@ -134,9 +145,10 @@ function useRecordLabel() {
  * from a screen reader, which would spell it out letter by letter, in favour of the phrase.
  *
  * A record the estimate alone earned says so. 100×5 under a 110×3 best is a real record, but a bare
- * "PR" on the lighter set reads as a bug to anyone who doesn't know the Epley rule is behind it.
+ * "PR" on the lighter set reads as a bug to anyone who doesn't know the Epley rule is behind it. A
+ * rep max says so for the same reason: 85×8 is a record only against earlier sets of 8 or more.
  */
-function RecordTag({ kinds }: { kinds: readonly RecordKind[] }) {
+function RecordTag({ kinds, reps }: { kinds: readonly RecordKind[]; reps: number | null }) {
   const t = useT()
   const recordLabel = useRecordLabel()
   return (
@@ -144,8 +156,11 @@ function RecordTag({ kinds }: { kinds: readonly RecordKind[] }) {
       <span aria-hidden="true">
         {t('records.tag')}
         {isEstimateOnly(kinds) && <span className="record-tag-kind"> · {t('records.e1rmShort')}</span>}
+        {isRepMaxOnly(kinds) && reps !== null && (
+          <span className="record-tag-kind"> · {t('records.repMaxShort', { reps })}</span>
+        )}
       </span>
-      <span className="sr-only">{recordLabel(kinds)}</span>
+      <span className="sr-only">{recordLabel(kinds, reps)}</span>
     </span>
   )
 }
@@ -249,6 +264,7 @@ function SessionSets({
           const best = foldable ? topSet(group.sets) : null
           const records = markRecords(group.sets, priorBests?.get(group.exerciseTypeId) ?? null)
           const groupKinds = [...new Set([...records.values()].flat())]
+          const groupRepMaxReps = sharedRepMaxReps(group.sets, records)
 
           return (
           <article key={group.exerciseTypeId} className="exercise-group">
@@ -290,7 +306,7 @@ function SessionSets({
                 <span className="tabular">{t('session.setCount', { count: group.sets.length })}</span>
                 {/* A folded group must not hide that it holds a record. Beside the count, not the top
                     set: the record is often a lighter set the estimate credited. */}
-                {records.size > 0 && <RecordTag kinds={groupKinds} />}
+                {records.size > 0 && <RecordTag kinds={groupKinds} reps={groupRepMaxReps} />}
                 <span className="exercise-group-best">
                   · {t('session.topSet', { load: formatLoad(group.exerciseTypeId, best.weight, unit, bodyweightTerm) })}{' '}
                   × {best.reps}
@@ -346,7 +362,7 @@ function SessionSets({
                                 load: label,
                                 reps: t('session.repCount', { count: workoutSet.reps }),
                               }),
-                              recordKinds && recordLabel(recordKinds),
+                              recordKinds && recordLabel(recordKinds, workoutSet.reps),
                             ]
                               .filter(Boolean)
                               .join(', ')}
@@ -356,14 +372,14 @@ function SessionSets({
                             </span>
                             {/* Inside the edit target, beside the figure it qualifies: at the row's far
                                 end it sat ~200px from its set and against the remove ✕. */}
-                            {recordKinds && <RecordTag kinds={recordKinds} />}
+                            {recordKinds && <RecordTag kinds={recordKinds} reps={workoutSet.reps} />}
                           </button>
                         ) : (
                           <span className="set-value">
                             <span className="set-figure">
                               {label} × {workoutSet.reps}
                             </span>
-                            {recordKinds && <RecordTag kinds={recordKinds} />}
+                            {recordKinds && <RecordTag kinds={recordKinds} reps={workoutSet.reps} />}
                           </span>
                         )}
 

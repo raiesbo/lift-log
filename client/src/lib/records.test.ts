@@ -5,7 +5,10 @@ import {
   estimatedOneRepMax,
   exerciseRecords,
   isEstimateOnly,
+  isRepMaxOnly,
   markRecords,
+  repMaxToBeat,
+  sharedRepMaxReps,
   recordBoard,
   recordKinds,
   type PersonalBest,
@@ -33,7 +36,7 @@ describe('estimatedOneRepMax', () => {
 })
 
 describe('recordKinds', () => {
-  const prior: PersonalBest = { weight: 100, e1rm: 110, reps: 3, repsAtHeaviest: 3, lightest: 60, repsAtLightest: 10, unloadedReps: 0 }
+  const prior: PersonalBest = { weight: 100, e1rm: 110, reps: 3, repsAtHeaviest: 3, lightest: 60, repsAtLightest: 10, unloadedReps: 0, repMaxes: [100, 100, 100] }
 
   it('credits a heavier set with both records', () => {
     expect(recordKinds(set('a', 105, 3), prior)).toEqual(['weight', 'e1rm'])
@@ -48,7 +51,7 @@ describe('recordKinds', () => {
   })
 
   it('measures a bodyweight exercise in reps and in added load', () => {
-    const pushUps: PersonalBest = { weight: 0, e1rm: 0, reps: 20, repsAtHeaviest: 20, lightest: 0, repsAtLightest: 20, unloadedReps: 20 }
+    const pushUps: PersonalBest = { weight: 0, e1rm: 0, reps: 20, repsAtHeaviest: 20, lightest: 0, repsAtLightest: 20, unloadedReps: 20, repMaxes: [] }
     expect(recordKinds(set('a', 0, 21, 'push-up'), pushUps)).toEqual(['reps'])
     expect(recordKinds(set('a', 10, 12, 'push-up'), pushUps)).toEqual(['weight'])
     expect(recordKinds(set('a', 0, 20, 'push-up'), pushUps)).toEqual([])
@@ -89,6 +92,63 @@ describe('recordKinds', () => {
 
   it('has nothing to beat without history', () => {
     expect(recordKinds(set('a', 200, 1), null)).toEqual([])
+  })
+})
+
+describe('rep maxes', () => {
+  it('holds the heaviest weight for each rep count or more, up to the cap', () => {
+    const best = bestOf([set('a', 100, 3), set('b', 80, 8), set('c', 60, 15)])
+    expect(best?.repMaxes).toEqual([100, 100, 100, 80, 80, 80, 80, 80, 60, 60, 60, 60])
+  })
+
+  it('ignores a set with no weight', () => {
+    expect(bestOf([set('a', 0, 10, 'pull-up')])?.repMaxes).toEqual([])
+  })
+
+  it('credits the heaviest set yet at its rep count when nothing stronger applies', () => {
+    const best = bestOf([set('a', 100, 3), set('b', 80, 8)])
+    expect(recordKinds(set('c', 82.5, 8), best)).toEqual(['repMax'])
+    expect(recordKinds(set('c', 82.5, 6), best)).toEqual(['repMax'])
+  })
+
+  it('does not credit matching the rep max, or less weight for more reps than a heavier set', () => {
+    const best = bestOf([set('a', 100, 3), set('b', 80, 8)])
+    expect(recordKinds(set('c', 80, 8), best)).toEqual([])
+    expect(recordKinds(set('c', 95, 3), best)).toEqual([])
+    expect(recordKinds(set('c', 75, 7), best)).toEqual([])
+  })
+
+  it('stays off a set that already carries a weight or estimate record', () => {
+    const best = bestOf([set('a', 100, 3), set('b', 80, 8)])
+    expect(recordKinds(set('c', 105, 3), best)).toEqual(['weight', 'e1rm'])
+    expect(recordKinds(set('c', 90, 8), best)).toEqual(['e1rm'])
+  })
+
+  it('treats a rep count no earlier day reached as a baseline', () => {
+    const best = bestOf([set('a', 100, 3)])
+    expect(recordKinds(set('b', 60, 10), best)).toEqual([])
+  })
+
+  it('has no rep max past the cap', () => {
+    const best = bestOf([set('a', 100, 3), set('b', 50, 15)])
+    expect(recordKinds(set('c', 52.5, 13), best)).toEqual([])
+    expect(recordKinds(set('c', 52.5, 12), best)).toEqual(['repMax'])
+  })
+
+  it('is kept for loaded exercises only', () => {
+    const pushUps = bestOf([set('a', 10, 8, 'push-up'), set('b', 20, 3, 'push-up')])
+    expect(recordKinds(set('c', 15, 8, 'push-up'), pushUps)).toEqual([])
+    const assisted = bestOf([set('a', 30, 8, 'assisted-pull-up'), set('b', 20, 3, 'assisted-pull-up')])
+    expect(recordKinds(set('c', 25, 8, 'assisted-pull-up'), assisted)).toEqual([])
+  })
+
+  it('arms a rep count from earlier days only, but measures against the sets before it that day', () => {
+    const prior = bestOf([set('a', 100, 3), set('b', 80, 8)])
+    const marks = markRecords([set('c', 60, 10), set('d', 65, 10), set('e', 82.5, 8), set('f', 82.5, 8)], prior)
+    expect(marks.get('c')).toBeUndefined()
+    expect(marks.get('d')).toBeUndefined()
+    expect(marks.get('e')).toEqual(['repMax'])
+    expect(marks.get('f')).toBeUndefined()
   })
 })
 
@@ -157,6 +217,49 @@ describe('isEstimateOnly', () => {
     expect(isEstimateOnly(['weight', 'e1rm'])).toBe(false)
     expect(isEstimateOnly(['reps'])).toBe(false)
     expect(isEstimateOnly([])).toBe(false)
+  })
+})
+
+describe('repMaxToBeat', () => {
+  const prior = bestOf([set('a', 100, 3), set('b', 80, 8)])!
+
+  it('is the bar at the typed rep count', () => {
+    expect(repMaxToBeat(prior, prior, 8)).toBe(80)
+    expect(repMaxToBeat(prior, prior, 5)).toBe(80)
+  })
+
+  it('folds in a set earlier today', () => {
+    expect(repMaxToBeat(bestOf([set('c', 82.5, 8)], prior)!, prior, 8)).toBe(82.5)
+  })
+
+  it('is absent where beating it would be a weight record', () => {
+    expect(repMaxToBeat(prior, prior, 3)).toBeNull()
+  })
+
+  it('is absent for a rep count only today reached, past the cap, or not a rep count', () => {
+    const today = bestOf([set('c', 60, 10)], prior)!
+    expect(repMaxToBeat(today, prior, 10)).toBeNull()
+    expect(repMaxToBeat(prior, prior, 13)).toBeNull()
+    expect(repMaxToBeat(prior, prior, 0)).toBeNull()
+    expect(repMaxToBeat(prior, prior, Number.NaN)).toBeNull()
+    expect(repMaxToBeat(prior, prior, 7.5)).toBeNull()
+  })
+})
+
+describe('sharedRepMaxReps', () => {
+  it('names the rep count only when every rep-max mark shares it', () => {
+    const sets = [set('a', 82.5, 8), set('b', 85, 6), set('c', 85, 8)]
+    expect(sharedRepMaxReps(sets, new Map([['a', ['repMax']], ['c', ['repMax']], ['b', ['e1rm']]]))).toBe(8)
+    expect(sharedRepMaxReps(sets, new Map([['a', ['repMax']], ['b', ['repMax']]]))).toBeNull()
+    expect(sharedRepMaxReps(sets, new Map([['b', ['e1rm']]]))).toBeNull()
+  })
+})
+
+describe('isRepMaxOnly', () => {
+  it('is true only when every mark is a rep max', () => {
+    expect(isRepMaxOnly(['repMax'])).toBe(true)
+    expect(isRepMaxOnly(['e1rm', 'repMax'])).toBe(false)
+    expect(isRepMaxOnly([])).toBe(false)
   })
 })
 

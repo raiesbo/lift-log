@@ -17,7 +17,7 @@ import { formatLoad } from '../lib/load'
 import { planProgress } from '../lib/planProgress'
 import { READ_FAILED } from '../lib/storageError'
 import { weightInputValue } from '../lib/setInput'
-import { bestOf } from '../lib/records'
+import { bestOf, repMaxToBeat } from '../lib/records'
 import { formatWeight, weightStep } from '../lib/units'
 import { useFavorites, useFavoritesStore } from '../store/favoritesStore'
 import { useExerciseName, useLocale, useT } from '../store/localeStore'
@@ -142,6 +142,8 @@ function Home() {
       priorBest ? bestOf(todaySets.filter((entry) => entry.exerciseTypeId === exerciseTypeId), priorBest) : null,
     [priorBest, todaySets, exerciseTypeId],
   )
+  const typedReps = Number(reps)
+  const repMaxBar = toBeat && loadModel === 'external' ? repMaxToBeat(toBeat, priorBest ?? null, typedReps) : null
 
   /*
    * `done` alone is not enough: it is also true for a prescription-less entry after one set, which
@@ -334,6 +336,12 @@ function Home() {
                               {toBeat.e1rm > 0 && (
                                 <li>
                                   {t('records.e1rmShort')} {formatWeight(toBeat.e1rm, unit)}
+                                </li>
+                              )}
+                              {/* Follows the reps field: the bar at the rep count being typed. */}
+                              {repMaxBar !== null && (
+                                <li>
+                                  {t('records.repMaxShort', { reps: typedReps })} {formatWeight(repMaxBar, unit)}
                                 </li>
                               )}
                               {/* Unloaded reps are their own record once earlier days have one to beat. */}

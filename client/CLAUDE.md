@@ -826,6 +826,13 @@ Strictly beating, with a tolerance on the estimate so float noise cannot split a
   record, and a bare PR on the lighter set reads as a bug. It sits inside the edit button beside its figure, and
   its label is appended to the button's `aria-label`, since an `aria-label` hides the button's own text. On a
   folded group it follows the set count, not the top set, because the record is often not the top set.
+- **A loaded set the rest misses can be a rep max** (`PR · 8RM`, `isRepMaxOnly`): the heaviest weight yet for its
+  rep count, 1–12 (`REP_MAX_REPS`). `PersonalBest.repMaxes[r - 1]` is the heaviest weight for r reps *or more*, so
+  100×6 also holds the 5-rep bar and 95×5 the week after is not a record. It is marked only when no weight or
+  estimate record applies, since a heavier bar beats every rep max at or below its reps, and only for a rep count
+  an earlier day reached: the first set of 10 is a baseline, like the first day. Exact, with no formula. A folded
+  group names the rep count when its rep-max marks share one, and is a bare PR otherwise. The Log page's best
+  line adds the bar for the reps being typed (`repMaxToBeat`), unless it is the heaviest weight already shown.
 - **The Log page shows the number to beat** under "Last time": `bestOf(today's sets, todayPriorBests)`, which is
   what `markRecords` measures the next set against. It is absent on a baseline day, which has nothing to beat.
 - **History's record board** (`RecordBoard`, `recordBoard()` in `records.ts`) lists every trained exercise's best

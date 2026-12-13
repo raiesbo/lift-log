@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { isBodyweightExercise } from '../lib/exerciseCatalog'
 import { formatLoad } from '../lib/load'
 import { ensurePersistentStorage } from '../lib/persistentStorage'
-import { bestOf, isEstimateOnly, recordKinds, type PersonalBest } from '../lib/records'
+import { bestOf, isEstimateOnly, isRepMaxOnly, recordKinds, type PersonalBest } from '../lib/records'
 import { validateSetInput, type SetInputError, type SetValues } from '../lib/setInput'
 import { WRITE_FAILED } from '../lib/storageError'
 import type { MessageKey } from '../lib/i18n'
@@ -137,6 +137,7 @@ export function useSetLogger({
     const kinds = prior === null ? [] : recordKinds({ exerciseTypeId, ...result.values }, bestOf(earlierSets, prior), prior)
     if (kinds.length === 0) announce(logged)
     else if (isEstimateOnly(kinds)) announce(`${logged} ${t('records.announceEstimate')}`)
+    else if (isRepMaxOnly(kinds)) announce(`${logged} ${t('records.announceRepMax', { count: result.values.reps })}`)
     else announce(`${logged} ${t('records.announce')}`)
     setWeight('')
     setReps('')

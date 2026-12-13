@@ -8,6 +8,9 @@ import { groupBy } from './groupBy'
  */
 export const E1RM_MAX_REPS = 12
 
+/** The rep counts a rep max is kept for, as the lifting apps' best-performance tables do. */
+export const REP_MAX_REPS = 12
+
 /** Epley. A single is its own max; a set past `E1RM_MAX_REPS` has no estimate. */
 export function estimatedOneRepMax(weight: number, reps: number): number | null {
   if (reps < 1 || reps > E1RM_MAX_REPS || weight <= 0) return null
@@ -19,9 +22,10 @@ export function estimatedOneRepMax(weight: number, reps: number): number | null 
  * What a set can beat, which depends on the exercise's load model. A loaded exercise is measured
  * by the load on the bar and by the estimate, which is what credits 100×5 over a previous 100×3.
  * A bodyweight exercise is measured in reps and in added load. On an assisted machine `'weight'`
- * means *less* assistance, since the logged figure is the help, not the load.
+ * means *less* assistance, since the logged figure is the help, not the load. `'repMax'` is the
+ * heaviest weight yet for a set's rep count, on a loaded exercise.
  */
-export type RecordKind = 'weight' | 'e1rm' | 'reps'
+export type RecordKind = 'weight' | 'e1rm' | 'reps' | 'repMax'
 
 /** The best figures an exercise has reached, each independently — the heaviest set need not be the best estimate. */
 export interface PersonalBest {
@@ -36,6 +40,12 @@ export interface PersonalBest {
   repsAtLightest: number
   /** Most reps in a set with no weight logged, which the estimate cannot see. 0 when there is none. */
   unloadedReps: number
+  /**
+   * `repMaxes[r - 1]` is the heaviest weight lifted for r reps *or more*, up to `REP_MAX_REPS`: 100×6
+   * is also a 100 kg 5-rep max, or 95×5 the week after would read as a record. Missing until a
+   * loaded set reaches r reps.
+   */
+  repMaxes: readonly number[]
 }
 
 type SetFigures = Pick<WorkoutSet, 'exerciseTypeId' | 'weight' | 'reps'>
@@ -52,6 +62,16 @@ function repsAtLightest(best: PersonalBest | null, workoutSet: SetFigures): numb
   return best.repsAtLightest
 }
 
+function repMaxes(best: PersonalBest | null, workoutSet: SetFigures): readonly number[] {
+  const held = best?.repMaxes ?? []
+  if (workoutSet.weight <= 0) return held
+  const maxes = [...held]
+  for (let reps = 1; reps <= Math.min(workoutSet.reps, REP_MAX_REPS); reps++) {
+    maxes[reps - 1] = Math.max(maxes[reps - 1] ?? 0, workoutSet.weight)
+  }
+  return maxes
+}
+
 function withSet(best: PersonalBest | null, workoutSet: SetFigures): PersonalBest {
   return {
     weight: Math.max(best?.weight ?? 0, workoutSet.weight),
@@ -61,6 +81,7 @@ function withSet(best: PersonalBest | null, workoutSet: SetFigures): PersonalBes
     lightest: Math.min(best?.lightest ?? Infinity, workoutSet.weight),
     repsAtLightest: repsAtLightest(best, workoutSet),
     unloadedReps: workoutSet.weight === 0 ? Math.max(best?.unloadedReps ?? 0, workoutSet.reps) : (best?.unloadedReps ?? 0),
+    repMaxes: repMaxes(best, workoutSet),
   }
 }
 
@@ -74,6 +95,13 @@ export function bestOf(sets: SetFigures[], start: PersonalBest | null = null): P
  * and two sets that tie on paper must not split on the last bit.
  */
 const TIE_TOLERANCE = 1e-6
+
+/** A rep count first reached today is a baseline, like the first day of all, so only `prior` can arm it. */
+function beatsRepMax(workoutSet: SetFigures, best: PersonalBest, prior: PersonalBest | null): boolean {
+  const { weight, reps } = workoutSet
+  if (weight <= 0 || reps > REP_MAX_REPS || prior?.repMaxes[reps - 1] === undefined) return false
+  return weight > (best.repMaxes[reps - 1] ?? 0)
+}
 
 /**
  * Strictly beating, so repeating last week's best is not a record. `best` folds in the sets before
@@ -115,6 +143,9 @@ export function recordKinds(
       // reads. Against earlier unloaded sets, more reps is the record. The first unloaded day is
       // a baseline, like the first day of all.
       if (unloadedRepsRecord) kinds.push('reps')
+      // Only on a set nothing stronger credits: a heavier bar beats every rep max at or below its
+      // reps, so tagging both says the same thing twice.
+      if (kinds.length === 0 && beatsRepMax(workoutSet, best, prior)) kinds.push('repMax')
       return kinds
     }
   }
@@ -203,6 +234,31 @@ export function exerciseRecords(sets: WorkoutSet[], workoutsById: Map<string, Wo
 /** A mark that exists only because of the estimate — 100×5 after 100×3 — rather than a heavier bar or more reps. */
 export function isEstimateOnly(kinds: readonly RecordKind[]): boolean {
   return kinds.length > 0 && kinds.every((kind) => kind === 'e1rm')
+}
+
+/** A mark for the heaviest weight at the set's rep count alone — 85×8 under a 100×3 best and an 80×8 one. */
+export function isRepMaxOnly(kinds: readonly RecordKind[]): boolean {
+  return kinds.length > 0 && kinds.every((kind) => kind === 'repMax')
+}
+
+/**
+ * The weight a loaded set of `reps` has to beat to be a rep max, armed the way `recordKinds` arms
+ * it. `null` when there is no such bar, or when it is the heaviest weight itself, which beating
+ * would make a weight record instead.
+ */
+export function repMaxToBeat(best: PersonalBest, prior: PersonalBest | null, reps: number): number | null {
+  if (!Number.isInteger(reps) || reps < 1 || reps > REP_MAX_REPS || prior?.repMaxes[reps - 1] === undefined) return null
+  const bar = best.repMaxes[reps - 1]
+  return bar !== undefined && bar < best.weight ? bar : null
+}
+
+/** The one rep count a group's rep-max marks share, or `null` when they span several or there are none. */
+export function sharedRepMaxReps(
+  sets: readonly Pick<WorkoutSet, 'id' | 'reps'>[],
+  marks: ReadonlyMap<string, readonly RecordKind[]>,
+): number | null {
+  const counts = new Set(sets.filter((entry) => isRepMaxOnly(marks.get(entry.id) ?? [])).map((entry) => entry.reps))
+  return counts.size === 1 ? [...counts][0] : null
 }
 
 /** One exercise's line on the record board. */

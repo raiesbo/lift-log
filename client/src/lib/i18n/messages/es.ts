@@ -214,9 +214,18 @@ export const es: LocaleCatalog = {
     'records.tag': 'PR',
     'records.tagLabel': 'Récord personal',
     'records.tagLabelEstimate': 'Récord personal, 1RM estimado',
+    'records.tagLabelRepMax': {
+      one: 'Récord personal, mayor peso para {count} repetición',
+      other: 'Récord personal, mayor peso para {count} repeticiones',
+    },
     'records.announce': 'Récord personal.',
     'records.announceEstimate': 'Récord personal, 1RM estimado.',
+    'records.announceRepMax': {
+      one: 'Récord personal, mayor peso para {count} repetición.',
+      other: 'Récord personal, mayor peso para {count} repeticiones.',
+    },
     'records.e1rmShort': 'e1RM',
+    'records.repMaxShort': '{reps}RM',
     'records.board': 'Récords',
     'records.showAll': 'Ver los {count}',
     'records.showFewer': 'Ver menos',

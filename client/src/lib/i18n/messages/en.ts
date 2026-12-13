@@ -104,9 +104,18 @@ export const en = {
   'records.tag': 'PR',
   'records.tagLabel': 'Personal record',
   'records.tagLabelEstimate': 'Personal record, estimated 1-rep max',
+  'records.tagLabelRepMax': {
+    one: 'Personal record, heaviest weight for {count} rep',
+    other: 'Personal record, heaviest weight for {count} reps',
+  },
   'records.announce': 'Personal record.',
   'records.announceEstimate': 'Personal record, estimated 1-rep max.',
+  'records.announceRepMax': {
+    one: 'Personal record, heaviest weight for {count} rep.',
+    other: 'Personal record, heaviest weight for {count} reps.',
+  },
   'records.e1rmShort': 'e1RM',
+  'records.repMaxShort': '{reps}RM',
   'records.board': 'Records',
   'records.showAll': 'Show all {count}',
   'records.showFewer': 'Show fewer',
